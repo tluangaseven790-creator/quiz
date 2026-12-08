@@ -649,8 +649,6 @@
       let resolveTimeout = null;
       let gameState = null;
       let lastProcessedEventTs = 0;
-      let lastAiCardId = null;
-      let lastAiRank = null;
       let lastSyncedRev = 0;
       let resolveScheduledRev = -1;
 
@@ -912,16 +910,55 @@
       }
 
       // AI BOT LOGIC
-      function pickVariedOption(options) {
-        if (!options || options.length === 0) return null;
-        if (options.length === 1) return options[0];
+      const botLastLead = {};
 
-        const filtered = options.filter(c => c.id !== lastAiCardId && c.rank !== lastAiRank);
-        const pool = filtered.length > 0
-          ? filtered
-          : options.filter(c => c.id !== lastAiCardId);
-        const candidates = pool.length > 0 ? pool : options;
-        return candidates[Math.floor(Math.random() * candidates.length)];
+      // AI hi a chak zawk tur: rawng a tlem ber chu a deng hmasa a (void siam),
+      // chutiang a nih chuan rawng dang a nei lo hunah midang a bawk thei ang.
+      function chooseBotCard(bot, options, botHand, trick, ledRawngNorm) {
+        const count = {};
+        botHand.forEach(c => { count[c.rawng] = (count[c.rawng] || 0) + 1; });
+        const asc = [...options].sort((a, b) => a.rank - b.rank);
+        const desc = [...asc].reverse();
+        const rndOf = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+        const akpui = options.find(c => isAkpui(c));
+        if (akpui && gameState.isFirstTurnOfGame && trick.length === 0) return akpui;
+
+        // 1) Round thar a deng hmasa
+        if (!ledRawngNorm || trick.length === 0) {
+          const suits = [...new Set(options.map(c => c.rawng))];
+          let cand = suits.filter(r => r !== botLastLead[bot.seat]);
+          if (cand.length === 0) cand = suits;
+          const lowestOf = (r) => Math.min(...options.filter(c => c.rawng === r).map(c => c.rank));
+          const score = (r) => count[r] * 2 + lowestOf(r) / 2;
+          let suit;
+          if (Math.random() < 0.2) {
+            suit = rndOf(cand);
+          } else {
+            const best = Math.min(...cand.map(score));
+            suit = rndOf(cand.filter(r => score(r) === best));
+          }
+          const inSuit = asc.filter(c => c.rawng === suit);
+          botLastLead[bot.seat] = suit;
+          return (inSuit.length > 1 && Math.random() < 0.25) ? inSuit[1] : inSuit[0];
+        }
+
+        // 2) Rawng inang a nei: zui tur
+        if (options[0].rawng === ledRawngNorm) {
+          const topOnTable = trick
+            .filter(t => t.card && normalizeRawng(t.card.rawng) === ledRawngNorm)
+            .reduce((m, t) => Math.max(m, Number(t.card.rank || 0)), 0);
+          const under = desc.filter(c => c.rank < topOnTable);
+          if (under.length > 0) {
+            return (under.length > 1 && Math.random() < 0.2) ? under[1] : under[0];
+          }
+          return (desc.length > 1 && Math.random() < 0.2) ? desc[1] : desc[0];
+        }
+
+        // 3) Rawng inang a nei lo: rawng dang deng (midang a bawk), card thiam lo ber paih
+        const cutScore = (c) => c.rank + (4 - Math.min(4, count[c.rawng])) * 3;
+        const ranked = [...options].sort((a, b) => cutScore(b) - cutScore(a));
+        return (ranked.length > 1 && Math.random() < 0.2) ? ranked[1] : ranked[0];
       }
 
       function scheduleBotMoveIfNeeded() {
@@ -944,40 +981,10 @@
           const options = botHand.filter(c => playableIds.includes(c.id));
           if (options.length === 0) return;
 
-          let pick = options[0];
           const trick = normalizeTrick(gameState.trick);
-          const akpuiOption = options.find(c => isAkpui(c)) || botHand.find(c => isAkpui(c));
           const ledRawngNorm = getEffectiveLedRawng(gameState);
-
-          if (akpuiOption && gameState.isFirstTurnOfGame && trick.length === 0) {
-            pick = akpuiOption;
-          } else if (!ledRawngNorm || trick.length === 0) {
-            const lowPool = [...options].sort((a, b) => a.rank - b.rank).slice(0, Math.min(3, options.length));
-            pick = pickVariedOption(lowPool);
-          } else if (options[0].rawng === ledRawngNorm) {
-            const topOnTable = trick
-              .filter(t => t.card && normalizeRawng(t.card.rawng) === ledRawngNorm)
-              .reduce((m, t) => Math.max(m, Number(t.card.rank || 0)), 0);
-
-            const safeUnder = options.filter(c => c.rank < topOnTable);
-            if (safeUnder.length > 0) {
-              pick = pickVariedOption(safeUnder);
-            } else {
-              const asc = [...options].sort((a, b) => a.rank - b.rank);
-              const edgePool = (trick.length === gameState.expectedCount - 1)
-                ? asc.slice(0, Math.min(2, asc.length))
-                : asc.slice(Math.max(0, asc.length - 2));
-              pick = pickVariedOption(edgePool);
-            }
-          } else {
-            const desc = [...options].sort((a, b) => b.rank - a.rank);
-            const highPool = desc.slice(0, Math.min(3, desc.length));
-            pick = pickVariedOption(highPool);
-          }
-
+          const pick = chooseBotCard(bot, options, botHand, trick, ledRawngNorm);
           if (!pick) return;
-          lastAiCardId = pick.id;
-          lastAiRank = pick.rank;
           playCardAction(bot.seat, pick.id);
         }, 780);
       }
@@ -1319,8 +1326,6 @@
         roomCode = null;
         selectedCardId = null;
         lastProcessedEventTs = 0;
-        lastAiCardId = null;
-        lastAiRank = null;
         lastSyncedRev = 0;
         resolveScheduledRev = -1;
 

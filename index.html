@@ -121,6 +121,38 @@
       padding-left: env(safe-area-inset-left, 0px);
     }
     #app-root.rotated { padding: 0; }
+
+    /* Turn timer: profile kal hual ring (green -> red) */
+    .timer-ring-wrap {
+      position: absolute;
+      inset: -3px;
+      pointer-events: none;
+      z-index: 6;
+      display: none;
+    }
+    .bawk-emoji {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      line-height: 1;
+      pointer-events: none;
+      z-index: 30;
+      animation: bawkEmojiPop 1.8s ease-out forwards;
+    }
+    @keyframes bawkEmojiPop {
+      0%   { opacity: 0; transform: scale(0.2); }
+      15%  { opacity: 1; transform: scale(1.5); }
+      30%  { transform: scale(1.1) rotate(-14deg); }
+      45%  { transform: scale(1.3) rotate(14deg); }
+      60%  { transform: scale(1.15) rotate(-10deg); }
+      80%  { opacity: 1; transform: scale(1.2) rotate(8deg); }
+      100% { opacity: 0; transform: scale(1) rotate(0deg); }
+    }
+    .timer-ring-wrap svg { width: 100%; height: 100%; overflow: visible; display: block; }
+    .timer-ring-wrap rect { width: 100%; height: 100%; fill: none; stroke-width: 4; }
   </style>
 </head>
 <body class="felt-dots">
@@ -172,14 +204,11 @@
             <span>MI 4 KHELH TUR</span>
           </div>
           <h2 class="text-3xl font-black text-white tracking-tight">In Bawk</h2>
-          <p class="text-xs text-emerald-200/80 mt-1">
-            Akpui ♠ deng hmasa la, rawng inang zui zelin a bawk loh turin fimkhur rawh!
-          </p>
         </div>
 
         <div class="mb-3">
           <label for="player-name-input" class="block text-xs font-bold text-emerald-200 mb-1">I Hming (Player Name)</label>
-          <input id="player-name-input" type="text" maxlength="14" placeholder="Lal Rin"
+          <input id="player-name-input" type="text" maxlength="14" placeholder="Enter your name"
             class="w-full px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-amber-400 text-sm font-semibold" />
         </div>
 
@@ -215,9 +244,6 @@
               Room-ah Lut →
             </button>
           </div>
-          <p class="text-[11px] text-center text-emerald-200/70 leading-relaxed">
-            * Mi 4 tlin lo pawhin Host-in game a tan rualin AI Bot-in a zat lo laiah a rawn khah khat nghal ang.
-          </p>
         </div>
       </div>
     </div>
@@ -275,24 +301,13 @@
       <!-- CENTER -->
       <div class="flex-1 min-w-0 flex flex-col items-center justify-start gap-1.5">
         <div class="flex items-center justify-center gap-2 w-full shrink-0">
-          <div id="box-seat-top" class="flex items-center gap-2 px-2.5 py-1 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all shrink-0">
-            <div id="avatar-seat-top" class="w-6 h-6 rounded-full bg-emerald-800 flex items-center justify-center text-xs border border-white/20">🤖</div>
-            <div>
-              <div class="flex items-center gap-1">
-                <span id="name-seat-top" class="text-[11px] font-extrabold text-white truncate max-w-[90px]">Bot 2</span>
-                <span id="badge-seat-top" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black">HIM</span>
-              </div>
-              <div class="text-[10px] font-bold text-amber-300 leading-none">🃏 <span id="count-seat-top">13</span></div>
+          <div id="box-seat-top" class="flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[84px] shrink-0">
+            <div id="avatar-seat-top" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5">🤖</div>
+            <span id="name-seat-top" class="text-[11px] font-extrabold text-white truncate w-full text-center">Bot 2</span>
+            <span id="badge-seat-top" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black mt-0.5">HIM</span>
+            <div class="mt-0.5 px-2 py-0.5 rounded-full bg-white/10 text-[11px] font-extrabold text-amber-300">
+              🃏 <span id="count-seat-top">13</span>
             </div>
-          </div>
-
-          <div id="status-banner" class="px-3 py-1 rounded-full bg-slate-950/85 border border-amber-400/40 text-amber-200 text-[11px] sm:text-xs font-bold text-center shadow-lg min-w-0 truncate">
-            Akpui ♠ neituin a deng hmasa ber ang...
-          </div>
-
-          <div id="led-suit-pill" class="hidden items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/45 border border-white/15 text-[11px] font-bold text-white shrink-0">
-            <span>Rawng:</span>
-            <span id="led-suit-icon" class="text-base font-black leading-none">♠</span>
           </div>
         </div>
 
@@ -727,10 +742,17 @@
         return Number(fromSeat);
       }
 
-      async function playCardAction(seatIdx, cardId) {
+      async function playCardAction(seatIdx, cardId, opts = {}) {
         if (!gameState || gameState.status !== 'playing') return;
         const targetSeat = Number(seatIdx);
         if (Number(gameState.turnSeat) !== targetSeat) return;
+
+        if (!opts.auto && mode === 'online' && gameState.hostUid !== myUid
+            && targetSeat === Number(mySeat) && turnTimerStart
+            && (Date.now() - turnTimerStart) > TURN_SECONDS * 1000) {
+          showToast('⏱ Hun a zo tawh!');
+          return;
+        }
 
         const cleanCardId = String(cardId || '').trim();
         const playable = computePlayableIds(gameState, targetSeat);
@@ -777,7 +799,7 @@
 
           const victim = getPlayerBySeat(next.players, highestLed.seat);
           next.statusText = `💥 ${player.name}-in rawng dang a deng! ${victim.name} a BAWK!`;
-          next.lastEvent = { type: 'bawk', ts: Date.now() };
+          next.lastEvent = { type: 'bawk', ts: Date.now(), victim: victim.seat };
         } else if (next.trick.length >= next.expectedCount) {
           next.status = 'resolving';
           const winnerEntry = next.trick
@@ -794,7 +816,7 @@
           }
           const nextSeat = findNextActiveSeat(next.players, targetSeat);
           next.turnSeat = nextSeat;
-          next.statusText = `${getPlayerBySeat(next.players, nextSeat).name} den hun (${RAWNG_INFO[currentLedRawng].symbol} zui rawh)`;
+          next.statusText = '';
         }
 
         // Resolution a schedule hi handleStateRender -> ensureResolutionScheduled in a tih.
@@ -961,6 +983,132 @@
         return (ranked.length > 1 && Math.random() < 0.2) ? ranked[1] : ranked[0];
       }
 
+      function pickCardForSeat(seat) {
+        const pl = getPlayerBySeat(gameState.players, seat);
+        if (!pl) return null;
+        const hand = normalizeHand(pl.hand);
+        const playableIds = Array.from(computePlayableIds(gameState, seat));
+        if (playableIds.length === 0) return null;
+        const options = hand.filter(c => playableIds.includes(c.id));
+        if (options.length === 0) return null;
+        const trick = normalizeTrick(gameState.trick);
+        const ledRawngNorm = getEffectiveLedRawng(gameState);
+        return chooseBotCard(pl, options, hand, trick, ledRawngNorm);
+      }
+
+      // TURN TIMER (13 sec): hun a zo chuan AI-in a deng sak
+      const TURN_SECONDS = 13;
+      const REMOTE_GRACE_MS = 1500;
+      let turnTimerKey = '';
+      let turnTimerStart = 0;
+      let turnTickInterval = null;
+      let turnAutoTimeout = null;
+
+      const TIMER_GREEN = '#22c55e';
+      const TIMER_RED = '#ef4444';
+      const timerRings = {};
+
+      function getTimerRing(slot) {
+        if (timerRings[slot]) return timerRings[slot];
+        const box = document.getElementById(`box-seat-${slot}`);
+        if (!box) return null;
+        box.classList.add('relative');
+        const rx = slot === 'bottom' ? 14 : 18;
+        const wrap = document.createElement('div');
+        wrap.className = 'timer-ring-wrap';
+        wrap.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg"><rect class="ring-rect" x="0" y="0" rx="${rx}" ry="${rx}" pathLength="100" stroke="${TIMER_GREEN}" stroke-dasharray="100 100" stroke-dashoffset="0"></rect></svg>`;
+        box.appendChild(wrap);
+        const rect = wrap.querySelector('.ring-rect');
+        timerRings[slot] = { wrap, rect };
+        return timerRings[slot];
+      }
+
+      function hideAllTimerRings() {
+        ['bottom', 'left', 'top', 'right'].forEach(slot => {
+          const r = timerRings[slot];
+          if (r) r.wrap.style.display = 'none';
+        });
+      }
+
+      // Bawk tu (card la khawm) profile atang in 😂 a chhuak
+      function showBawkEmoji(seat) {
+        const slot = getVisualSlot(seat);
+        const box = document.getElementById(`box-seat-${slot}`);
+        if (!box) return;
+        box.classList.add('relative');
+        const em = document.createElement('div');
+        em.className = 'bawk-emoji';
+        em.textContent = '😂';
+        box.appendChild(em);
+        setTimeout(() => { if (em.remove) em.remove(); }, 2000);
+      }
+
+      function stopTurnTimer() {
+        clearTimeout(turnAutoTimeout);
+        turnAutoTimeout = null;
+        if (turnTickInterval) { clearInterval(turnTickInterval); turnTickInterval = null; }
+        turnTimerKey = '';
+        hideAllTimerRings();
+      }
+
+      // Tu emaw den hun a nih chuan a profile kal hual ring hi mi zawng zawngin an hmu
+      function tickTurnTimer() {
+        if (!gameState || gameState.status !== 'playing') { hideAllTimerRings(); return; }
+        const turn = Number(gameState.turnSeat);
+        const p = getPlayerBySeat(gameState.players, turn);
+        const active = !!p && !p.isBot && !isFinished(p);
+        const elapsed = Date.now() - turnTimerStart;
+        const left = Math.max(0, TURN_SECONDS * 1000 - elapsed);
+        const progress = Math.min(1, elapsed / (TURN_SECONDS * 1000));
+        ['bottom', 'left', 'top', 'right'].forEach((slot, rel) => {
+          const seat = (Number(mySeat) + rel) % 4;
+          const ring = getTimerRing(slot);
+          if (!ring) return;
+          if (active && seat === turn) {
+            ring.wrap.style.display = 'block';
+            ring.rect.setAttribute('stroke-dashoffset', String(Math.round(progress * 1000) / 10));
+            ring.rect.setAttribute('stroke', left <= 5000 ? TIMER_RED : TIMER_GREEN);
+          } else {
+            ring.wrap.style.display = 'none';
+          }
+        });
+      }
+
+      function autoPlayForSeat(seat, key) {
+        if (!gameState || gameState.status !== 'playing') return;
+        if (turnTimerKey !== key || Number(gameState.turnSeat) !== Number(seat)) return;
+        const pick = pickCardForSeat(seat);
+        if (!pick) return;
+        if (Number(seat) === Number(mySeat)) {
+          showToast('⏱ Hun a zo — AI-in a deng sak!');
+        }
+        playCardAction(seat, pick.id, { auto: true });
+      }
+
+      function updateTurnTimer() {
+        if (!gameState || gameState.status !== 'playing') { stopTurnTimer(); return; }
+        const key = `${gameState.roomCode || 'solo'}|${gameState.rev}|${gameState.turnSeat}`;
+        if (key === turnTimerKey) return;
+        clearTimeout(turnAutoTimeout);
+        turnAutoTimeout = null;
+        turnTimerKey = key;
+        turnTimerStart = Date.now();
+
+        const seat = Number(gameState.turnSeat);
+        const p = getPlayerBySeat(gameState.players, seat);
+        const isHumanTurn = !!p && !p.isBot && !isFinished(p);
+        const iAmHost = mode === 'solo' || gameState.hostUid === myUid;
+        if (isHumanTurn && iAmHost) {
+          const remote = mode === 'online' && p.uid !== myUid;
+          turnAutoTimeout = setTimeout(
+            () => autoPlayForSeat(seat, key),
+            TURN_SECONDS * 1000 + (remote ? REMOTE_GRACE_MS : 0)
+          );
+        }
+        if (!turnTickInterval) turnTickInterval = setInterval(tickTurnTimer, 100);
+        tickTurnTimer();
+      }
+
       function scheduleBotMoveIfNeeded() {
         clearTimeout(aiTimeout);
         if (!gameState || gameState.status !== 'playing') return;
@@ -974,16 +1122,7 @@
           const bot = getPlayerBySeat(gameState.players, gameState.turnSeat);
           if (!bot || !bot.isBot) return;
 
-          const botHand = normalizeHand(bot.hand);
-          const playableIds = Array.from(computePlayableIds(gameState, bot.seat));
-          if (playableIds.length === 0) return;
-
-          const options = botHand.filter(c => playableIds.includes(c.id));
-          if (options.length === 0) return;
-
-          const trick = normalizeTrick(gameState.trick);
-          const ledRawngNorm = getEffectiveLedRawng(gameState);
-          const pick = chooseBotCard(bot, options, botHand, trick, ledRawngNorm);
+          const pick = pickCardForSeat(bot.seat);
           if (!pick) return;
           playCardAction(bot.seat, pick.id);
         }, 780);
@@ -1023,6 +1162,15 @@
           lastProcessedEventTs = gameState.lastEvent.ts;
           if (gameState.lastEvent.type === 'bawk') {
             playTone('bawk');
+            let victimSeat = gameState.lastEvent.victim;
+            if (victimSeat === undefined || victimSeat === null) {
+              const led = getEffectiveLedRawng(gameState);
+              const ledCards = normalizeArray(gameState.trick).filter(t => t.card && t.card.rawng === led);
+              if (ledCards.length > 0) {
+                victimSeat = ledCards.reduce((b, c) => (c.card.rank > b.card.rank ? c : b)).seat;
+              }
+            }
+            if (victimSeat !== undefined && victimSeat !== null) showBawkEmoji(Number(victimSeat));
             const diamond = document.getElementById('trick-diamond');
             diamond.classList.remove('shake-bawk');
             void diamond.offsetWidth;
@@ -1039,6 +1187,7 @@
         }
 
         if (gameState.status === 'finished') {
+          stopTurnTimer();
           playTone('end');
           renderTableUI();
           openPodiumModal();
@@ -1046,6 +1195,7 @@
         }
 
         renderTableUI();
+        updateTurnTimer();
         ensureResolutionScheduled();
         scheduleBotMoveIfNeeded();
       }
@@ -1059,20 +1209,6 @@
       function renderTableUI() {
         if (!gameState) return;
         const players = normalizeArray(gameState.players);
-
-        document.getElementById('status-banner').textContent = gameState.statusText || '';
-
-        const pill = document.getElementById('led-suit-pill');
-        const ledRawngNorm = getEffectiveLedRawng(gameState);
-        if (ledRawngNorm && RAWNG_INFO[ledRawngNorm]) {
-          pill.classList.remove('hidden');
-          pill.classList.add('flex');
-          document.getElementById('led-suit-icon').textContent = RAWNG_INFO[ledRawngNorm].symbol;
-          document.getElementById('led-suit-icon').style.color = RAWNG_INFO[ledRawngNorm].colorHex;
-        } else {
-          pill.classList.add('hidden');
-          pill.classList.remove('flex');
-        }
 
         for (let s = 0; s < 4; s++) {
           const p = getPlayerBySeat(players, s);
@@ -1154,10 +1290,10 @@
               ? `🔓 ${sym} i nei — ${sym} chiah i deng thei.`
               : `🔥 ${sym} i nei lo! Card eng pawh deng rawh.`;
           } else {
-            hintEl.textContent = '👉 I den hmasak hun a ni — card duh duh thlang rawh.';
+            hintEl.textContent = '';
           }
         } else {
-          hintEl.textContent = '';
+          hintEl.textContent = gameState.statusText || '';
         }
 
         if (cards.length === 0) {
@@ -1299,9 +1435,9 @@
       }
 
       // MENU, LOBBY & CONTROLS
-      function getEnteredName() {
+      function getEnteredName(guestNo = 1) {
         const val = document.getElementById('player-name-input').value.trim();
-        return val || 'Lal Rin';
+        return val || `Guest ${guestNo}`;
       }
 
       function showView(viewId) {
@@ -1318,6 +1454,7 @@
       }
 
       function startSoloMatch() {
+        stopTurnTimer();
         clearTimeout(aiTimeout);
         clearTimeout(resolveTimeout);
         stopPolling();
@@ -1352,7 +1489,7 @@
           status: 'lobby',
           roomCode: code,
           hostUid: myUid,
-          lobbyPlayers: [{ uid: myUid, name: getEnteredName() }],
+          lobbyPlayers: [{ uid: myUid, name: getEnteredName(1) }],
           rev: 1,
           updatedAt: Date.now()
         };
@@ -1387,7 +1524,7 @@
                 showToast('Room a khat tawh (Mi 4 an kim tawh)!');
                 return;
               }
-              lobbyPlayers.push({ uid: myUid, name: getEnteredName() });
+              lobbyPlayers.push({ uid: myUid, name: getEnteredName(lobbyPlayers.length + 1) });
               data.lobbyPlayers = lobbyPlayers;
               data.rev = (data.rev || 0) + 1;
               data.updatedAt = Date.now();
@@ -1403,7 +1540,7 @@
               const botIdx = players.findIndex(p => p.isBot);
               if (botIdx !== -1) {
                 players[botIdx].uid = myUid;
-                players[botIdx].name = getEnteredName();
+                players[botIdx].name = getEnteredName(botIdx + 1);
                 players[botIdx].isBot = false;
                 data.players = players;
                 data.rev = (data.rev || 0) + 1;
@@ -1421,6 +1558,7 @@
       }
 
       function startOnlineSession(code, initialData) {
+        stopTurnTimer();
         clearTimeout(aiTimeout);
         clearTimeout(resolveTimeout);
         mode = 'online';
@@ -1591,6 +1729,7 @@
       }
 
       function exitToMenu() {
+        stopTurnTimer();
         clearTimeout(aiTimeout);
         clearTimeout(resolveTimeout);
         stopPolling();

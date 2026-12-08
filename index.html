@@ -2,7 +2,10 @@
 <html lang="lus">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#07241a" />
   <title>In Bawk — Mizo Card Game</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -16,6 +19,7 @@
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
       user-select: none;
     }
 
@@ -28,6 +32,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: radial-gradient(circle at 50% 42%, var(--felt-light) 0%, var(--felt-mid) 58%, var(--felt-dark) 100%);
       color: #f8fafc;
+      overscroll-behavior: none;
     }
 
     .felt-dots {
@@ -37,13 +42,12 @@
 
     .game-card {
       background: linear-gradient(155deg, #ffffff 0%, #f1f5f9 100%);
-      border-radius: 10px;
+      border-radius: 8px;
       box-shadow: 0 5px 12px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.95);
       transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, filter 0.18s ease;
       position: relative;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+      overflow: hidden;
+      flex: 0 0 auto;
       cursor: pointer;
     }
 
@@ -51,12 +55,12 @@
     .suit-red { color: #dc2626 !important; }
 
     .game-card.playable:hover {
-      transform: translateY(-10px);
+      transform: translateY(-8px);
       box-shadow: 0 12px 22px rgba(0, 0, 0, 0.5), 0 0 0 2px var(--gold);
     }
 
     .game-card.selected {
-      transform: translateY(-20px) scale(1.06) !important;
+      transform: translateY(-14px) scale(1.06) !important;
       box-shadow: 0 16px 28px rgba(0, 0, 0, 0.6), 0 0 0 3px #fbbf24 !important;
       z-index: 50 !important;
     }
@@ -64,13 +68,13 @@
     .game-card.blocked {
       filter: brightness(0.45) saturate(0.3) !important;
       opacity: 0.82 !important;
-      transform: translateY(5px);
+      transform: translateY(4px);
       cursor: not-allowed !important;
       box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
     }
 
     @keyframes trickDrop {
-      0% { opacity: 0; transform: scale(0.7) translateY(16px); }
+      0% { opacity: 0; transform: scale(0.7) translateY(12px); }
       100% { opacity: 1; transform: scale(1) translateY(0); }
     }
 
@@ -99,278 +103,310 @@
     .shake-bawk {
       animation: bawkShake 0.42s ease-in-out;
     }
+
+    /* Phone ding zawng a nih pawhin game hi phei zawngin a lang (rotate) */
+    #app-root {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform-origin: 0 0;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+    }
+    #app-root.rotated { padding: 0; }
   </style>
 </head>
-<body class="felt-dots flex flex-col justify-between h-[100dvh] w-full overflow-hidden">
+<body class="felt-dots">
+<div id="app-root">
 
   <!-- TOP BAR -->
-  <header class="w-full px-3 py-2 sm:px-5 sm:py-2.5 flex items-center justify-between bg-black/35 backdrop-blur-md border-b border-white/10 z-30 shrink-0">
+  <header class="w-full px-3 py-1 flex items-center justify-between bg-black/35 backdrop-blur-md border-b border-white/10 z-30 shrink-0">
     <div class="flex items-center gap-2">
-      <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 flex items-center justify-center text-slate-950 font-black text-base sm:text-lg shadow">
+      <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-300 to-amber-500 flex items-center justify-center text-slate-950 font-black text-base shadow">
         ♠
       </div>
       <div>
-        <h1 class="text-sm sm:text-lg font-extrabold tracking-wide text-amber-300 leading-none">IN BAWK</h1>
-        <p id="header-mode-label" class="text-[10px] sm:text-xs text-emerald-200/80 font-medium mt-0.5">Mizo Card Game</p>
+        <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-amber-300 leading-none">IN BAWK</h1>
+        <p id="header-mode-label" class="text-[10px] text-emerald-200/80 font-medium mt-0.5 leading-none">Mizo Card Game</p>
       </div>
     </div>
 
-    <div class="flex items-center gap-1.5 sm:gap-2">
-      <button id="btn-room-pill" type="button" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-200 text-xs font-bold cursor-pointer">
+    <div class="flex items-center gap-1.5">
+      <button id="btn-room-pill" type="button" class="hidden items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-400/20 border border-amber-400/40 text-amber-200 text-xs font-bold cursor-pointer">
         <span>Room:</span>
         <span id="header-room-code" class="font-mono tracking-wider text-amber-300">----</span>
       </button>
 
-      <button id="btn-sound-toggle" type="button" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm transition cursor-pointer" title="Sound On/Off">
+      <button id="btn-fullscreen" type="button" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs transition cursor-pointer" title="Full screen">
+        ⛶
+      </button>
+
+      <button id="btn-sound-toggle" type="button" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs transition cursor-pointer" title="Sound On/Off">
         🔊
       </button>
 
-      <button id="btn-open-rules" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-emerald-100 border border-white/10 transition cursor-pointer">
+      <button id="btn-open-rules" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-emerald-100 border border-white/10 transition cursor-pointer">
         📜 Dan
       </button>
 
-      <button id="btn-exit-game" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-rose-600/85 hover:bg-rose-600 text-xs font-bold text-white transition cursor-pointer">
+      <button id="btn-exit-game" type="button" class="hidden px-2.5 py-1 rounded-lg bg-rose-600/85 hover:bg-rose-600 text-xs font-bold text-white transition cursor-pointer">
         Chhuak
       </button>
     </div>
   </header>
 
   <!-- VIEW 1: MAIN MENU -->
-  <main id="view-menu" class="flex-1 flex flex-col items-center justify-center px-4 py-4 overflow-y-auto z-20">
-    <div class="w-full max-w-md bg-slate-950/80 backdrop-blur-xl border border-amber-400/30 rounded-3xl p-5 sm:p-7 shadow-2xl">
-      <div class="text-center mb-5">
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[11px] font-bold mb-2">
-          <span>♠ ♥ ♣ ♦</span>
-          <span>MI 4 KHELH TUR</span>
+  <main id="view-menu" class="flex-1 min-h-0 flex px-4 py-2 overflow-y-auto z-20">
+    <div class="my-auto mx-auto w-full max-w-3xl bg-slate-950/80 backdrop-blur-xl border border-amber-400/30 rounded-3xl p-4 sm:p-5 shadow-2xl grid grid-cols-2 gap-5 items-center">
+      <div>
+        <div class="text-center mb-3">
+          <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[11px] font-bold mb-1.5">
+            <span>♠ ♥ ♣ ♦</span>
+            <span>MI 4 KHELH TUR</span>
+          </div>
+          <h2 class="text-3xl font-black text-white tracking-tight">In Bawk</h2>
+          <p class="text-xs text-emerald-200/80 mt-1">
+            Akpui ♠ deng hmasa la, rawng inang zui zelin a bawk loh turin fimkhur rawh!
+          </p>
         </div>
-        <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight">In Bawk</h2>
-        <p class="text-xs sm:text-sm text-emerald-200/80 mt-1">
-          Akpui ♠ deng hmasa la, rawng inang zui zelin a bawk loh turin fimkhur rawh!
-        </p>
-      </div>
 
-      <div class="mb-4">
-        <label for="player-name-input" class="block text-xs font-bold text-emerald-200 mb-1.5">I Hming (Player Name)</label>
-        <input id="player-name-input" type="text" maxlength="14" placeholder="Lal Rin"
-          class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-amber-400 text-sm font-semibold" />
-      </div>
+        <div class="mb-3">
+          <label for="player-name-input" class="block text-xs font-bold text-emerald-200 mb-1">I Hming (Player Name)</label>
+          <input id="player-name-input" type="text" maxlength="14" placeholder="Lal Rin"
+            class="w-full px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-amber-400 text-sm font-semibold" />
+        </div>
 
-      <button id="btn-start-solo" type="button"
-        class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-sm sm:text-base shadow-lg shadow-amber-500/20 transition transform active:scale-[0.98] flex items-center justify-between mb-4 cursor-pointer">
-        <span class="flex items-center gap-2.5">
-          <span class="text-xl">🤖</span>
-          <span>Solo vs 3 AI Bots</span>
-        </span>
-        <span class="text-xs bg-slate-950/20 px-2.5 py-1 rounded-lg font-extrabold">Khel Nghal →</span>
-      </button>
-
-      <div class="relative flex py-2 items-center mb-4">
-        <div class="flex-grow border-t border-white/15"></div>
-        <span class="flex-shrink mx-3 text-[11px] uppercase tracking-wider text-emerald-200/60 font-bold">Online Multiplayer (Thianho)</span>
-        <div class="flex-grow border-t border-white/15"></div>
-      </div>
-
-      <div class="space-y-3">
-        <button id="btn-create-online" type="button"
-          class="w-full py-3 px-4 rounded-2xl bg-emerald-600/85 hover:bg-emerald-500 border border-emerald-400/30 text-white font-bold text-sm shadow-md transition active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
-          <span>🌐</span>
-          <span>Room Thar Siam Rawh (Host)</span>
+        <button id="btn-start-solo" type="button"
+          class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-sm shadow-lg shadow-amber-500/20 transition transform active:scale-[0.98] flex items-center justify-between cursor-pointer">
+          <span class="flex items-center gap-2.5">
+            <span class="text-xl">🤖</span>
+            <span>Solo vs 3 AI Bots</span>
+          </span>
+          <span class="text-xs bg-slate-950/20 px-2.5 py-1 rounded-lg font-extrabold">Khel Nghal →</span>
         </button>
+      </div>
 
-        <div class="flex gap-2">
-          <input id="room-code-input" type="text" maxlength="6" placeholder="ROOM CODE"
-            class="w-1/2 px-3 py-2.5 rounded-xl bg-white/10 border border-white/20 text-center uppercase tracking-widest font-mono font-bold text-amber-300 placeholder-white/35 focus:outline-none focus:border-amber-400 text-sm" />
-          <button id="btn-join-online" type="button"
-            class="w-1/2 py-2.5 px-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white font-bold text-sm transition active:scale-[0.98] cursor-pointer">
-            Room-ah Lut →
-          </button>
+      <div>
+        <div class="relative flex pb-2 items-center">
+          <div class="flex-grow border-t border-white/15"></div>
+          <span class="flex-shrink mx-3 text-[11px] uppercase tracking-wider text-emerald-200/60 font-bold">Online Multiplayer</span>
+          <div class="flex-grow border-t border-white/15"></div>
         </div>
-        <p class="text-[11px] text-center text-emerald-200/70 leading-relaxed">
-          * Mi 2 emaw 3 chauh in nih pawhin Host-in game a tan rualin AI Bot-in a zat lo laiah a rawn khah khat nghal ang.
-        </p>
+
+        <div class="space-y-2.5">
+          <button id="btn-create-online" type="button"
+            class="w-full py-2.5 px-4 rounded-2xl bg-emerald-600/85 hover:bg-emerald-500 border border-emerald-400/30 text-white font-bold text-sm shadow-md transition active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+            <span>🌐</span>
+            <span>Room Thar Siam Rawh (Host)</span>
+          </button>
+
+          <div class="flex gap-2">
+            <input id="room-code-input" type="text" maxlength="6" placeholder="ROOM CODE"
+              class="w-1/2 px-3 py-2.5 rounded-xl bg-white/10 border border-white/20 text-center uppercase tracking-widest font-mono font-bold text-amber-300 placeholder-white/35 focus:outline-none focus:border-amber-400 text-sm" />
+            <button id="btn-join-online" type="button"
+              class="w-1/2 py-2.5 px-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white font-bold text-sm transition active:scale-[0.98] cursor-pointer">
+              Room-ah Lut →
+            </button>
+          </div>
+          <p class="text-[11px] text-center text-emerald-200/70 leading-relaxed">
+            * Mi 4 tlin lo pawhin Host-in game a tan rualin AI Bot-in a zat lo laiah a rawn khah khat nghal ang.
+          </p>
+        </div>
       </div>
     </div>
   </main>
 
   <!-- VIEW 2: ONLINE WAITING ROOM -->
-  <section id="view-lobby" class="hidden flex-1 flex-col items-center justify-center px-4 py-4 z-20">
-    <div class="w-full max-w-md bg-slate-950/85 backdrop-blur-xl border border-amber-400/30 rounded-3xl p-5 sm:p-6 shadow-2xl">
-      <div class="flex items-center justify-between mb-4">
+  <section id="view-lobby" class="hidden flex-1 min-h-0 flex-col items-center px-4 py-2 z-20 overflow-y-auto">
+    <div class="my-auto w-full max-w-lg bg-slate-950/85 backdrop-blur-xl border border-amber-400/30 rounded-3xl p-4 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
         <div>
           <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Online Waiting Room</span>
-          <h3 class="text-xl font-black text-white mt-0.5">Thianho Nghahna</h3>
+          <h3 class="text-lg font-black text-white mt-0.5">Thianho Nghahna</h3>
         </div>
-        <button id="btn-copy-lobby-code" type="button" class="px-3.5 py-2 rounded-xl bg-amber-400/20 border border-amber-400/50 text-amber-300 font-mono font-black text-lg tracking-widest hover:bg-amber-400/30 transition cursor-pointer">
+        <button id="btn-copy-lobby-code" type="button" class="px-3.5 py-1.5 rounded-xl bg-amber-400/20 border border-amber-400/50 text-amber-300 font-mono font-black text-lg tracking-widest hover:bg-amber-400/30 transition cursor-pointer">
           <span id="lobby-room-code">----</span>
         </button>
       </div>
 
-      <p class="text-xs text-emerald-200/80 mb-4">
+      <p class="text-xs text-emerald-200/80 mb-3">
         He Room Code hi i thiante pe la, an lo luh hunah <strong class="text-amber-300">"Game Tan Rawh"</strong> hmet rawh (Mi 4 tlin lohnaah AI Bot a thu nghal ang).
       </p>
 
-      <div id="lobby-seats-grid" class="grid grid-cols-2 gap-2.5 mb-5"></div>
+      <div id="lobby-seats-grid" class="grid grid-cols-2 gap-2 mb-3"></div>
 
       <div id="lobby-host-box" class="hidden">
         <button id="btn-host-start" type="button"
-          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-sm sm:text-base shadow-lg transition active:scale-[0.98] cursor-pointer">
+          class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-sm shadow-lg transition active:scale-[0.98] cursor-pointer">
           🚀 Game Tan Rawh
         </button>
       </div>
 
-      <div id="lobby-guest-box" class="hidden text-center py-3 px-4 rounded-2xl bg-white/5 border border-white/10 text-xs sm:text-sm text-emerald-200">
+      <div id="lobby-guest-box" class="hidden text-center py-2.5 px-4 rounded-2xl bg-white/5 border border-white/10 text-xs text-emerald-200">
         ⏳ Host-in game a tan hun nghah mek a ni...
       </div>
     </div>
   </section>
 
-  <!-- VIEW 3: ACTIVE CARD TABLE -->
-  <section id="view-table" class="hidden flex-1 flex-col justify-between relative w-full h-full overflow-hidden z-10">
+  <!-- VIEW 3: ACTIVE CARD TABLE (LANDSCAPE) -->
+  <section id="view-table" class="hidden flex-1 min-h-0 flex-col relative w-full overflow-hidden z-10">
 
-    <div class="w-full flex flex-col items-center pt-2 px-2 shrink-0">
-      <div id="box-seat-top" class="flex items-center gap-2.5 px-3.5 py-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all">
-        <div id="avatar-seat-top" class="w-8 h-8 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20">🤖</div>
-        <div>
-          <div class="flex items-center gap-1.5">
-            <span id="name-seat-top" class="text-xs font-extrabold text-white truncate max-w-[100px]">Bot 2</span>
-            <span id="badge-seat-top" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black">HIM</span>
-          </div>
-          <div class="text-[11px] font-bold text-amber-300 mt-0.5">🃏 <span id="count-seat-top">13</span></div>
-        </div>
-      </div>
-    </div>
+    <div id="table-middle-area" class="flex-1 min-h-0 w-full flex items-stretch justify-between gap-2 px-2 sm:px-4 pt-1">
 
-    <div id="table-middle-area" class="flex-1 w-full flex items-center justify-between px-2 sm:px-6 my-1 relative min-h-0">
-
-      <div class="flex flex-col items-center z-10 shrink-0">
-        <div id="box-seat-left" class="flex flex-col items-center p-2 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-20 sm:w-24">
-          <div id="avatar-seat-left" class="w-8 h-8 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-1">🤖</div>
-          <span id="name-seat-left" class="text-[11px] sm:text-xs font-extrabold text-white truncate w-full text-center">Bot 1</span>
+      <!-- LEFT SEAT -->
+      <div class="flex flex-col items-center justify-center z-10 shrink-0">
+        <div id="box-seat-left" class="flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[84px]">
+          <div id="avatar-seat-left" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5">🤖</div>
+          <span id="name-seat-left" class="text-[11px] font-extrabold text-white truncate w-full text-center">Bot 1</span>
           <span id="badge-seat-left" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black mt-0.5">HIM</span>
-          <div class="mt-1 px-2 py-0.5 rounded-full bg-white/10 text-[11px] font-extrabold text-amber-300">
+          <div class="mt-0.5 px-2 py-0.5 rounded-full bg-white/10 text-[11px] font-extrabold text-amber-300">
             🃏 <span id="count-seat-left">13</span>
           </div>
         </div>
       </div>
 
-      <div class="flex-1 h-full flex flex-col items-center justify-center relative px-1">
-        <div id="status-banner" class="mb-2 px-3.5 py-1.5 rounded-full bg-slate-950/85 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold text-center shadow-lg max-w-[95%] truncate">
-          Akpui ♠ neituin a deng hmasa ber ang...
+      <!-- CENTER -->
+      <div class="flex-1 min-w-0 flex flex-col items-center justify-start gap-1.5">
+        <div class="flex items-center justify-center gap-2 w-full shrink-0">
+          <div id="box-seat-top" class="flex items-center gap-2 px-2.5 py-1 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all shrink-0">
+            <div id="avatar-seat-top" class="w-6 h-6 rounded-full bg-emerald-800 flex items-center justify-center text-xs border border-white/20">🤖</div>
+            <div>
+              <div class="flex items-center gap-1">
+                <span id="name-seat-top" class="text-[11px] font-extrabold text-white truncate max-w-[90px]">Bot 2</span>
+                <span id="badge-seat-top" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black">HIM</span>
+              </div>
+              <div class="text-[10px] font-bold text-amber-300 leading-none">🃏 <span id="count-seat-top">13</span></div>
+            </div>
+          </div>
+
+          <div id="status-banner" class="px-3 py-1 rounded-full bg-slate-950/85 border border-amber-400/40 text-amber-200 text-[11px] sm:text-xs font-bold text-center shadow-lg min-w-0 truncate">
+            Akpui ♠ neituin a deng hmasa ber ang...
+          </div>
+
+          <div id="led-suit-pill" class="hidden items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/45 border border-white/15 text-[11px] font-bold text-white shrink-0">
+            <span>Rawng:</span>
+            <span id="led-suit-icon" class="text-base font-black leading-none">♠</span>
+          </div>
         </div>
 
-        <div id="led-suit-pill" class="hidden items-center gap-1.5 px-3 py-0.5 rounded-full bg-black/45 border border-white/15 text-[11px] font-bold text-white mb-2">
-          <span>Rawng den:</span>
-          <span id="led-suit-icon" class="text-sm font-black">♠</span>
-          <span id="led-suit-text">Ak</span>
-        </div>
-
-        <div id="trick-diamond" class="relative w-48 h-44 sm:w-64 sm:h-56 flex items-center justify-center">
-          <div class="absolute inset-4 rounded-full border-2 border-dashed border-amber-300/20 pointer-events-none"></div>
+        <div id="trick-diamond" class="relative flex-1 min-h-0 w-full max-w-[340px]">
+          <div class="absolute inset-x-6 inset-y-1 rounded-full border-2 border-dashed border-amber-300/20 pointer-events-none"></div>
           <div id="trick-top" class="absolute top-0 left-1/2 -translate-x-1/2"></div>
-          <div id="trick-left" class="absolute left-1 top-1/2 -translate-y-1/2"></div>
-          <div id="trick-right" class="absolute right-1 top-1/2 -translate-y-1/2"></div>
+          <div id="trick-left" class="absolute left-[8%] top-1/2 -translate-y-1/2"></div>
+          <div id="trick-right" class="absolute right-[8%] top-1/2 -translate-y-1/2"></div>
           <div id="trick-bottom" class="absolute bottom-0 left-1/2 -translate-x-1/2"></div>
         </div>
-
-        <div id="helper-hint" class="mt-1.5 text-[11px] sm:text-xs font-semibold text-emerald-100/90 text-center min-h-[18px]"></div>
       </div>
 
-      <div class="flex flex-col items-center z-10 shrink-0">
-        <div id="box-seat-right" class="flex flex-col items-center p-2 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-20 sm:w-24">
-          <div id="avatar-seat-right" class="w-8 h-8 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-1">🤖</div>
-          <span id="name-seat-right" class="text-[11px] sm:text-xs font-extrabold text-white truncate w-full text-center">Bot 3</span>
+      <!-- RIGHT SEAT -->
+      <div class="flex flex-col items-center justify-center z-10 shrink-0">
+        <div id="box-seat-right" class="flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[84px]">
+          <div id="avatar-seat-right" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5">🤖</div>
+          <span id="name-seat-right" class="text-[11px] font-extrabold text-white truncate w-full text-center">Bot 3</span>
           <span id="badge-seat-right" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black mt-0.5">HIM</span>
-          <div class="mt-1 px-2 py-0.5 rounded-full bg-white/10 text-[11px] font-extrabold text-amber-300">
+          <div class="mt-0.5 px-2 py-0.5 rounded-full bg-white/10 text-[11px] font-extrabold text-amber-300">
             🃏 <span id="count-seat-right">13</span>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="w-full bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-transparent pt-2 pb-3 sm:pb-4 px-2 flex flex-col items-center shrink-0 z-20">
-      <div class="w-full max-w-2xl flex items-center justify-between gap-2 px-1 mb-2 min-h-[36px]">
-        <div id="box-seat-bottom" class="flex items-center gap-2 px-3 py-1 rounded-xl bg-slate-900/90 border-2 border-white/15 transition-all shrink-0">
+    <!-- MY HAND -->
+    <div class="w-full bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-transparent pt-1 pb-1 px-2 flex flex-col items-center shrink-0 z-20">
+      <div class="w-full max-w-5xl flex items-center justify-between gap-2 px-1 mb-1 min-h-[30px]">
+        <div id="box-seat-bottom" class="flex items-center gap-1.5 px-2.5 py-0.5 rounded-xl bg-slate-900/90 border-2 border-white/15 transition-all shrink-0">
           <span class="text-sm">🧑</span>
-          <span id="name-seat-bottom" class="text-xs sm:text-sm font-extrabold text-white truncate max-w-[90px] sm:max-w-[140px]">Lal Rin</span>
-          <span class="text-xs font-black text-amber-300 bg-white/10 px-2 py-0.5 rounded-md">
+          <span id="name-seat-bottom" class="text-xs font-extrabold text-white truncate max-w-[110px]">Lal Rin</span>
+          <span class="text-[11px] font-black text-amber-300 bg-white/10 px-1.5 py-0.5 rounded-md">
             <span id="count-seat-bottom">13</span> cards
           </span>
           <span id="badge-seat-bottom" class="hidden text-[10px] px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-black">HIM</span>
         </div>
 
-        <div id="action-buttons-bar" class="hidden items-center gap-1.5 sm:gap-2">
+        <div id="helper-hint" class="flex-1 min-w-0 text-[11px] font-semibold text-emerald-100/90 text-center truncate"></div>
+
+        <div id="action-buttons-bar" class="hidden items-center gap-1.5 shrink-0">
           <button id="btn-cancel-card" type="button"
-            class="px-3 py-1.5 rounded-xl bg-rose-600/95 hover:bg-rose-500 border border-rose-400/50 text-white font-extrabold text-xs sm:text-sm shadow-md transition active:scale-95 cursor-pointer">
-            ✕ Cancel (Hnuhlet)
+            class="px-3 py-1 rounded-xl bg-rose-600/95 hover:bg-rose-500 border border-rose-400/50 text-white font-extrabold text-xs shadow-md transition active:scale-95 cursor-pointer">
+            ✕ Cancel
           </button>
           <button id="btn-play-card" type="button"
-            class="px-3.5 sm:px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg transition active:scale-95 cursor-pointer">
+            class="px-3.5 py-1 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs shadow-lg transition active:scale-95 cursor-pointer">
             Deng Rawh ♠
           </button>
         </div>
       </div>
 
-      <div id="my-hand-container" class="w-full max-w-4xl flex items-end justify-center min-h-[104px] sm:min-h-[124px] px-1 overflow-visible"></div>
+      <div id="my-hand-container" class="w-full max-w-5xl flex items-end justify-center px-1 overflow-visible"></div>
     </div>
   </section>
 
   <!-- TOAST CONTAINER -->
-  <div id="toast-area" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-[92%] max-w-sm"></div>
+  <div id="toast-area" class="fixed top-10 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-[92%] max-w-sm"></div>
 
   <!-- MODAL: RULES -->
-  <div id="modal-rules" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-amber-400/35 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl max-h-[85dvh] flex flex-col">
-      <div class="flex items-center justify-between pb-3 border-b border-white/10">
-        <h3 class="text-lg sm:text-xl font-black text-amber-300">📜 In Bawk Khelh Dan</h3>
+  <div id="modal-rules" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-slate-900 border border-amber-400/35 rounded-3xl max-w-xl w-full p-4 shadow-2xl max-h-[94dvh] flex flex-col">
+      <div class="flex items-center justify-between pb-2 border-b border-white/10">
+        <h3 class="text-lg font-black text-amber-300">📜 In Bawk Khelh Dan</h3>
         <button id="btn-close-rules-x" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white font-bold cursor-pointer">✕</button>
       </div>
-      <div class="overflow-y-auto py-3 space-y-2.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
-        <div class="p-3 rounded-2xl bg-white/5 border border-white/10">
+      <div class="overflow-y-auto py-2 space-y-2 text-xs text-slate-200 leading-relaxed">
+        <div class="p-2.5 rounded-2xl bg-white/5 border border-white/10">
           <p class="font-bold text-amber-300 mb-1">1. Akpui ♠ Deng Hmasa Ber</p>
           <p>Card 52 mi 4 hnenah 13 theuh sem a ni. <strong>Akpui (A-Ak)</strong> neituin a deng hmasa ber tur a ni a, card dang a den hmasak theih loh.</p>
         </div>
-        <div class="p-3 rounded-2xl bg-white/5 border border-white/10">
+        <div class="p-2.5 rounded-2xl bg-white/5 border border-white/10">
           <p class="font-bold text-amber-300 mb-1">2. Rawng Inang Den Tur (Ak, Tawka, Tial, Zum)</p>
           <p>Deng hmasa bertu rawng (<strong>Ak ♠</strong>, <strong>Tawka ♥</strong>, <strong>Tial ♣</strong>, <strong>Zum ♦</strong>) ang kha i neih chhung chuan <strong>rawng dang i deng thei lo</strong>. A rawng inang i neih loh hunah chiah card duh duh i deng thei.</p>
         </div>
-        <div class="p-3 rounded-2xl bg-white/5 border border-white/10">
+        <div class="p-2.5 rounded-2xl bg-white/5 border border-white/10">
           <p class="font-bold text-amber-300 mb-1">3. A Man Leh Round Thar</p>
           <p>Mi zawng zawngin rawng inang an den chuan <strong>a sang ber (A > K > Q > J > 10 ... > 2)</strong> neituin a man ang a, dawhkana card tla paihin round thar a tan leh ang.</p>
         </div>
-        <div class="p-3 rounded-2xl bg-rose-500/15 border border-rose-400/30">
+        <div class="p-2.5 rounded-2xl bg-rose-500/15 border border-rose-400/30">
           <p class="font-bold text-rose-300 mb-1">4. A Bawk (Card Lak Khawm)</p>
           <p>Tu emaw berin rawng inang a neih loh avanga <strong>rawng dang</strong> a rawn den rual chuan round a tawp nghal ang a, rawng hmasa bera <strong>sang ber lo man mektu</strong> khan dawhkana card tla zawng zawng a kutah a la khawm (a bawk) vek ang. <strong>A bawk tu khan</strong> round thar a deng hmasa leh ang.</p>
         </div>
-        <div class="p-3 rounded-2xl bg-emerald-500/15 border border-emerald-400/30">
+        <div class="p-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/30">
           <p class="font-bold text-emerald-300 mb-1">5. Chak Leh Chak Lo</p>
           <p>Kuta card zo hmasa ber a chak ber (1st) a ni a, a indawt zelin an him ang. A tawp bera card la kawl rengtu chu <strong>"A Bawk" (Chak lo ber)</strong> a ni.</p>
         </div>
       </div>
-      <button id="btn-close-rules-ok" type="button" class="mt-3 w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-black text-sm cursor-pointer">
+      <button id="btn-close-rules-ok" type="button" class="mt-2 w-full py-2 rounded-xl bg-amber-400 text-slate-950 font-black text-sm cursor-pointer">
         Ka Hre Thiam E
       </button>
     </div>
   </div>
 
   <!-- MODAL: GAME OVER PODIUM -->
-  <div id="modal-gameover" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="bg-slate-900 border-2 border-amber-400/50 rounded-3xl max-w-md w-full p-6 shadow-2xl text-center">
-      <div class="text-4xl mb-2">🏆</div>
-      <h3 class="text-2xl sm:text-3xl font-black text-amber-300">Game A Tawp Ta!</h3>
-      <p class="text-xs text-emerald-200/80 mt-1 mb-4">In Bawk Result & Din Hmun</p>
+  <div id="modal-gameover" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3">
+    <div class="bg-slate-900 border-2 border-amber-400/50 rounded-3xl max-w-xl w-full p-4 shadow-2xl text-center max-h-[96dvh] overflow-y-auto">
+      <div class="text-3xl leading-none mb-1">🏆</div>
+      <h3 class="text-2xl font-black text-amber-300">Game A Tawp Ta!</h3>
+      <p class="text-xs text-emerald-200/80 mt-0.5 mb-3">In Bawk Result & Din Hmun</p>
 
-      <div id="podium-container" class="space-y-2.5 mb-6 text-left"></div>
+      <div id="podium-container" class="grid grid-cols-2 gap-2 mb-3 text-left"></div>
 
       <div class="flex gap-2.5">
-        <button id="btn-gameover-menu" type="button" class="w-1/2 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-sm transition cursor-pointer">
+        <button id="btn-gameover-menu" type="button" class="w-1/2 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-sm transition cursor-pointer">
           Menu-ah Kir
         </button>
-        <button id="btn-gameover-replay" type="button" class="w-1/2 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black text-sm shadow-lg transition cursor-pointer">
+        <button id="btn-gameover-replay" type="button" class="w-1/2 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black text-sm shadow-lg transition cursor-pointer">
           Khelh Nawn
         </button>
       </div>
     </div>
   </div>
+
+</div>
 
   <!-- GAME LOGIC -->
   <script>
@@ -704,9 +740,9 @@
         if (!matchKey) {
           if (targetSeat === Number(mySeat)) {
             const ledRawngNorm = getEffectiveLedRawng(gameState);
-            const rName = ledRawngNorm && RAWNG_INFO[ledRawngNorm] ? `${RAWNG_INFO[ledRawngNorm].name} ${RAWNG_INFO[ledRawngNorm].symbol}` : '';
+            const rName = ledRawngNorm && RAWNG_INFO[ledRawngNorm] ? RAWNG_INFO[ledRawngNorm].symbol : '';
             showToast(gameState.isFirstTurnOfGame && normalizeArray(gameState.trick).length === 0
-              ? 'Akpui (A-Ak) deng hmasa ber rawh!'
+              ? 'Akpui (A♠) deng hmasa ber rawh!'
               : `Rawng inang (${rName}) i nei — rawng dang a in-lock!`);
           }
           return;
@@ -751,7 +787,7 @@
             .reduce((best, cur) => (cur.card.rank > best.card.rank ? cur : best));
 
           const winner = getPlayerBySeat(next.players, winnerEntry.seat);
-          next.statusText = `✅ ${winner.name}-in a man (${winnerEntry.card.label} ${RAWNG_INFO[winnerEntry.card.rawng].name})!`;
+          next.statusText = `✅ ${winner.name}-in a man (${winnerEntry.card.label}${RAWNG_INFO[winnerEntry.card.rawng].symbol})!`;
           next.lastEvent = { type: 'man', ts: Date.now() };
         } else {
           if (player.hand.length === 0 && !isFinished(player)) {
@@ -760,7 +796,7 @@
           }
           const nextSeat = findNextActiveSeat(next.players, targetSeat);
           next.turnSeat = nextSeat;
-          next.statusText = `${getPlayerBySeat(next.players, nextSeat).name} den hun (${RAWNG_INFO[currentLedRawng].name} zui rawh)`;
+          next.statusText = `${getPlayerBySeat(next.players, nextSeat).name} den hun (${RAWNG_INFO[currentLedRawng].symbol} zui rawh)`;
         }
 
         // Resolution a schedule hi handleStateRender -> ensureResolutionScheduled in a tih.
@@ -781,6 +817,13 @@
             const victim = getPlayerBySeat(next.players, targetSeat);
             const picked = next.trick.map(t => t.card);
             victim.hand = sortCards([...victim.hand, ...picked]);
+            if (isFinished(victim)) {
+              const lostOrder = victim.finishedOrder;
+              next.players.forEach(p => {
+                if (p !== victim && isFinished(p) && p.finishedOrder > lostOrder) p.finishedOrder -= 1;
+              });
+              next.winnersCount = Math.max(0, (next.winnersCount || 0) - 1);
+            }
             victim.finishedOrder = null;
 
             if (cutterSeat !== null && cutterSeat !== undefined) {
@@ -1019,7 +1062,6 @@
           pill.classList.add('flex');
           document.getElementById('led-suit-icon').textContent = RAWNG_INFO[ledRawngNorm].symbol;
           document.getElementById('led-suit-icon').style.color = RAWNG_INFO[ledRawngNorm].colorHex;
-          document.getElementById('led-suit-text').textContent = RAWNG_INFO[ledRawngNorm].name;
         } else {
           pill.classList.add('hidden');
           pill.classList.remove('flex');
@@ -1058,11 +1100,14 @@
           document.getElementById(`trick-${slot}`).innerHTML = '';
         });
 
+        const diamondEl = document.getElementById('trick-diamond');
+        const trickH = Math.max(34, Math.min(84, Math.floor((diamondEl.clientHeight || 0) * 0.4)));
+        const trickW = Math.round(trickH * 0.7);
         normalizeArray(gameState.trick).forEach(entry => {
           if (!entry || !entry.card) return;
           const slot = getVisualSlot(entry.seat);
           const target = document.getElementById(`trick-${slot}`);
-          target.appendChild(buildCardDOM(entry.card, { isTrick: true }));
+          target.appendChild(buildCardDOM(entry.card, { isTrick: true, w: trickW, h: trickH }));
         });
 
         renderPlayerHand();
@@ -1094,12 +1139,13 @@
 
         if (isMyTurn) {
           if (gameState.isFirstTurnOfGame && trickLen === 0) {
-            hintEl.textContent = '👉 Akpui (A-Ak) chiah a den theih! Thlang la deng rawh.';
+            hintEl.textContent = '👉 Akpui (A♠) chiah a den theih! Thlang la deng rawh.';
           } else if (ledRawngNorm && trickLen > 0) {
             const hasRawng = cards.some(c => c.rawng === ledRawngNorm);
+            const sym = RAWNG_INFO[ledRawngNorm].symbol;
             hintEl.textContent = hasRawng
-              ? `🔓 ${RAWNG_INFO[ledRawngNorm].name} (${RAWNG_INFO[ledRawngNorm].symbol}) i nei — ${RAWNG_INFO[ledRawngNorm].name} a unlock a, rawng dang a in-lock.`
-              : `🔥 ${RAWNG_INFO[ledRawngNorm].name} (${RAWNG_INFO[ledRawngNorm].symbol}) i nei lo! Card dang zawng zawng a unlock — deng rawh!`;
+              ? `🔓 ${sym} i nei — ${sym} chiah i deng thei.`
+              : `🔥 ${sym} i nei lo! Card eng pawh deng rawh.`;
           } else {
             hintEl.textContent = '👉 I den hmasak hun a ni — card duh duh thlang rawh.';
           }
@@ -1117,24 +1163,36 @@
           selectedCardId = null;
         }
 
-        const maxW = Math.min(window.innerWidth - 20, 720);
-        const cardW = window.innerWidth < 640 ? 58 : 72;
-        let overlap = 0;
-        if (cards.length > 1) {
-          const totalW = cards.length * cardW;
-          overlap = totalW > maxW
-            ? Math.min(cardW - 22, (totalW - maxW) / (cards.length - 1))
-            : -4;
+        const rootEl = document.getElementById('app-root');
+        const viewH = (rootEl && rootEl.clientHeight) || window.innerHeight;
+        const viewW = (rootEl && rootEl.clientWidth) || window.innerWidth;
+        const handH = Math.round(Math.min(96, Math.max(58, viewH * 0.21)));
+        const baseW = Math.round(handH * 0.68);
+        const MIN_W = 38;
+        const GAP = 4;
+        const availW = Math.max(200, (container.clientWidth || (viewW - 24)) - 8);
+        let cardW = baseW;
+        let marginLeft = GAP;
+        const n = cards.length;
+        if (n > 1 && (n * cardW + (n - 1) * GAP) > availW) {
+          const fit = Math.floor((availW - (n - 1) * GAP) / n);
+          if (fit >= MIN_W) {
+            cardW = fit;
+          } else {
+            cardW = MIN_W;
+            marginLeft = -Math.ceil((n * cardW - availW) / (n - 1));
+          }
         }
+        container.style.minHeight = (handH + 16) + 'px';
 
         cards.forEach((card, idx) => {
           const canPlay = isMyTurn && playable.has(card.id);
           const isBlocked = !canPlay;
           const isSelected = isMyTurn && canPlay && selectedCardId === card.id;
 
-          const cardEl = buildCardDOM(card, { canPlay, isBlocked, isSelected });
+          const cardEl = buildCardDOM(card, { canPlay, isBlocked, isSelected, w: cardW, h: handH });
           cardEl.dataset.cardId = card.id;
-          if (idx > 0) cardEl.style.marginLeft = `-${overlap}px`;
+          if (idx > 0) cardEl.style.marginLeft = `${marginLeft}px`;
           cardEl.style.zIndex = isSelected ? 60 : (canPlay ? idx + 10 : idx + 1);
 
           container.appendChild(cardEl);
@@ -1145,7 +1203,7 @@
           if (chosen) {
             actionBar.classList.remove('hidden');
             actionBar.classList.add('flex');
-            playBtn.textContent = `Deng Rawh (${chosen.label} ${RAWNG_INFO[chosen.rawng].name})`;
+            playBtn.textContent = `Deng Rawh (${chosen.label}${RAWNG_INFO[chosen.rawng].symbol})`;
           }
         } else {
           actionBar.classList.add('hidden');
@@ -1174,9 +1232,9 @@
           return;
         }
         if (!playable.has(cardId)) {
-          const rName = ledRawngNorm && RAWNG_INFO[ledRawngNorm] ? `${RAWNG_INFO[ledRawngNorm].name} ${RAWNG_INFO[ledRawngNorm].symbol}` : '';
+          const rName = ledRawngNorm && RAWNG_INFO[ledRawngNorm] ? RAWNG_INFO[ledRawngNorm].symbol : '';
           showToast(gameState.isFirstTurnOfGame && normalizeArray(gameState.trick).length === 0
-            ? 'Akpui (A-Ak) deng hmasa ber rawh!'
+            ? 'Akpui (A♠) deng hmasa ber rawh!'
             : `Rawng inang (${rName}) i nei — rawng dang a in-lock!`);
           return;
         }
@@ -1188,13 +1246,18 @@
       function buildCardDOM(card, opts = {}) {
         const nc = normalizeCard(card) || { id: 'A-Ak', rawng: 'Ak', suit: 'Ak', rank: 14, label: 'A' };
         const meta = RAWNG_INFO[nc.rawng] || RAWNG_INFO.Ak;
+        const w = opts.w || 50;
+        const h = opts.h || 72;
         const div = document.createElement('div');
+        div.className = `game-card ${meta.textClass}`;
+        div.style.width = `${w}px`;
+        div.style.height = `${h}px`;
+
         if (opts.isTrick) {
-          div.className = `game-card trick-card-anim w-14 h-20 sm:w-16 sm:h-24 p-1.5 pointer-events-none ${meta.textClass}`;
+          div.classList.add('trick-card-anim', 'pointer-events-none');
           div.style.filter = 'none';
           div.style.opacity = '1';
         } else {
-          div.className = `game-card w-[58px] h-[86px] sm:w-[72px] sm:h-[106px] p-1.5 sm:p-2 ${meta.textClass}`;
           if (opts.canPlay) {
             div.classList.add('playable', 'ring-2', 'ring-amber-300/90');
             div.style.filter = 'none';
@@ -1213,17 +1276,17 @@
           }
         }
 
+        const labelPx = Math.max(10, Math.round(h * 0.2));
+        const smallPx = Math.max(9, Math.round(h * 0.17));
+        const bigPx = Math.max(16, Math.round(h * 0.4));
+
         div.style.color = meta.colorHex;
         div.innerHTML = `
-          <div class="flex flex-col items-start leading-none" style="color:${meta.colorHex}">
-            <span class="text-xs sm:text-sm font-black tracking-tighter" style="color:${meta.colorHex}">${nc.label}</span>
-            <span class="text-[10px] font-extrabold" style="color:${meta.colorHex}">${meta.name}</span>
+          <div style="position:absolute;left:4px;top:3px;line-height:1;text-align:center;color:${meta.colorHex}">
+            <div style="font-size:${labelPx}px;font-weight:900;letter-spacing:-0.5px">${nc.label}</div>
+            <div style="font-size:${smallPx}px;font-weight:900;margin-top:1px">${meta.symbol}</div>
           </div>
-          <div class="self-center text-2xl sm:text-3xl font-black leading-none" style="color:${meta.colorHex}">${meta.symbol}</div>
-          <div class="flex flex-col items-end leading-none rotate-180" style="color:${meta.colorHex}">
-            <span class="text-xs sm:text-sm font-black tracking-tighter" style="color:${meta.colorHex}">${nc.label}</span>
-            <span class="text-[10px] font-extrabold" style="color:${meta.colorHex}">${meta.name}</span>
-          </div>
+          <div style="position:absolute;right:${Math.round(w * 0.1)}px;bottom:${Math.round(h * 0.06)}px;font-size:${bigPx}px;font-weight:900;line-height:1;color:${meta.colorHex}">${meta.symbol}</div>
         `;
         return div;
       }
@@ -1549,6 +1612,44 @@
         showToast(`Room Code "${roomCode}" copy a ni!`);
       }
 
+      // Phone ding zawng a nih chuan game hi 90° a vir a, phei zawngin a lang.
+      function applyOrientationLayout() {
+        const root = document.getElementById('app-root');
+        if (!root) return;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        if (touch && h > w) {
+          root.classList.add('rotated');
+          root.style.width = `${h}px`;
+          root.style.height = `${w}px`;
+          root.style.transform = `translateX(${w}px) rotate(90deg)`;
+        } else {
+          root.classList.remove('rotated');
+          root.style.width = '';
+          root.style.height = '';
+          root.style.transform = '';
+        }
+      }
+
+      function enterLandscapeFullscreen() {
+        try {
+          const el = document.documentElement;
+          const req = el.requestFullscreen || el.webkitRequestFullscreen;
+          const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+          const p = (!isFs && req) ? req.call(el) : null;
+          const lock = () => {
+            try {
+              if (window.screen && screen.orientation && screen.orientation.lock) {
+                const r = screen.orientation.lock('landscape');
+                if (r && r.catch) r.catch(() => {});
+              }
+            } catch (e) {}
+          };
+          if (p && p.then) { p.then(lock).catch(lock); } else { lock(); }
+        } catch (e) {}
+      }
+
       function showToast(msg) {
         const area = document.getElementById('toast-area');
         const el = document.createElement('div');
@@ -1567,6 +1668,9 @@
         }[c]));
       }
 
+      ['btn-start-solo', 'btn-create-online', 'btn-join-online', 'btn-fullscreen'].forEach(id => {
+        document.getElementById(id).addEventListener('click', enterLandscapeFullscreen);
+      });
       document.getElementById('btn-start-solo').addEventListener('click', startSoloMatch);
       document.getElementById('btn-create-online').addEventListener('click', createMultiplayerRoom);
       document.getElementById('btn-join-online').addEventListener('click', joinMultiplayerRoom);
@@ -1625,11 +1729,17 @@
         renderPlayerHand();
       });
 
-      window.addEventListener('resize', () => {
-        if (gameState && gameState.status !== 'lobby') {
-          renderPlayerHand();
+      function rerenderOnResize() {
+        applyOrientationLayout();
+        if (gameState && gameState.status !== 'lobby' && gameState.players) {
+          renderTableUI();
         }
-      });
+      }
+      applyOrientationLayout();
+      window.addEventListener('resize', rerenderOnResize);
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', rerenderOnResize);
+      window.addEventListener('orientationchange', () => setTimeout(rerenderOnResize, 250));
+      document.addEventListener('fullscreenchange', () => setTimeout(rerenderOnResize, 150));
     });
   </script>
 </body>

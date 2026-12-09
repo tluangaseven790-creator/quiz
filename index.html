@@ -151,6 +151,26 @@
       80%  { opacity: 1; transform: scale(1.2) rotate(8deg); }
       100% { opacity: 0; transform: scale(1) rotate(0deg); }
     }
+    .allcard-tag {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 35;
+      white-space: nowrap;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      animation: allCardPulse 1s ease-in-out infinite;
+    }
+    @keyframes allCardPulse {
+      0%, 100% { transform: translateY(-50%) scale(1); }
+      50% { transform: translateY(-50%) scale(1.08); }
+    }
     .timer-ring-wrap svg { width: 100%; height: 100%; overflow: visible; display: block; }
     .timer-ring-wrap rect { width: 100%; height: 100%; fill: none; stroke-width: 4; }
   </style>
@@ -351,6 +371,18 @@
 
         <div id="helper-hint" class="flex-1 min-w-0 text-[11px] font-semibold text-emerald-100/90 text-center truncate"></div>
 
+        <div id="allcard-bar" class="hidden items-center gap-1.5 shrink-0">
+          <span class="text-[11px] font-black text-amber-300">🃏 All card pe i duh em? (<span id="allcard-sec">10</span>)</span>
+          <button id="btn-allcard-decline" type="button"
+            class="px-3 py-1 rounded-xl bg-rose-600/95 hover:bg-rose-500 border border-rose-400/50 text-white font-extrabold text-xs shadow-md transition active:scale-95 cursor-pointer">
+            Decline
+          </button>
+          <button id="btn-allcard-accept" type="button"
+            class="px-3.5 py-1 rounded-xl bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-slate-950 font-black text-xs shadow-lg transition active:scale-95 cursor-pointer">
+            Accept
+          </button>
+        </div>
+
         <div id="action-buttons-bar" class="hidden items-center gap-1.5 shrink-0">
           <button id="btn-cancel-card" type="button"
             class="px-3 py-1 rounded-xl bg-rose-600/95 hover:bg-rose-500 border border-rose-400/50 text-white font-extrabold text-xs shadow-md transition active:scale-95 cursor-pointer">
@@ -518,6 +550,8 @@
         return normalizeArray(hand).map(normalizeCard).filter(Boolean);
       }
 
+      // FIX: Firebase RTDB hian null value a vawng lo (a paih bo thin).
+      // Chuvangin finishedOrder undefined a lo lang chuan null-ah kir leh a ngai.
       function normalizePlayer(pl, idx) {
         return {
           ...pl,
@@ -609,6 +643,7 @@
         next.winnersCount = 3;
         next.trick = [];
         next.ledRawng = null;
+        next.allCardReq = null;
         next.status = 'finished';
         next.surrenderedBy = myPlayer.name;
         next.statusText = `🏳️ ${myPlayer.name} a surrender! ${otherPlayer.name} a him a, game a tawp ta!`;
@@ -617,6 +652,7 @@
         clearTimeout(resolveTimeout);
         clearTimeout(aiTimeout);
         stopTurnTimer();
+        stopAllCard();
         await saveState(next);
       }
 
@@ -658,7 +694,7 @@
       let audioCtx = null;
 
       function playTone(kind) {
-        if (!soundOn) return;
+        if (!soundOn || isFastForward()) return;
         try {
           if (!audioCtx) {
             const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -749,6 +785,22 @@
       let lastSyncedRev = 0;
       let resolveScheduledRev = -1;
 
+      // ALL CARD request: sa tan tu dawt chiah (2nd) in a bawk chuan
+      const ALLCARD_SECONDS = 10;
+      const ALLCARD_GRACE_MS = 1500;
+      let allCardKey = '';
+      let allCardStart = 0;
+      let allCardAutoTimeout = null;
+      let allCardTickInterval = null;
+      const allCardTags = {};
+
+      // Solo: human a zawh tawh chuan AI-te nghah ngai lo in auto in match a zo nghal
+      function isFastForward() {
+        if (mode !== 'solo' || !gameState || gameState.status === 'finished') return false;
+        const me = getPlayerBySeat(gameState.players, 0);
+        return isFinished(me);
+      }
+
       function createNewMatchState(playerList) {
         const deck = buildShuffledDeck();
         const players = playerList.map((p, idx) => ({
@@ -782,6 +834,7 @@
           lastEvent: null,
           winnersCount: 0,
           surrenderedBy: null,
+          allCardReq: null,
           rev: 1,
           updatedAt: nowTs
         };
@@ -854,6 +907,7 @@
         const next = JSON.parse(JSON.stringify(gameState));
         next.players = normalizeArray(next.players).map(normalizePlayer);
         next.trick = normalizeTrick(next.trick);
+        next.allCardReq = null;
 
         const player = getPlayerBySeat(next.players, targetSeat);
         if (!player) return;
@@ -883,6 +937,12 @@
           const victim = getPlayerBySeat(next.players, highestLed.seat);
           next.statusText = `💥 ${player.name}-in rawng dang a deng! ${victim.name} a BAWK!`;
           next.lastEvent = { type: 'bawk', ts: Date.now(), victim: victim.seat };
+
+          // Sa tan tu (leader) dawt chiah (2nd card) a bawk chuan All card dil theih a ni (online chauh)
+          if (mode === 'online' && !opts.auto && !player.isBot && next.trick.length === 2
+              && player.hand.length > 0 && Number(victim.seat) !== targetSeat) {
+            next.allCardReq = { from: targetSeat, to: Number(victim.seat), status: 'pending', ts: Date.now() };
+          }
         } else if (next.trick.length >= next.expectedCount) {
           next.status = 'resolving';
           const winnerEntry = next.trick
@@ -902,6 +962,7 @@
           next.statusText = '';
         }
 
+        // Resolution a schedule hi handleStateRender -> ensureResolutionScheduled in a tih.
         await saveState(next);
       }
 
@@ -914,11 +975,20 @@
           const next = JSON.parse(JSON.stringify(gameState));
           next.players = normalizeArray(next.players).map(normalizePlayer);
           next.trick = normalizeTrick(next.trick);
+          const allReq = next.allCardReq;
+          next.allCardReq = null;
 
           if (kind === 'bawk') {
             const victim = getPlayerBySeat(next.players, targetSeat);
             const picked = next.trick.map(t => t.card);
             victim.hand = sortCards([...victim.hand, ...picked]);
+            if (allReq && allReq.status === 'accepted') {
+              const giver = getPlayerBySeat(next.players, allReq.from);
+              if (giver && giver.seat !== victim.seat && giver.hand.length > 0) {
+                victim.hand = sortCards([...victim.hand, ...giver.hand]);
+                giver.hand = [];
+              }
+            }
             if (isFinished(victim)) {
               const lostOrder = victim.finishedOrder;
               next.players.forEach(p => {
@@ -982,15 +1052,19 @@
           }
 
           await saveState(next);
-        }, 1250);
+        }, isFastForward() ? 5 : 1250);
       }
 
+      // FIX: 'resolving' state hi Host-in a hmuh apiangin (a ngei ngei emaw, midang
+      // deng avangin Firebase atangin a lo dawn emaw) round tawp tur a schedule thin.
       function ensureResolutionScheduled() {
         if (!gameState || gameState.status !== 'resolving') {
           resolveScheduledRev = -1;
           return;
         }
         if (mode === 'online' && gameState.hostUid !== myUid) return;
+
+        if (gameState.allCardReq && gameState.allCardReq.status === 'pending') return;
 
         const rev = Number(gameState.rev || 0);
         if (resolveScheduledRev === rev) return;
@@ -1014,6 +1088,8 @@
       // AI BOT LOGIC
       const botLastLead = {};
 
+      // AI hi a chak zawk tur: rawng a tlem ber chu a deng hmasa a (void siam),
+      // chutiang a nih chuan rawng dang a nei lo hunah midang a bawk thei ang.
       function chooseBotCard(bot, options, botHand, trick, ledRawngNorm) {
         const count = {};
         botHand.forEach(c => { count[c.rawng] = (count[c.rawng] || 0) + 1; });
@@ -1024,6 +1100,7 @@
         const akpui = options.find(c => isAkpui(c));
         if (akpui && gameState.isFirstTurnOfGame && trick.length === 0) return akpui;
 
+        // 1) Round thar a deng hmasa
         if (!ledRawngNorm || trick.length === 0) {
           const suits = [...new Set(options.map(c => c.rawng))];
           let cand = suits.filter(r => r !== botLastLead[bot.seat]);
@@ -1042,6 +1119,7 @@
           return (inSuit.length > 1 && Math.random() < 0.25) ? inSuit[1] : inSuit[0];
         }
 
+        // 2) Rawng inang a nei: zui tur
         if (options[0].rawng === ledRawngNorm) {
           const topOnTable = trick
             .filter(t => t.card && normalizeRawng(t.card.rawng) === ledRawngNorm)
@@ -1053,6 +1131,7 @@
           return (desc.length > 1 && Math.random() < 0.2) ? desc[1] : desc[0];
         }
 
+        // 3) Rawng inang a nei lo: rawng dang deng (midang a bawk), card thiam lo ber paih
         const cutScore = (c) => c.rank + (4 - Math.min(4, count[c.rawng])) * 3;
         const ranked = [...options].sort((a, b) => cutScore(b) - cutScore(a));
         return (ranked.length > 1 && Math.random() < 0.2) ? ranked[1] : ranked[0];
@@ -1071,7 +1150,7 @@
         return chooseBotCard(pl, options, hand, trick, ledRawngNorm);
       }
 
-      // TURN TIMER (13 sec)
+      // TURN TIMER (13 sec): hun a zo chuan AI-in a deng sak
       const TURN_SECONDS = 13;
       const REMOTE_GRACE_MS = 1500;
       let turnTimerKey = '';
@@ -1105,7 +1184,9 @@
         });
       }
 
+      // Bawk tu (card la khawm) profile atang in 😂 a chhuak
       function showBawkEmoji(seat) {
+        if (isFastForward()) return;
         const slot = getVisualSlot(seat);
         const box = document.getElementById(`box-seat-${slot}`);
         if (!box) return;
@@ -1125,6 +1206,7 @@
         hideAllTimerRings();
       }
 
+      // Tu emaw den hun a nih chuan a profile kal hual ring hi mi zawng zawngin an hmu
       function tickTurnTimer() {
         if (!gameState || gameState.status !== 'playing') { hideAllTimerRings(); return; }
         const turn = Number(gameState.turnSeat);
@@ -1182,6 +1264,122 @@
         tickTurnTimer();
       }
 
+      function pendingAllCard() {
+        if (mode !== 'online' || !gameState || gameState.status !== 'resolving') return null;
+        const req = gameState.allCardReq;
+        return (req && req.status === 'pending') ? req : null;
+      }
+
+      function getAllCardTag(slot) {
+        if (allCardTags[slot]) return allCardTags[slot];
+        const box = document.getElementById(`box-seat-${slot}`);
+        if (!box) return null;
+        box.classList.add('relative');
+        const tag = document.createElement('div');
+        tag.className = 'allcard-tag';
+        tag.style.display = 'none';
+        if (slot === 'right') tag.style.right = 'calc(100% + 6px)';
+        else tag.style.left = 'calc(100% + 6px)';
+        box.appendChild(tag);
+        allCardTags[slot] = tag;
+        return tag;
+      }
+
+      function renderAllCardUI() {
+        const req = (mode === 'online' && gameState && gameState.status === 'resolving') ? gameState.allCardReq : null;
+        ['bottom', 'left', 'top', 'right'].forEach((slot, rel) => {
+          const seat = (Number(mySeat) + rel) % 4;
+          const tag = getAllCardTag(slot);
+          if (!tag) return;
+          if (req && Number(req.from) === seat) {
+            tag.style.display = 'block';
+            if (req.status === 'accepted') {
+              tag.textContent = '✅ ACCEPT';
+              tag.style.background = 'rgba(34,197,94,0.95)';
+            } else if (req.status === 'declined') {
+              tag.textContent = '❌ DECLINE';
+              tag.style.background = 'rgba(239,68,68,0.95)';
+            } else {
+              tag.textContent = '🃏 (ALL CARD)';
+              tag.style.background = 'rgba(251,191,36,0.97)';
+            }
+          } else {
+            tag.style.display = 'none';
+          }
+        });
+
+        const bar = document.getElementById('allcard-bar');
+        const pending = pendingAllCard();
+        const mine = !!pending && Number(pending.from) === Number(mySeat);
+        if (mine) {
+          bar.classList.remove('hidden');
+          bar.classList.add('flex');
+        } else {
+          bar.classList.add('hidden');
+          bar.classList.remove('flex');
+        }
+      }
+
+      function tickAllCard() {
+        const el = document.getElementById('allcard-sec');
+        if (!el) return;
+        const left = Math.max(0, Math.ceil((ALLCARD_SECONDS * 1000 - (Date.now() - allCardStart)) / 1000));
+        el.textContent = left;
+      }
+
+      function stopAllCard() {
+        clearTimeout(allCardAutoTimeout);
+        allCardAutoTimeout = null;
+        if (allCardTickInterval) { clearInterval(allCardTickInterval); allCardTickInterval = null; }
+        allCardKey = '';
+        Object.keys(allCardTags).forEach(k => { allCardTags[k].style.display = 'none'; });
+        const bar = document.getElementById('allcard-bar');
+        if (bar) { bar.classList.add('hidden'); bar.classList.remove('flex'); }
+      }
+
+      async function respondAllCard(accept, opts = {}) {
+        const req = pendingAllCard();
+        if (!req) return;
+        const iAmHost = gameState.hostUid === myUid;
+        if (!opts.auto) {
+          if (Number(req.from) !== Number(mySeat)) return;
+          if (!iAmHost && (Date.now() - allCardStart) > ALLCARD_SECONDS * 1000) {
+            showToast('⏱ Hun a zo tawh!');
+            return;
+          }
+        }
+        const next = JSON.parse(JSON.stringify(gameState));
+        next.players = normalizeArray(next.players).map(normalizePlayer);
+        next.trick = normalizeTrick(next.trick);
+        next.allCardReq = { ...req, status: accept ? 'accepted' : 'declined' };
+        await saveState(next);
+      }
+
+      function updateAllCardState() {
+        const req = pendingAllCard();
+        const key = req ? `${gameState.roomCode || ''}|${gameState.rev}|${req.from}` : '';
+        if (key !== allCardKey) {
+          clearTimeout(allCardAutoTimeout);
+          allCardAutoTimeout = null;
+          if (allCardTickInterval) { clearInterval(allCardTickInterval); allCardTickInterval = null; }
+          allCardKey = key;
+          if (req) {
+            allCardStart = Date.now();
+            if (gameState.hostUid === myUid) {
+              const giver = getPlayerBySeat(gameState.players, req.from);
+              const remote = !!giver && giver.uid !== myUid;
+              const capturedKey = key;
+              allCardAutoTimeout = setTimeout(() => {
+                if (allCardKey === capturedKey) respondAllCard(false, { auto: true });
+              }, ALLCARD_SECONDS * 1000 + (remote ? ALLCARD_GRACE_MS : 0));
+            }
+            allCardTickInterval = setInterval(tickAllCard, 250);
+            tickAllCard();
+          }
+        }
+        renderAllCardUI();
+      }
+
       function scheduleBotMoveIfNeeded() {
         clearTimeout(aiTimeout);
         if (!gameState || gameState.status !== 'playing') return;
@@ -1198,7 +1396,7 @@
           const pick = pickCardForSeat(bot.seat);
           if (!pick) return;
           playCardAction(bot.seat, pick.id);
-        }, 780);
+        }, isFastForward() ? 5 : 780);
       }
 
       // PERSISTENCE
@@ -1265,6 +1463,7 @@
 
         if (gameState.status === 'finished') {
           stopTurnTimer();
+          stopAllCard();
           playTone('end');
           renderTableUI();
           openPodiumModal();
@@ -1272,6 +1471,7 @@
         }
 
         renderTableUI();
+        updateAllCardState();
         updateTurnTimer();
         ensureResolutionScheduled();
         scheduleBotMoveIfNeeded();
@@ -1534,6 +1734,7 @@
 
       function startSoloMatch() {
         stopTurnTimer();
+        stopAllCard();
         clearTimeout(aiTimeout);
         clearTimeout(resolveTimeout);
         stopPolling();
@@ -1558,7 +1759,7 @@
         showView('view-table');
         document.getElementById('btn-exit-game').classList.remove('hidden');
         document.getElementById('btn-room-pill').classList.add('hidden');
-        document.getElementById('header-mode-label').textContent = 'Solo vs 3 AI';
+        document.getElementById('header-mode-label').textContent = 'Solo Play';
         handleStateRender();
       }
 
@@ -1638,6 +1839,7 @@
 
       function startOnlineSession(code, initialData) {
         stopTurnTimer();
+        stopAllCard();
         clearTimeout(aiTimeout);
         clearTimeout(resolveTimeout);
         mode = 'online';
@@ -1816,6 +2018,7 @@
 
       function exitToMenu() {
         stopTurnTimer();
+        stopAllCard();
         clearTimeout(aiTimeout);
         clearTimeout(resolveTimeout);
         stopPolling();
@@ -1844,6 +2047,7 @@
         showToast(`Room Code "${roomCode}" copy a ni!`);
       }
 
+      // Phone ding zawng a nih chuan game hi 90° a vir a, phei zawngin a lang.
       function applyOrientationLayout() {
         const root = document.getElementById('app-root');
         if (!root) return;
@@ -1910,6 +2114,9 @@
       document.getElementById('btn-room-pill').addEventListener('click', copyCodeToClipboard);
       document.getElementById('btn-exit-game').addEventListener('click', exitToMenu);
       document.getElementById('btn-gameover-menu').addEventListener('click', exitToMenu);
+
+      document.getElementById('btn-allcard-accept').addEventListener('click', () => respondAllCard(true));
+      document.getElementById('btn-allcard-decline').addEventListener('click', () => respondAllCard(false));
 
       document.getElementById('btn-surrender').addEventListener('click', () => {
         if (!canISurrender()) return;

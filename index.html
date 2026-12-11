@@ -182,6 +182,60 @@
     input, textarea { -webkit-user-select: text; user-select: text; }
     .speaking { outline: 3px solid #22c55e; outline-offset: 2px; }
 
+    /* IN-GAME ON-SCREEN CHAT BUBBLE (All Players Hmuh Theih) */
+    .seat-chat-bubble {
+      position: absolute;
+      z-index: 42;
+      max-width: 170px;
+      min-width: 48px;
+      padding: 5px 10px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1.5px solid #fbbf24;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.25;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+      word-break: break-word;
+      text-align: center;
+      animation: bubblePopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .seat-chat-bubble .bubble-sender {
+      display: block;
+      font-size: 9px;
+      font-weight: 900;
+      color: #fde047;
+      margin-bottom: 1px;
+    }
+    .seat-chat-bubble.pos-left {
+      left: calc(100% + 8px);
+      top: 50%;
+      transform: translateY(-50%);
+      text-align: left;
+    }
+    .seat-chat-bubble.pos-right {
+      right: calc(100% + 8px);
+      top: 50%;
+      transform: translateY(-50%);
+      text-align: right;
+    }
+    .seat-chat-bubble.pos-top {
+      top: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    .seat-chat-bubble.pos-bottom {
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    @keyframes bubblePopIn {
+      0% { opacity: 0; scale: 0.7; }
+      100% { opacity: 1; scale: 1; }
+    }
+
     /* SHUFFLE & DEAL ANIMATION */
     .deal-glow {
       position: absolute;
@@ -240,12 +294,14 @@
         <span id="header-room-code" class="font-mono tracking-wider text-amber-300">----</span>
       </button>
 
-      <button id="btn-voice" type="button" class="hidden px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition cursor-pointer" title="Voice chat">
-        🎤
+      <!-- MICROPHONE ON / OFF BUTTON (Game tan a tangin OFF sa) -->
+      <button id="btn-mic-toggle" type="button" class="hidden px-2 py-1 rounded-lg bg-rose-600/85 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer" title="Microphone On/Off">
+        🔇 Mic
       </button>
 
-      <button id="btn-mute" type="button" class="hidden px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs transition cursor-pointer" title="Mic Mute/Unmute">
-        🎙️
+      <!-- SPEAKER ON / OFF BUTTON (Game tan a tangin AUTO ON) -->
+      <button id="btn-speaker-toggle" type="button" class="hidden px-2 py-1 rounded-lg bg-emerald-500/80 hover:bg-emerald-500 text-white text-xs font-bold transition cursor-pointer" title="Speaker On/Off">
+        🔊 Spk
       </button>
 
       <button id="btn-chat" type="button" class="hidden relative px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs transition cursor-pointer" title="Chat">
@@ -257,8 +313,8 @@
         ⛶
       </button>
 
-      <button id="btn-sound-toggle" type="button" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs transition cursor-pointer" title="Sound On/Off">
-        🔊
+      <button id="btn-sound-toggle" type="button" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs transition cursor-pointer" title="Game Sound On/Off">
+        🎵
       </button>
 
       <button id="btn-open-rules" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-emerald-100 border border-white/10 transition cursor-pointer">
@@ -405,7 +461,7 @@
 
       <!-- LEFT SEAT -->
       <div class="flex flex-col items-center justify-center z-10 shrink-0">
-        <div id="box-seat-left" class="flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[84px]">
+        <div id="box-seat-left" class="relative flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[84px]">
           <div id="avatar-seat-left" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5">🧑</div>
           <span id="name-seat-left" class="text-[11px] font-extrabold text-white truncate w-full text-center">Thangtea</span>
           <span id="badge-seat-left" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black mt-0.5">HIM</span>
@@ -418,7 +474,7 @@
       <!-- CENTER -->
       <div class="flex-1 min-w-0 flex flex-col items-center justify-start gap-1.5">
         <div class="flex items-center justify-center gap-2 w-full shrink-0">
-          <div id="box-seat-top" class="flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[84px] shrink-0">
+          <div id="box-seat-top" class="relative flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[84px] shrink-0">
             <div id="avatar-seat-top" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5">🧑</div>
             <span id="name-seat-top" class="text-[11px] font-extrabold text-white truncate w-full text-center">Mawii</span>
             <span id="badge-seat-top" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black mt-0.5">HIM</span>
@@ -439,7 +495,7 @@
 
       <!-- RIGHT SEAT -->
       <div class="flex flex-col items-center justify-center z-10 shrink-0">
-        <div id="box-seat-right" class="flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[84px]">
+        <div id="box-seat-right" class="relative flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[84px]">
           <div id="avatar-seat-right" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5">🧑</div>
           <span id="name-seat-right" class="text-[11px] font-extrabold text-white truncate w-full text-center">Rema</span>
           <span id="badge-seat-right" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black mt-0.5">HIM</span>
@@ -453,7 +509,7 @@
     <!-- MY HAND -->
     <div class="w-full bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-transparent pt-1 pb-1 px-2 flex flex-col items-center shrink-0 z-20">
       <div class="w-full max-w-5xl flex items-center justify-between gap-2 px-1 mb-1 min-h-[30px]">
-        <div id="box-seat-bottom" class="flex items-center gap-1.5 px-2.5 py-0.5 rounded-xl bg-slate-900/90 border-2 border-white/15 transition-all shrink-0">
+        <div id="box-seat-bottom" class="relative flex items-center gap-1.5 px-2.5 py-0.5 rounded-xl bg-slate-900/90 border-2 border-white/15 transition-all shrink-0">
           <span class="text-sm">🧑</span>
           <span id="name-seat-bottom" class="text-xs font-extrabold text-white truncate max-w-[110px]">Lal Rin</span>
           <span class="text-[11px] font-black text-amber-300 bg-white/10 px-1.5 py-0.5 rounded-md">
@@ -904,12 +960,6 @@
 
       // ============================================================
       // QUICK MATCH
-      // - Player zawng zawngin queue-ah ticket an dah (heartbeat).
-      // - Queue-a mi hlui ber (oldest) chu HOST a ni. Ani chiah in room a siam.
-      // - Host-in room a siam a, player dang tin hnenah "quickassign/<uid>" ah
-      //   room code a dah. Player dangte chuan an assignment hi an hmu a, room
-      //   khat vek ah an lut. Chutichuan mi zawng zawng game khat ah an tel.
-      // - Mi 4 an kim emaw, 90 sec a hnu in a vang chu AI bot-in a khat ang.
       // ============================================================
       const QUICK_MATCH_DURATION_MS = 90 * 1000;
       const QUICK_QUEUE_STALE_MS = 20 * 1000;
@@ -976,7 +1026,6 @@
         }
       }
 
-      // HOST: room siam a, player dangte hnenah assignment pek
       async function launchQuickMatchAsHost(group) {
         if (!qmActive) return false;
 
@@ -997,7 +1046,6 @@
           humans.unshift({ uid: myUid, name: getEnteredName(1), isBot: false, key: qmTicketId });
           humans.length = Math.min(humans.length, 4);
         }
-        // Host (keimah) chu seat 0 a ni tur
         humans.sort((a, b) => (a.uid === myUid ? -1 : (b.uid === myUid ? 1 : 0)));
 
         const roster = [];
@@ -1017,14 +1065,11 @@
         initial.isQuickMatch = true;
 
         try {
-          // 1. Room hmasa in siam
           await rtdbWrite(code, initial);
-          // 2. Player dangte hnenah assignment pek
           for (const h of humans) {
             if (h.uid === myUid) continue;
             await rtdbWritePath(`quickassign/${encodeURIComponent(h.uid)}`, { code, ts: Date.now() });
           }
-          // 3. Queue ticket-te paih
           for (const h of humans) {
             if (h.key) await rtdbDeletePath(`quickqueue/${encodeURIComponent(h.key)}`);
           }
@@ -1041,7 +1086,6 @@
         return true;
       }
 
-      // GUEST: host-in room a siam tawh, kan lut ang
       async function joinQuickMatchRoom(code) {
         if (!qmActive) return;
         qmActive = false;
@@ -1102,7 +1146,6 @@
         const myName = getEnteredName(1);
         renderQuickMatchSearchUI([{ uid: myUid, name: myName }]);
 
-        // Hmasa a assignment hlui a awm chuan paih
         await rtdbDeletePath(`quickassign/${encodeURIComponent(myUid)}`);
 
         try {
@@ -1123,7 +1166,6 @@
           if (!qmActive || qmBusy) return;
           qmBusy = true;
           try {
-            // 1. Heartbeat: ka ticket thar
             const myTicket = qmTicketId;
             try {
               await rtdbWritePath(`quickqueue/${encodeURIComponent(myTicket)}`, {
@@ -1135,7 +1177,6 @@
             } catch (e) {}
             if (!qmActive) return;
 
-            // 2. Host-in room a siam tawh em tih en
             let asg = null;
             try {
               asg = await rtdbReadPath(`quickassign/${encodeURIComponent(myUid)}`);
@@ -1146,7 +1187,6 @@
               return;
             }
 
-            // 3. Queue en
             const now = Date.now();
             let pool = [];
             try {
@@ -1180,7 +1220,6 @@
             const group = pool.slice(0, 4);
             renderQuickMatchSearchUI(group);
 
-            // Mi hlui ber (pool[0]) chiah host a ni
             const iAmHost = pool[0] && pool[0].uid === myUid;
             if (iAmHost) {
               const elapsed = Date.now() - qmStartedAt;
@@ -1227,8 +1266,8 @@
       const DEAL_MS = 1800;
       const DEAL_REMOTE_GRACE_MS = 1200;
       let lastDealtGameId = '';
-      let dealingUntil = 0;       // game logic block (bots, timers, input)
-      let dealPhase = 0;          // 0 = none, 1 = shuffle, 2 = deal
+      let dealingUntil = 0;
+      let dealPhase = 0;
       let dealPhase2Start = 0;
       let dealTimers = [];
       let dealTick = null;
@@ -1237,7 +1276,6 @@
         return Date.now() < dealingUntil;
       }
 
-      // Card engzat nge seat tinah lang tawh tih (null = animation a awm lo)
       function dealShown() {
         if (!dealPhase) return null;
         if (dealPhase === 1) return 0;
@@ -1308,7 +1346,6 @@
         return el;
       }
 
-      // 2 x riffle shuffle (cut -> riffle interleave -> square the deck) = 2000ms
       function buildShuffleVisual(ov) {
         ov.querySelectorAll('.deal-card, .deal-glow').forEach(n => n.remove());
         const w = ov.clientWidth || 300;
@@ -1843,13 +1880,11 @@
         if (!options || options.length === 0) return null;
         if (options.length === 1) return options[0];
 
-        // 1. First turn of game: Akpui (A♠) must be played if held
         const akpui = options.find(c => isAkpui(c));
         if (akpui && gameState.isFirstTurnOfGame && trick.length === 0) {
           return akpui;
         }
 
-        // Count cards per rawng in bot's own hand
         const suitCounts = { Ak: 0, Tawka: 0, Tial: 0, Zum: 0 };
         botHand.forEach(c => {
           suitCounts[c.rawng] = (suitCounts[c.rawng] || 0) + 1;
@@ -1857,7 +1892,6 @@
 
         const avgOppCards = getOtherRemainingCardsCount(bot.seat);
 
-        // 2. LEADING A NEW TRICK (trick.length === 0 or no ledRawngNorm)
         if (!ledRawngNorm || trick.length === 0) {
           const leadableSuits = [...new Set(options.map(c => c.rawng))];
           let candidates = leadableSuits.filter(r => r !== botLastLead[bot.seat]);
@@ -1901,7 +1935,6 @@
           return inBestSuit[0];
         }
 
-        // 3. FOLLOWING THE LED SUIT (matching rawng)
         if (options[0].rawng === ledRawngNorm) {
           const sortedAsc = [...options].sort((a, b) => a.rank - b.rank);
           const currentHighestOnTable = trick
@@ -1929,7 +1962,6 @@
           return sortedAsc[0];
         }
 
-        // 4. OFF-SUIT (NO MATCHING RAWNG -> CUT / BAWK DECISION)
         const ledTrickCards = trick.filter(t => t.card && normalizeRawng(t.card.rawng) === ledRawngNorm);
         const currentHolder = ledTrickCards.length > 0
           ? ledTrickCards.reduce((b, c) => (c.card.rank > b.card.rank ? c : b))
@@ -2061,7 +2093,6 @@
 
       function updateTurnTimer() {
         if (!gameState || gameState.status !== 'playing') { stopTurnTimer(); return; }
-        // Card shuffle/sem laiin timer a tan lo
         if (isDealing()) { stopTurnTimer(); return; }
         const key = `${gameState.roomCode || 'solo'}|${gameState.rev}|${gameState.turnSeat}`;
         if (key === turnTimerKey) return;
@@ -2241,7 +2272,7 @@
       function scheduleBotMoveIfNeeded() {
         clearTimeout(aiTimeout);
         if (!gameState || gameState.status !== 'playing') return;
-        if (isDealing()) return; // Card sem zawh hnuah handleStateRender a kal leh ang
+        if (isDealing()) return;
         if (mode === 'online' && gameState.hostUid !== myUid) return;
 
         const current = getPlayerBySeat(gameState.players, gameState.turnSeat);
@@ -2289,7 +2320,6 @@
         const me = getCurrentHumanPlayer();
         if (me) mySeat = Number(me.seat);
 
-        // Game thar (card la sem a ni) a nih chuan Shuffle + Sem animation tan
         if (gameState.status === 'playing'
             && gameState.gameId
             && gameState.gameId !== lastDealtGameId
@@ -2494,7 +2524,6 @@
           cardEl.dataset.cardId = card.id;
           if (idx > 0) cardEl.style.marginLeft = `${marginLeft}px`;
           cardEl.style.zIndex = isSelected ? 60 : (canPlay ? idx + 10 : idx + 1);
-          // Sem laia card la lo chu a ruak (hmun a luah ang)
           if (shown !== null && idx >= shown) cardEl.style.visibility = 'hidden';
 
           container.appendChild(cardEl);
@@ -2562,7 +2591,6 @@
           div.style.filter = 'none';
           div.style.opacity = '1';
         } else if (opts.neutral) {
-          // Card sem laia: dim lo, thlang theih lo
           div.style.filter = 'none';
           div.style.opacity = '1';
           div.style.cursor = 'default';
@@ -2601,8 +2629,11 @@
       }
 
       // ============================================================
-      // CHAT (Quick Match + Room)  &  VOICE CHAT (Room only)
-      // Firebase paths:  chat/<code>/<pushId>   voice/<code>/peers|sig
+      // CHAT (All players hmuh theih screen bubble + Chat panel)
+      // VOICE CHAT:
+      //  - Game tan a tangin Speaker AUTO ON, Microphone OFF sa.
+      //  - Mic button (ON/OFF) leh Speaker button (ON/OFF) hran ve ve.
+      //  - Mic OFF mah se Speaker ON chuan tawng hriat theih vek (receive-only).
       // ============================================================
       let roomIsQM = false;
       let lastLobbyPlayers = [];
@@ -2613,6 +2644,7 @@
       let chatUnread = 0;
       let chatLastSent = 0;
       let chatOpen = false;
+      const activeSeatBubbles = {};
 
       const enc = encodeURIComponent;
 
@@ -2661,10 +2693,49 @@
         updateChatBadge();
       }
 
+      // Game screen-ah all players hmuh theih turin message lang tirna
+      function showOnScreenChatBubble(senderUid, senderName, text) {
+        if (!gameState || !gameState.players) return;
+        const players = normalizeArray(gameState.players);
+        const senderPlayer = players.find(p => p.uid === senderUid);
+        const seat = senderPlayer ? Number(senderPlayer.seat) : null;
+
+        if (seat !== null) {
+          const slot = getVisualSlot(seat);
+          const box = document.getElementById(`box-seat-${slot}`);
+          if (box) {
+            if (activeSeatBubbles[slot]) {
+              clearTimeout(activeSeatBubbles[slot].timer);
+              if (activeSeatBubbles[slot].el) activeSeatBubbles[slot].el.remove();
+            }
+
+            const bubble = document.createElement('div');
+            bubble.className = `seat-chat-bubble pos-${slot}`;
+            const labelName = senderUid === myUid ? 'Nang' : cleanDisplayName(senderName);
+            bubble.innerHTML = `<span class="bubble-sender">${escapeStr(labelName)}</span>${escapeStr(text.slice(0, 65))}`;
+            box.appendChild(bubble);
+
+            const timer = setTimeout(() => {
+              if (bubble.parentNode) bubble.remove();
+              delete activeSeatBubbles[slot];
+            }, 4500);
+
+            activeSeatBubbles[slot] = { el: bubble, timer };
+            return;
+          }
+        }
+
+        // Lobby emaw table la hawn loh lai a nih chuan toast-in a lang ang
+        const labelName = senderUid === myUid ? 'Nang' : cleanDisplayName(senderName);
+        showToast(`💬 ${labelName}: ${text.slice(0, 50)}`);
+      }
+
       function addChatMessage(key, msg, notify) {
         if (!msg || typeof msg !== 'object' || typeof msg.text !== 'string') return;
         const mine = msg.uid === myUid;
         const name = cleanDisplayName(msg.name || 'Player');
+        const cleanText = msg.text.slice(0, 100);
+
         const list = document.getElementById('chat-list');
         const row = document.createElement('div');
         row.className = 'flex flex-col ' + (mine ? 'items-end' : 'items-start');
@@ -2674,17 +2745,21 @@
         const bubble = document.createElement('div');
         bubble.className = 'max-w-[88%] px-2.5 py-1 rounded-2xl text-xs font-semibold break-words '
           + (mine ? 'bg-amber-400 text-slate-950 rounded-br-sm' : 'bg-white/15 text-white rounded-bl-sm');
-        bubble.textContent = msg.text.slice(0, 100);
+        bubble.textContent = cleanText;
         row.appendChild(who);
         row.appendChild(bubble);
         list.appendChild(row);
         while (list.children.length > 80) list.removeChild(list.firstChild);
         list.scrollTop = list.scrollHeight;
 
-        if (!mine && notify && !chatOpen) {
-          chatUnread += 1;
-          updateChatBadge();
-          showToast(`💬 ${name}: ${msg.text.slice(0, 40)}`);
+        if (notify) {
+          // Game screen-ah all players hmuh theih turin lo lang nghal
+          showOnScreenChatBubble(msg.uid, name, cleanText);
+
+          if (!mine && !chatOpen) {
+            chatUnread += 1;
+            updateChatBadge();
+          }
         }
       }
 
@@ -2727,7 +2802,7 @@
           const j = await res.json();
           if (j && j.name && !chatSeen.has(j.name)) {
             chatSeen.add(j.name);
-            addChatMessage(j.name, msg, false);
+            addChatMessage(j.name, msg, true);
           }
         } catch (e) {
           showToast('Message thawn theih loh — net en rawh.');
@@ -2742,17 +2817,16 @@
         sendChat(v);
       }
 
-      // ---------- VOICE (WebRTC mesh, signaling through Firebase RTDB) ----------
-      // TURN server dah chuan mobile data a awm player-te pawh an in-hriat tlang nghet zawk.
+      // ---------- VOICE (WebRTC mesh, Speaker Auto-ON, Mic Default-OFF) ----------
       const ICE_SERVERS = [
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' }
-        // , { urls: 'turn:YOUR_TURN_HOST:3478', username: 'USER', credential: 'PASS' }
       ];
 
-      let voiceOn = false;
-      let voiceMuted = false;
-      let voiceStream = null;
+      let voiceActive = false;     // Voice mesh session kal mek em
+      let micOn = false;           // Game tan a tangin OFF sa (false)
+      let speakerOn = true;        // Game tan a tangin AUTO ON sa (true)
+      let voiceStream = null;      // Mic audio track (micOn a nih chauh in a awm/enabled)
       let voiceSid = '';
       let voiceCode = '';
       let voiceTimer = null;
@@ -2774,6 +2848,7 @@
           if (!Ctx) return;
           if (!voiceCtx) voiceCtx = new Ctx();
           if (voiceCtx.state === 'suspended') voiceCtx.resume();
+          dropSpeakDetect(uid);
           const src = voiceCtx.createMediaStreamSource(stream);
           const an = voiceCtx.createAnalyser();
           an.fftSize = 256;
@@ -2800,12 +2875,14 @@
         if (!gameState || !gameState.players) return;
         const speaking = new Set();
         Object.keys(voiceAnalysers).forEach(uid => {
+          if (uid === myUid && !micOn) return;
+          if (uid !== myUid && !speakerOn) return;
           const a = voiceAnalysers[uid];
           try {
             a.an.getByteTimeDomainData(a.data);
             let max = 0;
             for (let i = 0; i < a.data.length; i++) max = Math.max(max, Math.abs(a.data[i] - 128));
-            if (max > 12 && !(uid === myUid && voiceMuted)) speaking.add(uid);
+            if (max > 12) speaking.add(uid);
           } catch (e) {}
         });
         normalizeArray(gameState.players).forEach(p => {
@@ -2815,7 +2892,7 @@
       }
 
       async function sendSignal(to, type, data) {
-        if (!voiceOn) return;
+        if (!voiceActive) return;
         try {
           await fetch(vUrl(`sig/${enc(to)}`), {
             method: 'POST',
@@ -2829,7 +2906,12 @@
         const peer = voicePeers[uid];
         if (!peer) return;
         delete voicePeers[uid];
-        try { peer.pc.onicecandidate = null; peer.pc.ontrack = null; peer.pc.onconnectionstatechange = null; peer.pc.close(); } catch (e) {}
+        try {
+          peer.pc.onicecandidate = null;
+          peer.pc.ontrack = null;
+          peer.pc.onconnectionstatechange = null;
+          peer.pc.close();
+        } catch (e) {}
         if (peer.audio) {
           try { peer.audio.pause(); peer.audio.srcObject = null; peer.audio.remove(); } catch (e) {}
         }
@@ -2846,7 +2928,7 @@
       }
 
       async function createPeer(uid, initiator) {
-        if (!voiceStream || !voiceOn) return null;
+        if (!voiceActive) return null;
         closePeer(uid);
         const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
         const peer = {
@@ -2854,10 +2936,18 @@
           sid: (voicePresence[uid] || {}).sid || '',
           remoteSet: false,
           audio: null,
+          sender: null,
           createdAt: Date.now()
         };
         voicePeers[uid] = peer;
-        voiceStream.getTracks().forEach(t => pc.addTrack(t, voiceStream));
+
+        // Mic track a awm chuan attach, a awm loh (Mic OFF) pawhin recvonly transceiver hmangin midang tawng a dawn theih
+        const track = voiceStream && voiceStream.getAudioTracks()[0];
+        if (track && micOn) {
+          peer.sender = pc.addTrack(track, voiceStream);
+        } else {
+          pc.addTransceiver('audio', { direction: 'recvonly' });
+        }
 
         pc.onicecandidate = (e) => {
           if (e.candidate) sendSignal(uid, 'ice', e.candidate.toJSON());
@@ -2869,9 +2959,10 @@
           audio.autoplay = true;
           audio.setAttribute('playsinline', '');
           audio.srcObject = stream;
+          audio.muted = !speakerOn;
           audio.style.display = 'none';
           document.body.appendChild(audio);
-          audio.play().catch(() => {});
+          if (speakerOn) audio.play().catch(() => {});
           peer.audio = audio;
           setupSpeakDetect(uid, stream);
         };
@@ -2893,7 +2984,7 @@
       }
 
       async function handleSignal(m) {
-        if (!m || !m.from || m.from === myUid || !voiceOn) return;
+        if (!m || !m.from || m.from === myUid || !voiceActive) return;
         let data = null;
         try { data = JSON.parse(m.data); } catch (e) { return; }
         const from = m.from;
@@ -2934,7 +3025,7 @@
       }
 
       async function voiceTick() {
-        if (!voiceOn || voiceBusy) return;
+        if (!voiceActive || voiceBusy) return;
         voiceBusy = true;
         try {
           await fetch(vUrl(`peers/${enc(myUid)}`), {
@@ -2942,10 +3033,10 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ sid: voiceSid, name: getMyName(), ts: Date.now() })
           });
-          if (!voiceOn) return;
+          if (!voiceActive) return;
 
           const pr = await (await fetch(vUrl('peers'), { cache: 'no-store' })).json();
-          if (!voiceOn) return;
+          if (!voiceActive) return;
           const now = Date.now();
           const present = new Set();
           if (pr && typeof pr === 'object') {
@@ -2975,7 +3066,7 @@
           const sg = await (await fetch(vUrl(`sig/${enc(myUid)}`), { cache: 'no-store' })).json();
           if (sg && typeof sg === 'object') {
             for (const key of Object.keys(sg).sort()) {
-              if (!voiceOn) break;
+              if (!voiceActive) break;
               await handleSignal(sg[key]);
               fetch(vUrl(`sig/${enc(myUid)}/${key}`), { method: 'DELETE' }).catch(() => {});
             }
@@ -2986,43 +3077,26 @@
         }
       }
 
-      async function startVoice() {
-        if (voiceOn || !chatCode || roomIsQM) return;
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.RTCPeerConnection) {
-          showToast('He browser-ah voice chat a thei lo (HTTPS a ngai).');
-          return;
-        }
-        try {
-          voiceStream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-            video: false
-          });
-        } catch (e) {
-          voiceStream = null;
-          showToast('Mic hman phalna (permission) pek rawh.');
-          return;
-        }
-        if (!chatCode) {
-          voiceStream.getTracks().forEach(t => t.stop());
-          voiceStream = null;
-          return;
-        }
+      // Game tan rualin Voice session a in-connect nghal (Speaker ON, Mic OFF sa)
+      async function initVoiceSession() {
+        stopVoiceSession();
+        if (!chatCode || !window.RTCPeerConnection) return;
+
         voiceCode = chatCode;
         voiceSid = Math.random().toString(36).slice(2, 10);
-        voiceMuted = false;
-        voiceOn = true;
+        micOn = false;        // Game tan a tangin OFF sa
+        speakerOn = true;     // Game tan a tangin AUTO ON
+        voiceActive = true;
+
         try { await fetch(vUrl(`sig/${enc(myUid)}`), { method: 'DELETE' }); } catch (e) {}
-        setupSpeakDetect(myUid, voiceStream);
         voiceTimer = setInterval(voiceTick, 900);
         voiceSpeakTimer = setInterval(updateSpeaking, 200);
         voiceTick();
         updateCommsUI();
-        showToast('🎤 Voice chat a on ta!');
       }
 
-      function stopVoice() {
-        if (!voiceOn && !voiceStream) return;
-        voiceOn = false;
+      function stopVoiceSession() {
+        voiceActive = false;
         if (voiceTimer) { clearInterval(voiceTimer); voiceTimer = null; }
         if (voiceSpeakTimer) { clearInterval(voiceSpeakTimer); voiceSpeakTimer = null; }
         Object.keys(voicePeers).forEach(closePeer);
@@ -3035,38 +3109,116 @@
           fetch(`${RTDB_URL}/voice/${enc(voiceCode)}/peers/${enc(myUid)}.json`, { method: 'DELETE', keepalive: true }).catch(() => {});
         }
         voiceCode = '';
-        voiceMuted = false;
+        micOn = false;
+        speakerOn = true;
         Object.keys(voicePresence).forEach(k => delete voicePresence[k]);
         Object.keys(voiceIceBuf).forEach(k => delete voiceIceBuf[k]);
         clearSpeakingClasses();
         updateCommsUI();
       }
 
-      function toggleMute() {
-        if (!voiceOn || !voiceStream) return;
-        voiceMuted = !voiceMuted;
-        voiceStream.getAudioTracks().forEach(t => { t.enabled = !voiceMuted; });
+      // MICROPHONE ON / OFF TOGGLE (Duh hunah ON, duh loh hunah OFF; off pawhin speaker a kal reng)
+      async function toggleMic() {
+        if (!chatCode || !voiceActive) return;
+
+        if (!micOn) {
+          // Turn Mic ON
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showToast('He browser-ah Mic a hman theih loh (HTTPS a ngai).');
+            return;
+          }
+          try {
+            if (!voiceStream) {
+              voiceStream = await navigator.mediaDevices.getUserMedia({
+                audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+                video: false
+              });
+            }
+          } catch (e) {
+            voiceStream = null;
+            showToast('Mic hman phalna (permission) pek rawh.');
+            return;
+          }
+
+          if (!voiceActive) {
+            voiceStream.getTracks().forEach(t => t.stop());
+            voiceStream = null;
+            return;
+          }
+
+          micOn = true;
+          voiceStream.getAudioTracks().forEach(t => { t.enabled = true; });
+          setupSpeakDetect(myUid, voiceStream);
+
+          // Session ID thar hmangin peer connections thar in-renegotiate tir (midangin ka aw an hriat nghal nan)
+          voiceSid = Math.random().toString(36).slice(2, 10);
+          Object.keys(voicePeers).forEach(closePeer);
+          voiceTick();
+
+          updateCommsUI();
+          showToast('🎙️ Microphone ON');
+        } else {
+          // Turn Mic OFF (Speaker erawh a la ON reng chuan tawng hriat theih zel)
+          micOn = false;
+          if (voiceStream) {
+            voiceStream.getAudioTracks().forEach(t => { t.enabled = false; });
+          }
+          dropSpeakDetect(myUid);
+          updateCommsUI();
+          showToast('🔇 Microphone OFF');
+        }
+      }
+
+      // SPEAKER ON / OFF TOGGLE (Auto ON sa, duh loh hunah OFF)
+      function toggleSpeaker() {
+        if (!chatCode) return;
+        speakerOn = !speakerOn;
+
+        Object.keys(voicePeers).forEach(uid => {
+          const audio = voicePeers[uid].audio;
+          if (!audio) return;
+          audio.muted = !speakerOn;
+          if (speakerOn && audio.paused) {
+            audio.play().catch(() => {});
+          }
+        });
+
         updateCommsUI();
-        showToast(voiceMuted ? '🔇 Mic i khar' : '🎙️ Mic i hawng');
+        showToast(speakerOn ? '🔊 Speaker ON' : '🔇 Speaker OFF');
       }
 
       function updateCommsUI() {
         const online = !!chatCode;
         const chatBtn = document.getElementById('btn-chat');
-        const voiceBtn = document.getElementById('btn-voice');
-        const muteBtn = document.getElementById('btn-mute');
-        if (!chatBtn || !voiceBtn || !muteBtn) return;
+        const micBtn = document.getElementById('btn-mic-toggle');
+        const spkBtn = document.getElementById('btn-speaker-toggle');
+        if (!chatBtn || !micBtn || !spkBtn) return;
 
         chatBtn.classList.toggle('hidden', !online);
-        voiceBtn.classList.toggle('hidden', !online || roomIsQM);
-        muteBtn.classList.toggle('hidden', !voiceOn);
+        micBtn.classList.toggle('hidden', !online);
+        spkBtn.classList.toggle('hidden', !online);
 
-        voiceBtn.classList.toggle('bg-emerald-500/70', voiceOn);
-        voiceBtn.classList.toggle('bg-white/10', !voiceOn);
-        voiceBtn.textContent = voiceOn ? '🎤 ON' : '🎤';
-        muteBtn.textContent = voiceMuted ? '🔇' : '🎙️';
-        muteBtn.classList.toggle('bg-rose-600/80', voiceMuted);
-        muteBtn.classList.toggle('bg-white/10', !voiceMuted);
+        // Mic button state
+        if (micOn) {
+          micBtn.textContent = '🎙️ Mic';
+          micBtn.classList.remove('bg-rose-600/85', 'hover:bg-rose-500');
+          micBtn.classList.add('bg-emerald-500/80', 'hover:bg-emerald-500');
+        } else {
+          micBtn.textContent = '🔇 Mic';
+          micBtn.classList.remove('bg-emerald-500/80', 'hover:bg-emerald-500');
+          micBtn.classList.add('bg-rose-600/85', 'hover:bg-rose-500');
+        }
+
+        // Speaker button state
+        if (speakerOn) {
+          spkBtn.textContent = '🔊 Spk';
+          spkBtn.classList.remove('bg-rose-600/85', 'hover:bg-rose-500');
+          spkBtn.classList.add('bg-emerald-500/80', 'hover:bg-emerald-500');
+        } else {
+          spkBtn.textContent = '🔇 Spk';
+          spkBtn.classList.remove('bg-emerald-500/80', 'hover:bg-emerald-500');
+          spkBtn.classList.add('bg-rose-600/85', 'hover:bg-rose-500');
+        }
 
         if (!online) closeChatPanel();
       }
@@ -3082,16 +3234,21 @@
         updateChatBadge();
         chatTimer = setInterval(chatFetch, 1500);
         chatFetch();
-        updateCommsUI();
+        initVoiceSession();
       }
 
       function stopComms() {
         if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
-        stopVoice();
+        stopVoiceSession();
         chatCode = '';
         chatSeen = new Set();
         chatReady = false;
         chatUnread = 0;
+        Object.keys(activeSeatBubbles).forEach(slot => {
+          clearTimeout(activeSeatBubbles[slot].timer);
+          if (activeSeatBubbles[slot].el) activeSeatBubbles[slot].el.remove();
+          delete activeSeatBubbles[slot];
+        });
         closeChatPanel();
         updateCommsUI();
       }
@@ -3108,19 +3265,18 @@
         const b = e.target.closest('button[data-emoji]');
         if (b) sendChat(b.dataset.emoji);
       });
-      document.getElementById('btn-voice').addEventListener('click', () => {
-        if (voiceOn) stopVoice(); else startVoice();
-      });
-      document.getElementById('btn-mute').addEventListener('click', toggleMute);
+      document.getElementById('btn-mic-toggle').addEventListener('click', toggleMic);
+      document.getElementById('btn-speaker-toggle').addEventListener('click', toggleSpeaker);
       document.addEventListener('click', () => {
-        // Mobile browser-in audio autoplay block a nih chuan tap hnuah a play leh ang
-        Object.keys(voicePeers).forEach(uid => {
-          const a = voicePeers[uid].audio;
-          if (a && a.paused) a.play().catch(() => {});
-        });
+        if (speakerOn) {
+          Object.keys(voicePeers).forEach(uid => {
+            const a = voicePeers[uid].audio;
+            if (a && a.paused) a.play().catch(() => {});
+          });
+        }
         if (voiceCtx && voiceCtx.state === 'suspended') voiceCtx.resume();
       });
-      window.addEventListener('pagehide', () => { stopVoice(); });
+      window.addEventListener('pagehide', () => { stopVoiceSession(); });
 
       // MENU, LOBBY & CONTROLS
       function getEnteredName(guestNo = 1) {
@@ -3571,8 +3727,8 @@
 
       document.getElementById('btn-sound-toggle').addEventListener('click', () => {
         soundOn = !soundOn;
-        document.getElementById('btn-sound-toggle').textContent = soundOn ? '🔊' : '🔇';
-        showToast(soundOn ? 'Ri (Sound) On' : 'Ri (Sound) Off');
+        document.getElementById('btn-sound-toggle').textContent = soundOn ? '🎵' : '🔕';
+        showToast(soundOn ? 'Game Sound On' : 'Game Sound Off');
       });
 
       document.getElementById('btn-open-rules').addEventListener('click', () => {

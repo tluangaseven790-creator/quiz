@@ -573,7 +573,7 @@
   <div id="toast-area" class="fixed top-10 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-[92%] max-w-sm"></div>
 
   <!-- MODAL: MICROPHONE PERMISSION PROMPT / HELP -->
-  <div id="modal-mic-perm" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+  <div id="modal-mic-perm" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3" style="z-index:90;">
     <div class="bg-slate-900 border-2 border-amber-400/50 rounded-3xl max-w-sm w-full p-4 shadow-2xl text-center">
       <div class="text-3xl leading-none mb-1.5">🎙️</div>
       <h3 class="text-lg font-black text-amber-300">Microphone Phalna (Permission)</h3>
@@ -581,14 +581,14 @@
         I tawng midangin an hriat theih nan <strong>Microphone</strong> phalna pek a ngai.
       </p>
       <div id="mic-perm-blocked-guide" class="hidden text-left text-[11px] bg-rose-500/15 border border-rose-400/40 rounded-2xl p-2.5 mb-3 text-rose-100 leading-relaxed">
-        <p class="font-bold text-rose-300 mb-1">⚠️ Hma lamah Block/Deny a lo in-ti tawh a nih chuan:</p>
-        <p>1. Browser address bar-a <strong>🔒 Lock / Settings</strong> icon (emaw Phone Settings &gt; Apps &gt; Browser/App &gt; Permissions) hawng rawh.</p>
-        <p>2. <strong>Microphone</strong> chu <strong>Allow</strong>-ah dah la, page hi refresh/lut leh rawh.</p>
+        <p class="font-bold text-rose-300 mb-1">⚠️ Kodular / App / Browser Permission:</p>
+        <p>1. <strong>Phone Settings &gt; Apps &gt; He App &gt; Permissions &gt; Microphone</strong> hawng la, <strong>Allow</strong>-ah dah rawh.</p>
+        <p>2. Kodular WebViewer hmang a nih chuan <strong>WebViewer.PermissionRequest</strong>-ah <strong>GrantPermission</strong> dah tel rawh.</p>
       </div>
       <div class="flex gap-2.5">
         <button id="btn-mic-perm-close" type="button"
           class="w-1/2 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-sm transition cursor-pointer">
-          Khawng Lo
+          Cancel
         </button>
         <button id="btn-mic-perm-allow" type="button"
           class="w-1/2 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-slate-950 font-black text-sm shadow-lg transition cursor-pointer">
@@ -2655,13 +2655,7 @@
       }
 
       // ============================================================
-      // CHAT (All players hmuh theih screen bubble + Chat panel)
-      // VOICE CHAT:
-      //  - Game tan a tangin Speaker AUTO ON, Microphone OFF sa.
-      //  - Mic button (ON/OFF) leh Speaker button (ON/OFF) hran ve ve.
-      //  - Mic OFF mah se Speaker ON chuan tawng hriat theih vek (receive-only).
-      //  - Fullscreen-ah permission popup a lang tha duh lo thin avangin
-      //    permission request hmain fullscreen a chhuak hmasa + modal a awm.
+      // CHAT & VOICE CHAT (Kodular WebViewer safe)
       // ============================================================
       let roomIsQM = false;
       let lastLobbyPlayers = [];
@@ -2858,6 +2852,7 @@
       let voiceBusy = false;
       let voiceCtx = null;
       let voiceSpeakTimer = null;
+      let micRequesting = false;
       const voicePeers = {};
       const voicePresence = {};
       const voiceIceBuf = {};
@@ -3120,6 +3115,7 @@
 
       function stopVoiceSession() {
         voiceActive = false;
+        micRequesting = false;
         if (voiceTimer) { clearInterval(voiceTimer); voiceTimer = null; }
         if (voiceSpeakTimer) { clearInterval(voiceSpeakTimer); voiceSpeakTimer = null; }
         Object.keys(voicePeers).forEach(closePeer);
@@ -3148,7 +3144,7 @@
             if (exitFn) {
               const r = exitFn.call(document);
               if (r && r.then) await r.catch(() => {});
-              await new Promise(res => setTimeout(res, 180));
+              await new Promise(res => setTimeout(res, 150));
             }
           }
         } catch (e) {}
@@ -3163,70 +3159,116 @@
         if (customMsg) {
           desc.textContent = customMsg;
         } else if (blocked) {
-          desc.innerHTML = 'Microphone permission chu <strong>Block</strong> emaw <strong>Denied</strong> a ni tawh. A hnuaia dan angin <strong>Allow</strong>-ah dah rawh.';
+          desc.innerHTML = 'Kodular/App/Browser-ah Microphone phalna pek a ni lo (<strong>Denied / Blocked</strong>).';
         } else {
-          desc.innerHTML = 'I tawng midangin an hriat theih nan <strong>Microphone</strong> phalna pek a ngai. <strong>"Phalna Pe Rawh"</strong> hmet la, popup lo langah <strong>Allow</strong> ti rawh.';
+          desc.innerHTML = 'I tawng midangin an hriat theih nan <strong>Microphone</strong> phalna pek a ngai. <strong>"Phalna Pe Rawh"</strong> hmet rawh.';
         }
 
         if (guide) guide.classList.toggle('hidden', !blocked);
         modal.classList.remove('hidden');
       }
 
-      async function requestAndEnableMic() {
-        if (!chatCode || !voiceActive) return false;
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          openMicPermissionModal(false, 'He browser/app-ah hian getUserMedia (Mic) a hman theih loh (HTTPS emaw Chrome/App phalna a ngai).');
-          return false;
-        }
+      function getUserMediaWithTimeout(constraints, timeoutMs = 4500) {
+        return new Promise((resolve, reject) => {
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              reject(new Error('Kodular/WebView permission request a in-khawtlai (Timeout)'));
+            }
+          }, timeoutMs);
 
-        // Fullscreen a awm chuan permission popup a khuh/block loh nan chhuah hmasa
-        await exitFullscreenIfNeeded();
+          navigator.mediaDevices.getUserMedia(constraints).then(
+            (stream) => {
+              if (!settled) {
+                settled = true;
+                clearTimeout(timer);
+                resolve(stream);
+              } else {
+                stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+              }
+            },
+            (err) => {
+              if (!settled) {
+                settled = true;
+                clearTimeout(timer);
+                reject(err);
+              }
+            }
+          );
+        });
+      }
+
+      async function requestAndEnableMic() {
+        if (!chatCode || !voiceActive || micRequesting) return false;
+        micRequesting = true;
+
+        const allowBtn = document.getElementById('btn-mic-perm-allow');
+        const origBtnHtml = allowBtn ? allowBtn.innerHTML : '';
+        if (allowBtn) {
+          allowBtn.disabled = true;
+          allowBtn.innerHTML = '⏳ A dil mek...';
+        }
 
         try {
-          if (!voiceStream) {
-            voiceStream = await navigator.mediaDevices.getUserMedia({
-              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-              video: false
-            });
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            openMicPermissionModal(true, 'He Kodular WebViewer/App-ah hian Microphone (getUserMedia) a hman theih loh.');
+            return false;
           }
-        } catch (err) {
-          voiceStream = null;
-          const errName = (err && (err.name || err.message)) || '';
-          const isDenied = /NotAllowedError|PermissionDeniedError|Permission dismissed/i.test(errName);
-          openMicPermissionModal(
-            isDenied,
-            isDenied
-              ? 'Microphone permission pek a ni lo (Denied / Blocked).'
-              : `Microphone hawn laiin buaina a awm (${errName || 'Error'}).`
-          );
-          return false;
+
+          await exitFullscreenIfNeeded();
+
+          try {
+            if (!voiceStream) {
+              voiceStream = await getUserMediaWithTimeout({
+                audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+                video: false
+              }, 4500);
+            }
+          } catch (err) {
+            voiceStream = null;
+            const errMsg = (err && (err.name || err.message)) || '';
+            const isDenied = /NotAllowedError|PermissionDeniedError|Permission dismissed|Denied|Block/i.test(errMsg);
+            openMicPermissionModal(
+              true,
+              isDenied
+                ? 'Microphone phalna pek a ni lo (Kodular WebViewer.PermissionRequest emaw Phone App Permissions en rawh).'
+                : `Microphone hawn theih loh: ${errMsg || 'Error'}.`
+            );
+            return false;
+          }
+
+          if (!voiceActive) {
+            voiceStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+            voiceStream = null;
+            return false;
+          }
+
+          document.getElementById('modal-mic-perm').classList.add('hidden');
+          micOn = true;
+          voiceStream.getAudioTracks().forEach(t => { t.enabled = true; });
+          setupSpeakDetect(myUid, voiceStream);
+
+          voiceSid = Math.random().toString(36).slice(2, 10);
+          Object.keys(voicePeers).forEach(closePeer);
+          voiceTick();
+
+          updateCommsUI();
+          showToast('🎙️ Microphone ON');
+          return true;
+        } finally {
+          micRequesting = false;
+          if (allowBtn) {
+            allowBtn.disabled = false;
+            allowBtn.innerHTML = origBtnHtml || '🎙️ Phalna Pe Rawh';
+          }
         }
-
-        if (!voiceActive) {
-          voiceStream.getTracks().forEach(t => t.stop());
-          voiceStream = null;
-          return false;
-        }
-
-        document.getElementById('modal-mic-perm').classList.add('hidden');
-        micOn = true;
-        voiceStream.getAudioTracks().forEach(t => { t.enabled = true; });
-        setupSpeakDetect(myUid, voiceStream);
-
-        voiceSid = Math.random().toString(36).slice(2, 10);
-        Object.keys(voicePeers).forEach(closePeer);
-        voiceTick();
-
-        updateCommsUI();
-        showToast('🎙️ Microphone ON');
-        return true;
       }
 
       async function toggleMic() {
         if (!chatCode || !voiceActive) return;
 
         if (!micOn) {
-          // Permission status lo check hmasa
           if (navigator.permissions && navigator.permissions.query) {
             try {
               const st = await navigator.permissions.query({ name: 'microphone' });

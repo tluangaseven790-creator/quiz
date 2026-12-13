@@ -751,12 +751,18 @@
         return normalizeArray(hand).map(normalizeCard).filter(Boolean);
       }
 
+      function normalizeBawkedSuits(val) {
+        const list = normalizeArray(val).map(normalizeRawng).filter(Boolean);
+        return [...new Set(list)];
+      }
+
       function normalizePlayer(pl, idx) {
         return {
           ...pl,
           name: cleanDisplayName(pl.name),
           seat: typeof pl.seat === 'number' ? pl.seat : idx,
           hand: normalizeHand(pl.hand),
+          bawkedSuits: normalizeBawkedSuits(pl.bawkedSuits),
           finishedOrder: (pl.finishedOrder === undefined || pl.finishedOrder === null)
             ? null
             : Number(pl.finishedOrder)
@@ -1584,6 +1590,7 @@
           name: cleanDisplayName(p.name),
           isBot: !!p.isBot,
           hand: sortCards(deck.slice(idx * 13, (idx + 1) * 13)),
+          bawkedSuits: [],
           finishedOrder: null
         }));
 
@@ -1712,6 +1719,14 @@
             .reduce((best, cur) => (cur.card.rank > best.card.rank ? cur : best));
 
           const victim = getPlayerBySeat(next.players, highestLed.seat);
+          // AI-in a mah bawk tawhna sa (rawng) a lo chhinchhiah zel nan
+          if (victim && victim.isBot) {
+            const prevSuits = normalizeBawkedSuits(victim.bawkedSuits);
+            if (!prevSuits.includes(currentLedRawng)) {
+              victim.bawkedSuits = [...prevSuits, currentLedRawng];
+            }
+          }
+
           next.statusText = `💥 ${player.name}-in rawng dang a deng! ${victim.name} a BAWK!`;
           next.lastEvent = { type: 'bawk', ts: Date.now(), victim: victim.seat };
 
@@ -1916,11 +1931,20 @@
           suitCounts[c.rawng] = (suitCounts[c.rawng] || 0) + 1;
         });
 
-        // 1. AI-in card a deng hmasa ber dawn (leading)
+        // AI-in a mah bawk tawhna rawngte (a chhinchhiah zel)
+        const myBawkedSuits = new Set(normalizeBawkedSuits(bot.bawkedSuits));
+
+        // 1. AI-in sa (rawng) a deng tan dawn (leading):
+        // A mah bawk tawhna sa (rawng) chu a pumpelh ang a,
+        // a mah bawk tawh loh nan sa dang (rawng dang) a deng ang.
         if (!ledRawngNorm || trick.length === 0) {
           const leadableSuits = [...new Set(options.map(c => c.rawng))];
-          let candidates = leadableSuits.filter(r => r !== botLastLead[bot.seat]);
-          if (candidates.length === 0) candidates = leadableSuits;
+          // A chhinchhiah tawh bawkna rawng ni lo sa dangte hman hmasak ber
+          const safeSuits = leadableSuits.filter(r => !myBawkedSuits.has(r));
+          let candidates = safeSuits.length > 0 ? safeSuits : leadableSuits;
+
+          const withoutLastLead = candidates.filter(r => r !== botLastLead[bot.seat]);
+          if (withoutLastLead.length > 0) candidates = withoutLastLead;
 
           const scoreSuit = (r) => {
             const inSuit = options.filter(c => c.rawng === r).sort((a, b) => a.rank - b.rank);

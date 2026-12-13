@@ -581,9 +581,9 @@
         I tawng midangin an hriat theih nan <strong>Microphone</strong> phalna pek a ngai.
       </p>
       <div id="mic-perm-blocked-guide" class="hidden text-left text-[11px] bg-rose-500/15 border border-rose-400/40 rounded-2xl p-2.5 mb-3 text-rose-100 leading-relaxed">
-        <p class="font-bold text-rose-300 mb-1">⚠️ Browser / Phone Microphone Permission:</p>
-        <p>1. Browser Address Bar-a icon (Lock / Settings) kha hmet la &gt; <strong>Permissions</strong> &gt; <strong>Microphone</strong> &gt; <strong>Allow</strong>-ah dah rawh.</p>
-        <p>2. Page hi <strong>Refresh</strong> la, Mic button hmet leh rawh. (Phone Settings &gt; Apps &gt; Chrome &gt; Permissions &gt; Microphone a Allow em tih en tel rawh.)</p>
+        <p class="font-bold text-rose-300 mb-1">⚠️ Kodular / App / Browser Permission:</p>
+        <p>1. <strong>Phone Settings &gt; Apps &gt; He App &gt; Permissions &gt; Microphone</strong> hawng la, <strong>Allow</strong>-ah dah rawh.</p>
+        <p>2. Kodular WebViewer hmang a nih chuan <strong>WebViewer.PermissionRequest</strong>-ah <strong>GrantPermission</strong> dah tel rawh.</p>
       </div>
       <div class="flex gap-2.5">
         <button id="btn-mic-perm-close" type="button"
@@ -1696,7 +1696,6 @@
         if (next.trick.length === 0) {
           next.ledRawng = card.rawng;
           next.expectedCount = next.players.filter(p => !isFinished(p)).length;
-          recordLeadSuit(targetSeat, card.rawng);
         }
 
         const currentLedRawng = getEffectiveLedRawng(next) || card.rawng;
@@ -1778,7 +1777,6 @@
               if (leader && bawkPlayer && Number(leader.seat) !== Number(bawkPlayer.seat) && bawkPlayer.hand.length > 0) {
                 leader.hand = sortCards([...leader.hand, ...bawkPlayer.hand]);
                 bawkPlayer.hand = [];
-                forgetVoidInfo(leader.seat);
                 if (isFinished(leader)) {
                   const lostOrder = leader.finishedOrder;
                   next.players.forEach(p => {
@@ -1901,72 +1899,8 @@
         }
       }
 
-      // ============================================================
       // SMART AI BOT LOGIC
-      //  - Deng chhuah (lead): rawng inang a deng nawn lo, a thlak zel.
-      //    Bawk a thlen hnuah rawng bawk kha a deng nawn lo.
-      //    Rawng neih loh (void) hriat a nih chuan a hlauh.
-      //  - Rawng inang zawm (follow): a sang ber an man tawh a nih chuan,
-      //    a sang ber aiin a hniam zinga a sang ber a kun (e.g. Zum J: 3,4,8,10,K -> 10).
-      //  - A man ngei tur a nih chuan: a hnuhnung ber a nih chuan a sang ber,
-      //    a dang chuan a hniam ber (midang in an hnehin an bawk theih nan).
-      // ============================================================
-      let botMemGameId = '';
-      let botMemEventTs = 0;
-      let botVoid = {};         // botVoid[seat][rawng] = true  (seat hian rawng a nei lo tih hriat)
-      let botLeadHistory = {};  // botLeadHistory[seat] = ['Ak','Zum',...]
-      let botBawkedSuit = '';   // bawk hmasa ber thlen tawh rawng
-
-      function resetBotMemory() {
-        botMemEventTs = 0;
-        botVoid = {};
-        botLeadHistory = {};
-        botBawkedSuit = '';
-      }
-
-      function recordLeadSuit(seat, rawng) {
-        const key = Number(seat);
-        if (!botLeadHistory[key]) botLeadHistory[key] = [];
-        botLeadHistory[key].push(rawng);
-        if (botLeadHistory[key].length > 4) botLeadHistory[key].shift();
-      }
-
-      function forgetVoidInfo(seat) {
-        botVoid[Number(seat)] = {};
-      }
-
-      function updateBotMemory() {
-        if (!gameState) return;
-        if (gameState.gameId && gameState.gameId !== botMemGameId) {
-          botMemGameId = gameState.gameId;
-          resetBotMemory();
-        }
-        const ev = gameState.lastEvent;
-        if (!ev || ev.ts === botMemEventTs) return;
-        botMemEventTs = ev.ts;
-
-        if (ev.type === 'man') {
-          botBawkedSuit = '';
-          return;
-        }
-        if (ev.type !== 'bawk') return;
-
-        const trick = normalizeTrick(gameState.trick);
-        const led = getEffectiveLedRawng(gameState);
-        if (!led || trick.length === 0) return;
-
-        const lastEntry = trick[trick.length - 1];
-        if (lastEntry && lastEntry.card && lastEntry.card.rawng !== led) {
-          const cs = Number(lastEntry.seat);
-          if (!botVoid[cs]) botVoid[cs] = {};
-          botVoid[cs][led] = true;
-        }
-        botBawkedSuit = led;
-
-        if (ev.victim !== undefined && ev.victim !== null) {
-          forgetVoidInfo(ev.victim);
-        }
-      }
+      const botLastLead = {};
 
       function getOtherRemainingCardsCount(excludeSeat) {
         if (!gameState) return 13;
@@ -1994,31 +1928,10 @@
 
         const avgOppCards = getOtherRemainingCardsCount(bot.seat);
 
-        // ---------- 1) DENG CHHUAH (LEAD) ----------
         if (!ledRawngNorm || trick.length === 0) {
-          const hist = botLeadHistory[Number(bot.seat)] || [];
-          const lastLed = hist.length > 0 ? hist[hist.length - 1] : '';
-          const secondLastLed = hist.length > 1 ? hist[hist.length - 2] : '';
-
-          let candidates = [...new Set(options.map(c => c.rawng))];
-
-          // Rawng a deng hmasak ber kha a deng nawn lo (a thlak zel)
-          if (lastLed) {
-            const notLast = candidates.filter(r => r !== lastLed);
-            if (notLast.length > 0) candidates = notLast;
-          }
-          // Bawk thleng tawh rawng kha a deng nawn lo
-          if (botBawkedSuit) {
-            const notBawked = candidates.filter(r => r !== botBawkedSuit);
-            if (notBawked.length > 0) candidates = notBawked;
-          }
-
-          const activeOpps = normalizeArray(gameState.players).filter(
-            p => Number(p.seat) !== Number(bot.seat) && !isFinished(p)
-          );
-          const voidCount = (r) => activeOpps.filter(
-            p => botVoid[Number(p.seat)] && botVoid[Number(p.seat)][r]
-          ).length;
+          const leadableSuits = [...new Set(options.map(c => c.rawng))];
+          let candidates = leadableSuits.filter(r => r !== botLastLead[bot.seat]);
+          if (candidates.length === 0) candidates = leadableSuits;
 
           const scoreSuit = (r) => {
             const inSuit = options.filter(c => c.rawng === r).sort((a, b) => a.rank - b.rank);
@@ -2037,12 +1950,6 @@
 
             if (botHand.length <= 3) s -= (15 - lowest.rank) * 0.6;
 
-            // Rawng neih loh (void) an awm chuan bawk theih a tam
-            s += voidCount(r) * 4;
-
-            // A dawt zela deng tawh rawng chu a tlem chu hlauh
-            if (r === secondLastLed) s += 2.5;
-
             return s;
           };
 
@@ -2060,10 +1967,10 @@
             .filter(c => c.rawng === bestSuit)
             .sort((a, b) => a.rank - b.rank);
 
+          botLastLead[bot.seat] = bestSuit;
           return inBestSuit[0];
         }
 
-        // ---------- 2) RAWNG INANG ZAWM (FOLLOW SUIT) ----------
         if (options[0].rawng === ledRawngNorm) {
           const sortedAsc = [...options].sort((a, b) => a.rank - b.rank);
           const currentHighestOnTable = trick
@@ -2072,23 +1979,25 @@
 
           const remainingToAct = Math.max(0, (gameState.expectedCount || 4) - trick.length - 1);
 
-          // Dawhkan a sang ber aia hniam: a man tawh avangin a hniam ber kun lo,
-          // a hniam zinga a SANG BER kun (e.g. J on table: 3,4,8,10,K -> 10)
           const safeUnder = sortedAsc.filter(c => c.rank < currentHighestOnTable);
           if (safeUnder.length > 0) {
-            return safeUnder[safeUnder.length - 1];
+            if (remainingToAct === 0 && safeUnder[safeUnder.length - 1].rank >= 10) {
+              return safeUnder[safeUnder.length - 1];
+            }
+            return safeUnder[0];
           }
 
-          // Kan card zawng zawng a sang ta a (a man ngei tur)
-          if (remainingToAct === 0) {
-            // A hnuhnung ber ka ni: nawr hnuaia bawk a awm lo, a sang ber kun
+          if (botHand.length === 1) {
+            return sortedAsc[0];
+          }
+
+          if (remainingToAct > 0) {
             return sortedAsc[sortedAsc.length - 1];
           }
-          // Midang an la deng tur a awm: a hniam ber (over) deng, an hnehin an bawk theih nan
+
           return sortedAsc[0];
         }
 
-        // ---------- 3) RAWNG DANG DENG (CUT / BAWK) ----------
         const ledTrickCards = trick.filter(t => t.card && normalizeRawng(t.card.rawng) === ledRawngNorm);
         const currentHolder = ledTrickCards.length > 0
           ? ledTrickCards.reduce((b, c) => (c.card.rank > b.card.rank ? c : b))
@@ -2465,8 +2374,6 @@
 
         const me = getCurrentHumanPlayer();
         if (me) mySeat = Number(me.seat);
-
-        updateBotMemory();
 
         if (gameState.status === 'playing'
             && gameState.gameId
@@ -3281,7 +3188,7 @@
         if (customMsg) {
           desc.textContent = customMsg;
         } else if (blocked) {
-          desc.innerHTML = 'Browser-ah Microphone phalna pek a ni lo (<strong>Denied / Blocked</strong>).';
+          desc.innerHTML = 'Kodular/App/Browser-ah Microphone phalna pek a ni lo (<strong>Denied / Blocked</strong>).';
         } else {
           desc.innerHTML = 'I tawng midangin an hriat theih nan <strong>Microphone</strong> phalna pek a ngai. <strong>"Phalna Pe Rawh"</strong> hmet rawh.';
         }
@@ -3334,16 +3241,18 @@
 
         try {
           if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            openMicPermissionModal(true, 'He Browser-ah hian Microphone (getUserMedia) a hman theih loh. HTTPS website emaw Chrome thar ber hmang rawh.');
+            openMicPermissionModal(true, 'He Kodular WebViewer/App-ah hian Microphone (getUserMedia) a hman theih loh.');
             return false;
           }
 
+          await exitFullscreenIfNeeded();
+
           try {
             if (!voiceStream) {
-              voiceStream = await navigator.mediaDevices.getUserMedia({
+              voiceStream = await getUserMediaWithTimeout({
                 audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
                 video: false
-              });
+              }, 4500);
             }
           } catch (err) {
             voiceStream = null;
@@ -3352,7 +3261,7 @@
             openMicPermissionModal(
               true,
               isDenied
-                ? 'Microphone phalna pek a ni lo. Browser Address Bar-a Lock/Settings icon hmet la, Microphone chu Allow-ah dah rawh.'
+                ? 'Microphone phalna pek a ni lo (Kodular WebViewer.PermissionRequest emaw Phone App Permissions en rawh).'
                 : `Microphone hawn theih loh: ${errMsg || 'Error'}.`
             );
             return false;
@@ -3389,6 +3298,16 @@
         if (!chatCode || !voiceActive) return;
 
         if (!micOn) {
+          if (navigator.permissions && navigator.permissions.query) {
+            try {
+              const st = await navigator.permissions.query({ name: 'microphone' });
+              if (st && st.state === 'denied') {
+                await exitFullscreenIfNeeded();
+                openMicPermissionModal(true);
+                return;
+              }
+            } catch (e) {}
+          }
           await requestAndEnableMic();
         } else {
           micOn = false;

@@ -801,6 +801,14 @@
         return getPlayerBySeat(players, mySeat) || players[0] || null;
       }
 
+      function isOneVsOnePhase(st = gameState) {
+        if (!st || !st.players) return false;
+        const activeCount = normalizeArray(st.players).filter(p => !isFinished(p)).length;
+        if (activeCount <= 2) return true;
+        if (Number(st.expectedCount) > 0 && Number(st.expectedCount) <= 2) return true;
+        return false;
+      }
+
       function canISurrender() {
         if (mode !== 'online' || !gameState) return false;
         if (gameState.status !== 'playing' && gameState.status !== 'resolving') return false;
@@ -1700,9 +1708,12 @@
 
         const [card] = player.hand.splice(cIndex, 1);
 
+        const activePlayersBeforeMove = next.players.filter(p => !isFinished(p));
+        const isOneVsOne = activePlayersBeforeMove.length <= 2 || Number(next.expectedCount) <= 2;
+
         if (next.trick.length === 0) {
           next.ledRawng = card.rawng;
-          next.expectedCount = next.players.filter(p => !isFinished(p)).length;
+          next.expectedCount = activePlayersBeforeMove.length;
         }
 
         const currentLedRawng = getEffectiveLedRawng(next) || card.rawng;
@@ -1719,7 +1730,6 @@
             .reduce((best, cur) => (cur.card.rank > best.card.rank ? cur : best));
 
           const victim = getPlayerBySeat(next.players, highestLed.seat);
-          // AI-in a mah bawk tawhna sa (rawng) a lo chhinchhiah zel nan
           if (victim && victim.isBot) {
             const prevSuits = normalizeBawkedSuits(victim.bawkedSuits);
             if (!prevSuits.includes(currentLedRawng)) {
@@ -1730,9 +1740,10 @@
           next.statusText = `💥 ${player.name}-in rawng dang a deng! ${victim.name} a BAWK!`;
           next.lastEvent = { type: 'bawk', ts: Date.now(), victim: victim.seat };
 
+          // 1vs1 (mi 2 chiah an la awm / surrender a lan theih hun) ah All Card dilna a awm lo
           const leaderEntry = next.trick[0];
           const leaderPlayer = leaderEntry ? getPlayerBySeat(next.players, leaderEntry.seat) : null;
-          if (next.trick.length === 2 && leaderPlayer && !leaderPlayer.isBot
+          if (!isOneVsOne && next.trick.length === 2 && leaderPlayer && !leaderPlayer.isBot
               && Number(leaderPlayer.seat) !== targetSeat && player.hand.length > 0) {
             next.allCardReq = {
               status: 'available',
@@ -1778,7 +1789,7 @@
           const next = JSON.parse(JSON.stringify(gameState));
           next.players = normalizeArray(next.players).map(normalizePlayer);
           next.trick = normalizeTrick(next.trick);
-          const allReq = next.allCardReq;
+          const allReq = isOneVsOnePhase(next) ? null : next.allCardReq;
           next.allCardReq = null;
 
           if (kind === 'bawk') {
@@ -1786,7 +1797,7 @@
             const picked = next.trick.map(t => t.card);
             victim.hand = sortCards([...victim.hand, ...picked]);
 
-            if (allReq && allReq.status === 'accepted') {
+            if (!isOneVsOnePhase(next) && allReq && allReq.status === 'accepted') {
               const leader = getPlayerBySeat(next.players, allReq.leaderSeat);
               const bawkPlayer = getPlayerBySeat(next.players, allReq.bawkSeat);
               if (leader && bawkPlayer && Number(leader.seat) !== Number(bawkPlayer.seat) && bawkPlayer.hand.length > 0) {
@@ -1881,7 +1892,7 @@
         }
         if (mode === 'online' && gameState.hostUid !== myUid) return;
 
-        if (gameState.allCardReq && gameState.allCardReq.status === 'pending') {
+        if (!isOneVsOnePhase(gameState) && gameState.allCardReq && gameState.allCardReq.status === 'pending') {
           clearTimeout(resolveTimeout);
           resolveScheduledRev = -1;
           return;
@@ -1899,7 +1910,7 @@
         const top = ledCards.reduce((b, c) => (c.card.rank > b.card.rank ? c : b));
         const lastEntry = trick[trick.length - 1];
 
-        const req = gameState.allCardReq;
+        const req = isOneVsOnePhase(gameState) ? null : gameState.allCardReq;
         let customDelay;
         if (req && (req.status === 'accepted' || req.status === 'declined')) {
           customDelay = isFastForward() ? FF_DELAY() : 450;
@@ -1931,15 +1942,10 @@
           suitCounts[c.rawng] = (suitCounts[c.rawng] || 0) + 1;
         });
 
-        // AI-in a mah bawk tawhna rawngte (a chhinchhiah zel)
         const myBawkedSuits = new Set(normalizeBawkedSuits(bot.bawkedSuits));
 
-        // 1. AI-in sa (rawng) a deng tan dawn (leading):
-        // A mah bawk tawhna sa (rawng) chu a pumpelh ang a,
-        // a mah bawk tawh loh nan sa dang (rawng dang) a deng ang.
         if (!ledRawngNorm || trick.length === 0) {
           const leadableSuits = [...new Set(options.map(c => c.rawng))];
-          // A chhinchhiah tawh bawkna rawng ni lo sa dangte hman hmasak ber
           const safeSuits = leadableSuits.filter(r => !myBawkedSuits.has(r));
           let candidates = safeSuits.length > 0 ? safeSuits : leadableSuits;
 
@@ -1981,9 +1987,6 @@
           return inBestSuit[0];
         }
 
-        // 2. Table-ah rawng inang a awm tawh a, AI-in rawng inang a neih chuan:
-        // Table-a rawng den mek zinga a lian ber ai hniam a neih chuan,
-        // chung ai hniam zinga a lian ber a deng ang; a neih loh chuan a sang ber a deng ang.
         if (options[0].rawng === ledRawngNorm) {
           const sortedDesc = [...options].sort((a, b) => b.rank - a.rank);
           const currentHighestOnTable = trick
@@ -1998,8 +2001,6 @@
           return sortedDesc[0];
         }
 
-        // 3. AI-in rawng inang a nei lo va, a bawk dawn (off-suit discard):
-        // Bawk rawng ni lo rawng dang (sa dang) zinga a sang ber a deng chhuak ang.
         const offSuitOptions = options.filter(c => normalizeRawng(c.rawng) !== ledRawngNorm);
         const discardPool = offSuitOptions.length > 0 ? offSuitOptions : options;
         return [...discardPool].sort((a, b) => b.rank - a.rank)[0];
@@ -2133,6 +2134,7 @@
 
       function getActiveAllCardReq() {
         if (!gameState || gameState.status !== 'resolving') return null;
+        if (isOneVsOnePhase(gameState)) return null;
         return gameState.allCardReq || null;
       }
 
@@ -2158,6 +2160,7 @@
       }
 
       async function requestAllCardFromLeader() {
+        if (isOneVsOnePhase(gameState)) return;
         const req = getActiveAllCardReq();
         if (!req || req.status !== 'available') return;
         if (Number(req.leaderSeat) !== Number(mySeat)) return;
@@ -2178,7 +2181,7 @@
       }
 
       function renderAllCardUI() {
-        const req = getActiveAllCardReq();
+        const req = isOneVsOnePhase(gameState) ? null : getActiveAllCardReq();
         const iAmLeader = !!req && Number(req.leaderSeat) === Number(mySeat);
         const iAmBawkPerson = !!req && Number(req.bawkSeat) === Number(mySeat);
 
@@ -2247,6 +2250,10 @@
       }
 
       function updateAllCardState() {
+        if (isOneVsOnePhase(gameState)) {
+          stopAllCard();
+          return;
+        }
         const req = getActiveAllCardReq();
         const isPending = !!req && req.status === 'pending';
         const key = isPending ? `${gameState.roomCode || 'solo'}|${gameState.rev}|${req.leaderSeat}|${req.bawkSeat}` : '';
@@ -2306,7 +2313,6 @@
       }
 
       // PERSISTENCE
-      // Online write queue: a hnuhnung ber chiah a ziak (fast-forward lai pawh a dik theih nan)
       let pendingWrite = null;
       let writingNow = false;
 

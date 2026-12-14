@@ -7,6 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#07241a" />
   <title>In Bawk — Mizo Card Game</title>
+  <link rel="manifest" href="manifest.json">
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
@@ -3916,6 +3917,11 @@
       window.addEventListener('orientationchange', () => setTimeout(rerenderOnResize, 250));
       document.addEventListener('fullscreenchange', () => setTimeout(rerenderOnResize, 150));
     });
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
   </script>
 </body>
 </html>

@@ -643,7 +643,7 @@
         </div>
         <div class="p-2.5 rounded-2xl bg-white/5 border border-white/10">
           <p class="font-bold text-amber-300 mb-1">3. A Man Leh Round Thar</p>
-          <p>Mi zawng zawngin rawng inang an den chuan <strong>a sang ber (A > K > Q > J > 10 ... > 2)</strong> neituin a man ang a, dawhkana card tla paihin round thar a tan leh ang.</p>
+          <p>Mi zawng zawngin rawng inang an den chuan <strong>a sang ber (A &gt; K &gt; Q &gt; J &gt; 10 ... &gt; 2)</strong> neituin a man ang a, dawhkana card tla paihin round thar a tan leh ang.</p>
         </div>
         <div class="p-2.5 rounded-2xl bg-rose-500/15 border border-rose-400/30">
           <p class="font-bold text-rose-300 mb-1">4. A Bawk (Card Lak Khawm)</p>
@@ -1746,7 +1746,6 @@
           next.statusText = `💥 ${player.name}-in rawng dang a deng! ${victim.name} a BAWK!`;
           next.lastEvent = { type: 'bawk', ts: Date.now(), victim: victim.seat };
 
-          // 1vs1 (mi 2 chiah an la awm / surrender a lan theih hun) ah All Card dilna a awm lo
           const leaderEntry = next.trick[0];
           const leaderPlayer = leaderEntry ? getPlayerBySeat(next.players, leaderEntry.seat) : null;
           if (!isOneVsOne && next.trick.length === 2 && leaderPlayer && !leaderPlayer.isBot
@@ -2675,7 +2674,7 @@
       }
 
       // ============================================================
-      // CHAT & VOICE CHAT
+      // CHAT & VOICE CHAT (Full Peer-to-Peer Mesh for All Players)
       // ============================================================
       let roomIsQM = false;
       let lastLobbyPlayers = [];
@@ -2856,13 +2855,13 @@
         sendChat(v);
       }
 
-      // ---------- VOICE (WebRTC mesh, Speaker Auto-ON, Mic Default-OFF) ----------
+      // ---------- VOICE (Full Mesh WebRTC — Host & All Players Direct) ----------
       const ICE_SERVERS = [
         { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' }
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' }
       ];
 
-      // Phone in "Allow" a hmet theih nan hun dah reng (ms)
       const MIC_PROMPT_TIMEOUT_MS = 30000;
 
       let voiceActive = false;
@@ -2935,7 +2934,7 @@
       }
 
       async function sendSignal(to, type, data) {
-        if (!voiceActive) return;
+        if (!voiceActive || !voiceCode) return;
         try {
           await fetch(vUrl(`sig/${enc(to)}`), {
             method: 'POST',
@@ -2953,6 +2952,7 @@
           peer.pc.onicecandidate = null;
           peer.pc.ontrack = null;
           peer.pc.onconnectionstatechange = null;
+          peer.pc.oniceconnectionstatechange = null;
           peer.pc.close();
         } catch (e) {}
         if (peer.audio) {
@@ -2970,13 +2970,32 @@
         }
       }
 
-      async function createPeer(uid, initiator) {
+      function attachLocalAudioToPeer(pc, peer) {
+        const track = voiceStream && voiceStream.getAudioTracks()[0];
+        if (track && voiceStream) {
+          const existingSender = pc.getSenders().find(s => s.track && s.track.kind === 'audio');
+          if (existingSender) {
+            existingSender.replaceTrack(track).catch(() => {});
+            peer.sender = existingSender;
+          } else {
+            const emptySender = pc.getSenders().find(s => !s.track);
+            if (emptySender) {
+              emptySender.replaceTrack(track).catch(() => {});
+              peer.sender = emptySender;
+            } else {
+              peer.sender = pc.addTrack(track, voiceStream);
+            }
+          }
+        }
+      }
+
+      async function createPeer(uid, initiator, remoteSid = '') {
         if (!voiceActive) return null;
         closePeer(uid);
         const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
         const peer = {
           pc,
-          sid: (voicePresence[uid] || {}).sid || '',
+          sid: remoteSid || ((voicePresence[uid] || {}).sid || ''),
           remoteSet: false,
           audio: null,
           sender: null,
@@ -2984,19 +3003,24 @@
         };
         voicePeers[uid] = peer;
 
-        const track = voiceStream && voiceStream.getAudioTracks()[0];
-        if (track && micOn) {
-          peer.sender = pc.addTrack(track, voiceStream);
-        } else {
-          pc.addTransceiver('audio', { direction: 'recvonly' });
-        }
+        // Always add a sendrecv audio transceiver so both sides can send & receive audio cleanly
+        try {
+          pc.addTransceiver('audio', { direction: 'sendrecv' });
+        } catch (e) {}
+
+        attachLocalAudioToPeer(pc, peer);
 
         pc.onicecandidate = (e) => {
           if (e.candidate) sendSignal(uid, 'ice', e.candidate.toJSON());
         };
         pc.ontrack = (e) => {
           const stream = (e.streams && e.streams[0]) || new MediaStream([e.track]);
-          if (peer.audio) return;
+          if (peer.audio) {
+            peer.audio.srcObject = stream;
+            if (speakerOn) peer.audio.play().catch(() => {});
+            setupSpeakDetect(uid, stream);
+            return;
+          }
           const audio = document.createElement('audio');
           audio.autoplay = true;
           audio.setAttribute('playsinline', '');
@@ -3009,12 +3033,14 @@
           setupSpeakDetect(uid, stream);
         };
         pc.onconnectionstatechange = () => {
-          if (voicePeers[uid] === peer && pc.connectionState === 'failed') closePeer(uid);
+          if (voicePeers[uid] === peer && (pc.connectionState === 'failed' || pc.connectionState === 'closed')) {
+            closePeer(uid);
+          }
         };
 
         if (initiator) {
           try {
-            const offer = await pc.createOffer();
+            const offer = await pc.createOffer({ offerToReceiveAudio: true });
             await pc.setLocalDescription(offer);
             await sendSignal(uid, 'offer', { type: offer.type, sdp: offer.sdp });
           } catch (e) {
@@ -3025,16 +3051,46 @@
         return peer;
       }
 
+      async function syncLocalTrackToAllPeers() {
+        const track = voiceStream && voiceStream.getAudioTracks()[0];
+        if (!track || !voiceStream) return;
+
+        for (const uid of Object.keys(voicePeers)) {
+          const peer = voicePeers[uid];
+          if (!peer || !peer.pc) continue;
+          try {
+            const audioSender = peer.pc.getSenders().find(s => !s.track || (s.track && s.track.kind === 'audio'));
+            if (audioSender) {
+              await audioSender.replaceTrack(track);
+              peer.sender = audioSender;
+            } else {
+              peer.sender = peer.pc.addTrack(track, voiceStream);
+            }
+          } catch (e) {}
+        }
+      }
+
       async function handleSignal(m) {
         if (!m || !m.from || m.from === myUid || !voiceActive) return;
         let data = null;
         try { data = JSON.parse(m.data); } catch (e) { return; }
         const from = m.from;
 
+        // Ignore stale signals from a previous session id if we already know a newer one
+        const knownPres = voicePresence[from];
+        if (knownPres && knownPres.sid && m.fs && m.fs !== knownPres.sid) {
+          return;
+        }
+
         if (m.type === 'offer') {
-          const peer = await createPeer(from, false);
+          const existing = voicePeers[from];
+          // Glare resolution: if both sides sent offers simultaneously, lexicographically smaller uid wins as offerer
+          if (existing && existing.pc.signalingState === 'have-local-offer' && myUid < from) {
+            return;
+          }
+
+          const peer = await createPeer(from, false, m.fs || '');
           if (!peer) return;
-          peer.sid = m.fs || peer.sid;
           try {
             await peer.pc.setRemoteDescription(data);
             peer.remoteSet = true;
@@ -3047,8 +3103,9 @@
           }
         } else if (m.type === 'answer') {
           const peer = voicePeers[from];
-          if (!peer || peer.remoteSet) return;
-          if (m.fs && peer.sid && m.fs !== peer.sid) return;
+          if (!peer) return;
+          if (peer.sid && m.fs && m.fs !== peer.sid) return;
+          if (peer.pc.signalingState !== 'have-local-offer') return;
           try {
             await peer.pc.setRemoteDescription(data);
             peer.remoteSet = true;
@@ -3061,13 +3118,13 @@
             try { await peer.pc.addIceCandidate(data); } catch (e) {}
           } else {
             const buf = voiceIceBuf[from] = voiceIceBuf[from] || [];
-            if (buf.length < 40) buf.push({ fs: m.fs, data });
+            if (buf.length < 50) buf.push({ fs: m.fs, data });
           }
         }
       }
 
       async function voiceTick() {
-        if (!voiceActive || voiceBusy) return;
+        if (!voiceActive || voiceBusy || !voiceCode) return;
         voiceBusy = true;
         try {
           await fetch(vUrl(`peers/${enc(myUid)}`), {
@@ -3088,6 +3145,10 @@
               const prev = voicePresence[uid];
               if (!prev || prev.sid !== v.sid || prev.ts !== v.ts) {
                 voicePresence[uid] = { sid: v.sid, ts: v.ts, seenAt: now, name: v.name };
+                if (prev && prev.sid !== v.sid) {
+                  delete voiceIceBuf[uid];
+                  closePeer(uid);
+                }
               }
               if (now - voicePresence[uid].seenAt < 12000) present.add(uid);
             }
@@ -3101,8 +3162,13 @@
             if (gone || restarted) closePeer(uid);
           }
 
+          // Any active peer in the room connects directly with every other active peer (full mesh)
           for (const uid of present) {
-            if (!voicePeers[uid] && myUid < uid) await createPeer(uid, true);
+            const existing = voicePeers[uid];
+            const needsConnect = !existing || (existing.pc.connectionState === 'closed' || existing.pc.connectionState === 'failed');
+            if (needsConnect && myUid < uid) {
+              await createPeer(uid, true, (voicePresence[uid] || {}).sid || '');
+            }
           }
 
           const sg = await (await fetch(vUrl(`sig/${enc(myUid)}`), { cache: 'no-store' })).json();
@@ -3130,7 +3196,7 @@
         voiceActive = true;
 
         try { await fetch(vUrl(`sig/${enc(myUid)}`), { method: 'DELETE' }); } catch (e) {}
-        voiceTimer = setInterval(voiceTick, 900);
+        voiceTimer = setInterval(voiceTick, 700);
         voiceSpeakTimer = setInterval(updateSpeaking, 200);
         voiceTick();
         updateCommsUI();
@@ -3244,7 +3310,7 @@
           await exitFullscreenIfNeeded();
 
           try {
-            if (!voiceStream) {
+            if (!voiceStream || voiceStream.getAudioTracks().length === 0) {
               voiceStream = await getUserMediaWithTimeout({
                 audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
                 video: false
@@ -3279,8 +3345,7 @@
           voiceStream.getAudioTracks().forEach(t => { t.enabled = true; });
           setupSpeakDetect(myUid, voiceStream);
 
-          voiceSid = Math.random().toString(36).slice(2, 10);
-          Object.keys(voicePeers).forEach(closePeer);
+          await syncLocalTrackToAllPeers();
           voiceTick();
 
           updateCommsUI();
@@ -3299,8 +3364,6 @@
         if (!chatCode || !voiceActive) return;
 
         if (!micOn) {
-          // Permission state a "denied" ti pawh thlah lovin getUserMedia a tum thin.
-          // (A hlawhtling chuan modal-ah kaihhruaina a lang ang)
           await requestAndEnableMic();
         } else {
           micOn = false;

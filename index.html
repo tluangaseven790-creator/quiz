@@ -2641,14 +2641,14 @@
           selectedCardId = null;
         }
 
-        // Kut a keng mi card size: lian tawk, screen rotated pawha cut/overlap lo tawk
+        // Kut a keng mi card size: lian tha tawk, screen rotated pawha cut/overlap lo tawk
         const rootEl = document.getElementById('app-root');
         const viewH = (rootEl && rootEl.clientHeight) || window.innerHeight;
         const viewW = (rootEl && rootEl.clientWidth) || window.innerWidth;
         const shortSide = Math.min(viewW, viewH);
-        const handH = Math.round(Math.min(72, Math.max(48, shortSide * 0.165)));
+        const handH = Math.round(Math.min(88, Math.max(58, shortSide * 0.21)));
         const baseW = Math.round(handH * 0.71);
-        const MIN_W = 34;
+        const MIN_W = 40;
         const GAP = 3;
         const availW = Math.max(200, (container.clientWidth || (viewW - 24)) - 8);
         let cardW = baseW;
@@ -2663,7 +2663,7 @@
             marginLeft = -Math.ceil((n * cardW - availW) / (n - 1));
           }
         }
-        container.style.minHeight = (handH + 16) + 'px';
+        container.style.minHeight = (handH + 18) + 'px';
 
         const existingMap = new Map();
         Array.from(container.children).forEach(el => {

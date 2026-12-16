@@ -463,7 +463,7 @@
       </div>
 
       <!-- CENTER -->
-      <div class="flex-1 min-w-0 flex flex-col items-center justify-start gap-1.5">
+      <div class="flex-1 min-w-0 flex flex-col items-center justify-start gap-1">
         <div class="flex items-center justify-center gap-2 w-full shrink-0">
           <div id="box-seat-top" class="relative flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[84px] shrink-0">
             <div id="avatar-seat-top" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5">🧑</div>
@@ -475,11 +475,11 @@
           </div>
         </div>
 
-        <div id="trick-diamond" class="relative flex-1 min-h-0 w-full max-w-[340px]">
-          <div class="absolute inset-x-6 inset-y-1 rounded-full border-2 border-dashed border-amber-300/20 pointer-events-none"></div>
+        <div id="trick-diamond" class="relative flex-1 min-h-0 w-full max-w-[380px]">
+          <div class="absolute inset-x-4 inset-y-1 rounded-full border-2 border-dashed border-amber-300/20 pointer-events-none"></div>
           <div id="trick-top" class="absolute top-0 left-1/2 -translate-x-1/2"></div>
-          <div id="trick-left" class="absolute left-[8%] top-1/2 -translate-y-1/2"></div>
-          <div id="trick-right" class="absolute right-[8%] top-1/2 -translate-y-1/2"></div>
+          <div id="trick-left" class="absolute left-[4%] top-1/2 -translate-y-1/2"></div>
+          <div id="trick-right" class="absolute right-[4%] top-1/2 -translate-y-1/2"></div>
           <div id="trick-bottom" class="absolute bottom-0 left-1/2 -translate-x-1/2"></div>
         </div>
       </div>
@@ -498,8 +498,8 @@
     </div>
 
     <!-- MY HAND -->
-    <div class="w-full bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-transparent pt-1 pb-1 px-2 flex flex-col items-center shrink-0 z-20">
-      <div class="w-full max-w-5xl flex items-center justify-between gap-2 px-1 mb-1 min-h-[30px]">
+    <div class="w-full bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-transparent pt-0.5 pb-1 px-2 flex flex-col items-center shrink-0 z-20">
+      <div class="w-full max-w-5xl flex items-center justify-between gap-2 px-1 mb-0.5 min-h-[26px]">
         <div id="box-seat-bottom" class="relative flex items-center gap-1.5 px-2.5 py-0.5 rounded-xl bg-slate-900/90 border-2 border-white/15 transition-all shrink-0">
           <span class="text-sm">🧑</span>
           <span id="name-seat-bottom" class="text-xs font-extrabold text-white truncate max-w-[110px]">Lal Rin</span>
@@ -2549,8 +2549,9 @@
           }
         }
 
+        // Table-a card tla size ti lian (0.56 of diamond height, max 118px)
         const diamondEl = document.getElementById('trick-diamond');
-        const trickH = Math.max(42, Math.min(92, Math.floor((diamondEl.clientHeight || 0) * 0.44)));
+        const trickH = Math.max(54, Math.min(118, Math.floor((diamondEl.clientHeight || 0) * 0.56)));
         const trickW = Math.round(trickH * 0.71);
         const activeTrick = dealing ? [] : normalizeArray(gameState.trick).filter(entry => entry && entry.card);
 
@@ -2640,13 +2641,14 @@
           selectedCardId = null;
         }
 
+        // Kan keng mi card size ti te (46px - 72px height)
         const rootEl = document.getElementById('app-root');
         const viewH = (rootEl && rootEl.clientHeight) || window.innerHeight;
         const viewW = (rootEl && rootEl.clientWidth) || window.innerWidth;
-        const handH = Math.round(Math.min(100, Math.max(62, viewH * 0.215)));
+        const handH = Math.round(Math.min(72, Math.max(46, viewH * 0.145)));
         const baseW = Math.round(handH * 0.71);
-        const MIN_W = 40;
-        const GAP = 4;
+        const MIN_W = 30;
+        const GAP = 3;
         const availW = Math.max(200, (container.clientWidth || (viewW - 24)) - 8);
         let cardW = baseW;
         let marginLeft = GAP;
@@ -2660,7 +2662,7 @@
             marginLeft = -Math.ceil((n * cardW - availW) / (n - 1));
           }
         }
-        container.style.minHeight = (handH + 16) + 'px';
+        container.style.minHeight = (handH + 14) + 'px';
 
         const existingMap = new Map();
         Array.from(container.children).forEach(el => {

@@ -669,7 +669,7 @@
       ];
 
       // ============================================================
-      // IMAGE PRELOAD & DECODE CACHE (Var / blank awm nghal loh nan)
+      // IMAGE PRELOAD & DECODE CACHE
       // ============================================================
       const preloadedCardImgs = {};
       const readyCardIds = new Set();
@@ -1347,7 +1347,7 @@
       const allCardBtns = {};
 
       // ============================================================
-      // SMOOTH SHUFFLE (1.6s) + DEAL (1.4s) ANIMATION (Phe awm lo)
+      // SMOOTH SHUFFLE (1.6s) + DEAL (1.4s) ANIMATION
       // ============================================================
       const SHUFFLE_MS = 1600;
       const DEAL_MS = 1400;
@@ -2641,13 +2641,14 @@
           selectedCardId = null;
         }
 
-        // Kan keng mi card size: a te mah mah lo, lian deuh hlek (54px - 86px height)
+        // Kut a keng mi card size: lian tawk, screen rotated pawha cut/overlap lo tawk
         const rootEl = document.getElementById('app-root');
         const viewH = (rootEl && rootEl.clientHeight) || window.innerHeight;
         const viewW = (rootEl && rootEl.clientWidth) || window.innerWidth;
-        const handH = Math.round(Math.min(86, Math.max(54, viewH * 0.18)));
+        const shortSide = Math.min(viewW, viewH);
+        const handH = Math.round(Math.min(72, Math.max(48, shortSide * 0.165)));
         const baseW = Math.round(handH * 0.71);
-        const MIN_W = 35;
+        const MIN_W = 34;
         const GAP = 3;
         const availW = Math.max(200, (container.clientWidth || (viewW - 24)) - 8);
         let cardW = baseW;
@@ -2662,7 +2663,7 @@
             marginLeft = -Math.ceil((n * cardW - availW) / (n - 1));
           }
         }
-        container.style.minHeight = (handH + 14) + 'px';
+        container.style.minHeight = (handH + 16) + 'px';
 
         const existingMap = new Map();
         Array.from(container.children).forEach(el => {
@@ -2748,7 +2749,7 @@
       });
 
       // ============================================================
-      // PICTURE-BASED CARD RENDERER (A den vel leh a lang nghal)
+      // PICTURE-BASED CARD RENDERER
       // ============================================================
       function buildFallbackCardDOM(nc, meta) {
         const wrap = document.createElement('div');

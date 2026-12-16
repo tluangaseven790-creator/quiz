@@ -55,6 +55,7 @@
       flex: 0 0 auto;
       cursor: pointer;
       will-change: transform;
+      touch-action: none;
     }
 
     .suit-black { color: #111827 !important; }
@@ -65,10 +66,10 @@
       box-shadow: 0 12px 22px rgba(0, 0, 0, 0.5), 0 0 0 2px var(--gold);
     }
 
-    .game-card.selected {
-      transform: translateY(-13px) scale(1.05) !important;
-      box-shadow: 0 16px 28px rgba(0, 0, 0, 0.6), 0 0 0 3px #fbbf24 !important;
-      z-index: 50 !important;
+    .game-card.dragging-card {
+      transition: none !important;
+      z-index: 80 !important;
+      box-shadow: 0 18px 30px rgba(0, 0, 0, 0.65), 0 0 0 2px #fbbf24 !important;
     }
 
     .game-card.blocked {
@@ -480,7 +481,7 @@
       </div>
     </div>
 
-    <!-- MY HAND (CARD IN DENG THUAH LOH TURIN TOP PADDING/MARGIN FEL TAKIN DAH A NI) -->
+    <!-- MY HAND (CARD CLICK EM-AW SWIPE/DRAG THLAK IN A DENG CHHUAK NGHAL ANG) -->
     <div class="w-full bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-transparent pt-3.5 pb-2.5 px-2 flex flex-col items-center shrink-0 z-20">
       <div class="w-full max-w-5xl flex items-center justify-between gap-2 px-1 mb-1 min-h-[26px]">
         <div id="box-seat-bottom" class="relative flex items-center gap-1.5 px-2.5 py-0.5 rounded-xl bg-slate-900/90 border-2 border-white/15 transition-all shrink-0">
@@ -501,17 +502,6 @@
           <button id="btn-allcard-accept" type="button"
             class="px-3.5 py-1 rounded-xl bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-slate-950 font-black text-xs shadow-lg transition active:scale-95 cursor-pointer">
             Accept
-          </button>
-        </div>
-
-        <div id="action-buttons-bar" class="hidden items-center gap-1.5 shrink-0">
-          <button id="btn-cancel-card" type="button"
-            class="px-3 py-1 rounded-xl bg-rose-600/95 hover:bg-rose-500 border border-rose-400/50 text-white font-extrabold text-xs shadow-md transition active:scale-95 cursor-pointer">
-            ✕ Cancel
-          </button>
-          <button id="btn-play-card" type="button"
-            class="px-3.5 py-1 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs shadow-lg transition active:scale-95 cursor-pointer">
-            Deng Rawh ♠
           </button>
         </div>
       </div>
@@ -1159,7 +1149,6 @@
 
         mode = 'online';
         roomCode = null;
-        selectedCardId = null;
         lastSyncedRev = 0;
         resolveScheduledRev = -1;
         gameState = null;
@@ -1273,13 +1262,13 @@
       let mySeat = 0;
       let roomCode = null;
       let pollTimer = null;
-      let selectedCardId = null;
       let aiTimeout = null;
       let resolveTimeout = null;
       let gameState = null;
       let lastProcessedEventTs = 0;
       let lastSyncedRev = 0;
       let resolveScheduledRev = -1;
+      let playInFlight = false;
 
       const ALLCARD_SECONDS = 10;
       const ALLCARD_GRACE_MS = 1500;
@@ -1656,124 +1645,134 @@
         const targetSeat = Number(seatIdx);
         if (Number(gameState.turnSeat) !== targetSeat) return;
 
-        if (!opts.auto && mode === 'online' && gameState.hostUid !== myUid
-            && targetSeat === Number(mySeat) && turnTimerStart
-            && (Date.now() - turnTimerStart) > TURN_SECONDS * 1000) {
-          showToast('⏱ Hun a zo tawh!');
-          return;
+        if (!opts.auto && targetSeat === Number(mySeat)) {
+          if (playInFlight) return;
+          playInFlight = true;
         }
 
-        const cleanCardId = String(cardId || '').trim();
-        const playable = computePlayableIds(gameState, targetSeat);
-        const matchKey = Array.from(playable).find(id => id.toLowerCase() === cleanCardId.toLowerCase());
-        if (!matchKey) {
-          if (targetSeat === Number(mySeat)) {
-            const ledRawngNorm = getEffectiveLedRawng(gameState);
-            const rName = ledRawngNorm && RAWNG_INFO[ledRawngNorm] ? RAWNG_INFO[ledRawngNorm].symbol : '';
-            showToast(gameState.isFirstTurnOfGame && normalizeArray(gameState.trick).length === 0
-              ? 'Akpui (A♠) deng hmasa ber rawh!'
-              : `Rawng inang (${rName}) i nei — rawng dang a in-lock!`);
+        try {
+          if (!opts.auto && mode === 'online' && gameState.hostUid !== myUid
+              && targetSeat === Number(mySeat) && turnTimerStart
+              && (Date.now() - turnTimerStart) > TURN_SECONDS * 1000) {
+            showToast('⏱ Hun a zo tawh!');
+            return;
           }
-          return;
-        }
 
-        const next = JSON.parse(JSON.stringify(gameState));
-        next.players = normalizeArray(next.players).map(normalizePlayer);
-        next.trick = normalizeTrick(next.trick);
-        next.allCardReq = null;
-
-        const player = getPlayerBySeat(next.players, targetSeat);
-        if (!player) return;
-        const cIndex = player.hand.findIndex(c => c.id === matchKey);
-        if (cIndex === -1) return;
-
-        const [card] = player.hand.splice(cIndex, 1);
-
-        const activePlayersBeforeMove = next.players.filter(p => !isFinished(p));
-        const isOneVsOne = activePlayersBeforeMove.length <= 2 || Number(next.expectedCount) <= 2;
-
-        if (next.trick.length === 0) {
-          next.ledRawng = card.rawng;
-          const activeWithCards = next.players.filter(p => !isFinished(p) && (p.hand.length > 0 || Number(p.seat) === targetSeat));
-          next.expectedCount = Math.max(1, activeWithCards.length);
-        }
-
-        const currentLedRawng = getEffectiveLedRawng(next) || card.rawng;
-        next.ledRawng = currentLedRawng;
-
-        next.trick.push({ seat: targetSeat, card });
-        next.isFirstTurnOfGame = false;
-        if (targetSeat === Number(mySeat)) selectedCardId = null;
-
-        const isOffSuitBawk = card.rawng !== currentLedRawng;
-        const isTrickComplete = next.trick.length >= Number(next.expectedCount || 4);
-
-        if (isOffSuitBawk) {
-          next.status = 'resolving';
-          const highestLed = next.trick
-            .filter(t => t.card.rawng === currentLedRawng)
-            .reduce((best, cur) => (cur.card.rank > best.card.rank ? cur : best));
-
-          const victim = getPlayerBySeat(next.players, highestLed.seat);
-          if (victim && victim.isBot) {
-            const prevSuits = normalizeBawkedSuits(victim.bawkedSuits);
-            if (!prevSuits.includes(currentLedRawng)) {
-              victim.bawkedSuits = [...prevSuits, currentLedRawng];
+          const cleanCardId = String(cardId || '').trim();
+          const playable = computePlayableIds(gameState, targetSeat);
+          const matchKey = Array.from(playable).find(id => id.toLowerCase() === cleanCardId.toLowerCase());
+          if (!matchKey) {
+            if (targetSeat === Number(mySeat)) {
+              const ledRawngNorm = getEffectiveLedRawng(gameState);
+              const rName = ledRawngNorm && RAWNG_INFO[ledRawngNorm] ? RAWNG_INFO[ledRawngNorm].symbol : '';
+              showToast(gameState.isFirstTurnOfGame && normalizeArray(gameState.trick).length === 0
+                ? 'Akpui (A♠) deng hmasa ber rawh!'
+                : `Rawng inang (${rName}) i nei — rawng dang a in-lock!`);
             }
+            return;
           }
 
-          next.statusText = `💥 ${player.name}-in rawng dang a deng! ${victim.name} a BAWK!`;
-          next.lastEvent = { type: 'bawk', ts: Date.now(), victim: victim.seat };
-        } else if (isTrickComplete) {
-          next.status = 'resolving';
-          const winnerEntry = next.trick
-            .filter(t => t.card.rawng === currentLedRawng)
-            .reduce((best, cur) => (cur.card.rank > best.card.rank ? cur : best));
+          const next = JSON.parse(JSON.stringify(gameState));
+          next.players = normalizeArray(next.players).map(normalizePlayer);
+          next.trick = normalizeTrick(next.trick);
+          next.allCardReq = null;
 
-          const winner = getPlayerBySeat(next.players, winnerEntry.seat);
-          next.statusText = `✅ ${winner.name}-in a man (${winnerEntry.card.label}${RAWNG_INFO[winnerEntry.card.rawng].symbol})!`;
-          next.lastEvent = { type: 'man', ts: Date.now() };
-        } else {
-          if (player.hand.length === 0 && !isFinished(player)) {
-            next.winnersCount = (next.winnersCount || 0) + 1;
-            player.finishedOrder = next.winnersCount;
+          const player = getPlayerBySeat(next.players, targetSeat);
+          if (!player) return;
+          const cIndex = player.hand.findIndex(c => c.id === matchKey);
+          if (cIndex === -1) return;
+
+          const [card] = player.hand.splice(cIndex, 1);
+
+          const activePlayersBeforeMove = next.players.filter(p => !isFinished(p));
+          const isOneVsOne = activePlayersBeforeMove.length <= 2 || Number(next.expectedCount) <= 2;
+
+          if (next.trick.length === 0) {
+            next.ledRawng = card.rawng;
+            const activeWithCards = next.players.filter(p => !isFinished(p) && (p.hand.length > 0 || Number(p.seat) === targetSeat));
+            next.expectedCount = Math.max(1, activeWithCards.length);
           }
 
-          const remainingAfter = next.players.filter(p => !isFinished(p) && normalizeHand(p.hand).length > 0);
-          if (remainingAfter.length === 0) {
+          const currentLedRawng = getEffectiveLedRawng(next) || card.rawng;
+          next.ledRawng = currentLedRawng;
+
+          next.trick.push({ seat: targetSeat, card });
+          next.isFirstTurnOfGame = false;
+
+          const isOffSuitBawk = card.rawng !== currentLedRawng;
+          const isTrickComplete = next.trick.length >= Number(next.expectedCount || 4);
+
+          if (isOffSuitBawk) {
+            next.status = 'resolving';
+            const highestLed = next.trick
+              .filter(t => t.card.rawng === currentLedRawng)
+              .reduce((best, cur) => (cur.card.rank > best.card.rank ? cur : best));
+
+            const victim = getPlayerBySeat(next.players, highestLed.seat);
+            if (victim && victim.isBot) {
+              const prevSuits = normalizeBawkedSuits(victim.bawkedSuits);
+              if (!prevSuits.includes(currentLedRawng)) {
+                victim.bawkedSuits = [...prevSuits, currentLedRawng];
+              }
+            }
+
+            next.statusText = `💥 ${player.name}-in rawng dang a deng! ${victim.name} a BAWK!`;
+            next.lastEvent = { type: 'bawk', ts: Date.now(), victim: victim.seat };
+          } else if (isTrickComplete) {
             next.status = 'resolving';
             const winnerEntry = next.trick
               .filter(t => t.card.rawng === currentLedRawng)
               .reduce((best, cur) => (cur.card.rank > best.card.rank ? cur : best));
+
             const winner = getPlayerBySeat(next.players, winnerEntry.seat);
             next.statusText = `✅ ${winner.name}-in a man (${winnerEntry.card.label}${RAWNG_INFO[winnerEntry.card.rawng].symbol})!`;
             next.lastEvent = { type: 'man', ts: Date.now() };
           } else {
-            const nextSeat = findNextActiveSeat(next.players, targetSeat);
-            next.turnSeat = nextSeat;
-            next.statusText = '';
+            if (player.hand.length === 0 && !isFinished(player)) {
+              next.winnersCount = (next.winnersCount || 0) + 1;
+              player.finishedOrder = next.winnersCount;
+            }
 
-            const nextTurnPlayer = getPlayerBySeat(next.players, nextSeat);
-            if (!isOneVsOne && nextTurnPlayer && nextTurnPlayer.isBot && !isFinished(nextTurnPlayer)) {
-              const botTargetSeat = getNextActiveSeatAfter(next.players, nextSeat);
-              const botTargetPlayer = botTargetSeat !== null ? getPlayerBySeat(next.players, botTargetSeat) : null;
-              if (botTargetPlayer && !isFinished(botTargetPlayer)) {
-                const targetCount = normalizeHand(botTargetPlayer.hand).length;
-                if (targetCount > 0 && targetCount <= BOT_ALLCARD_MAX_GIVE) {
-                  next.allCardReq = {
-                    status: 'pending',
-                    leaderSeat: Number(nextSeat),
-                    bawkSeat: Number(botTargetSeat),
-                    requestedAt: Date.now()
-                  };
-                  next.statusText = `🃏 ${nextTurnPlayer.name} (AI)-in ${botTargetPlayer.name} hnenah All Card a dil!`;
+            const remainingAfter = next.players.filter(p => !isFinished(p) && normalizeHand(p.hand).length > 0);
+            if (remainingAfter.length === 0) {
+              next.status = 'resolving';
+              const winnerEntry = next.trick
+                .filter(t => t.card.rawng === currentLedRawng)
+                .reduce((best, cur) => (cur.card.rank > best.card.rank ? cur : best));
+              const winner = getPlayerBySeat(next.players, winnerEntry.seat);
+              next.statusText = `✅ ${winner.name}-in a man (${winnerEntry.card.label}${RAWNG_INFO[winnerEntry.card.rawng].symbol})!`;
+              next.lastEvent = { type: 'man', ts: Date.now() };
+            } else {
+              const nextSeat = findNextActiveSeat(next.players, targetSeat);
+              next.turnSeat = nextSeat;
+              next.statusText = '';
+
+              const nextTurnPlayer = getPlayerBySeat(next.players, nextSeat);
+              if (!isOneVsOne && nextTurnPlayer && nextTurnPlayer.isBot && !isFinished(nextTurnPlayer)) {
+                const botTargetSeat = getNextActiveSeatAfter(next.players, nextSeat);
+                const botTargetPlayer = botTargetSeat !== null ? getPlayerBySeat(next.players, botTargetSeat) : null;
+                if (botTargetPlayer && !isFinished(botTargetPlayer)) {
+                  const targetCount = normalizeHand(botTargetPlayer.hand).length;
+                  if (targetCount > 0 && targetCount <= BOT_ALLCARD_MAX_GIVE) {
+                    next.allCardReq = {
+                      status: 'pending',
+                      leaderSeat: Number(nextSeat),
+                      bawkSeat: Number(botTargetSeat),
+                      requestedAt: Date.now()
+                    };
+                    next.statusText = `🃏 ${nextTurnPlayer.name} (AI)-in ${botTargetPlayer.name} hnenah All Card a dil!`;
+                  }
                 }
               }
             }
           }
-        }
 
-        await saveState(next);
+          await saveState(next);
+        } finally {
+          if (!opts.auto && targetSeat === Number(mySeat)) {
+            playInFlight = false;
+          }
+        }
       }
 
       function scheduleResolution(kind, targetSeat, cutterSeat, customDelayMs) {
@@ -2619,25 +2618,10 @@
         const reqPending = !!(gameState.allCardReq && gameState.allCardReq.status === 'pending');
         const isMyTurn = gameState.status === 'playing' && Number(gameState.turnSeat) === Number(me.seat) && !dealing && !reqPending;
         const playable = computePlayableIds(gameState, me.seat);
-        const actionBar = document.getElementById('action-buttons-bar');
-        const playBtn = document.getElementById('btn-play-card');
 
-        if (isFinished(me)) {
+        if (isFinished(me) || cards.length === 0 || dealing) {
           container.innerHTML = '';
-          actionBar.classList.add('hidden');
-          actionBar.classList.remove('flex');
           return;
-        }
-
-        if (cards.length === 0 || dealing) {
-          container.innerHTML = '';
-          actionBar.classList.add('hidden');
-          actionBar.classList.remove('flex');
-          return;
-        }
-
-        if (selectedCardId && !playable.has(selectedCardId)) {
-          selectedCardId = null;
         }
 
         const rootEl = document.getElementById('app-root');
@@ -2680,47 +2664,31 @@
         cards.forEach((card, idx) => {
           const canPlay = isMyTurn && playable.has(card.id);
           const isBlocked = !canPlay;
-          const isSelected = isMyTurn && canPlay && selectedCardId === card.id;
 
           let cardEl = existingMap.get(card.id);
           if (!cardEl) {
-            cardEl = buildCardDOM(card, { canPlay, isBlocked, isSelected, neutral: false, w: cardW, h: handH });
+            cardEl = buildCardDOM(card, { canPlay, isBlocked, neutral: false, w: cardW, h: handH });
             cardEl.dataset.cardId = card.id;
           } else {
-            applyCardStateClasses(cardEl, { canPlay, isBlocked, isSelected, neutral: false, w: cardW, h: handH });
+            applyCardStateClasses(cardEl, { canPlay, isBlocked, neutral: false, w: cardW, h: handH });
           }
 
           cardEl.style.marginLeft = idx > 0 ? `${marginLeft}px` : '0px';
-          cardEl.style.zIndex = isSelected ? 60 : (canPlay ? idx + 10 : idx + 1);
+          cardEl.style.zIndex = canPlay ? idx + 10 : idx + 1;
 
           if (!sameOrder) {
             container.appendChild(cardEl);
           }
         });
-
-        if (isMyTurn && selectedCardId) {
-          const chosen = cards.find(c => c.id === selectedCardId);
-          if (chosen) {
-            actionBar.classList.remove('hidden');
-            actionBar.classList.add('flex');
-            playBtn.textContent = `Deng Rawh (${chosen.label}${RAWNG_INFO[chosen.rawng].symbol})`;
-          }
-        } else {
-          actionBar.classList.add('hidden');
-          actionBar.classList.remove('flex');
-        }
       }
 
-      document.getElementById('my-hand-container').addEventListener('click', (e) => {
-        const cardEl = e.target.closest('.game-card');
-        if (!cardEl || !gameState) return;
-        e.stopPropagation();
+      // ============================================================
+      // DIRECT TAP / SWIPE-DRAG TO PLAY CARD (NO BUTTON NEEDED)
+      // ============================================================
+      let cardDrag = null;
 
-        if (isDealing()) return;
-
-        const cardId = String(cardEl.dataset.cardId || '').trim();
-        if (!cardId) return;
-
+      function tryPlayMyCardById(cardId) {
+        if (!cardId || !gameState || isDealing()) return;
         const me = getCurrentHumanPlayer();
         if (!me) return;
         mySeat = Number(me.seat);
@@ -2742,8 +2710,109 @@
           return;
         }
 
-        selectedCardId = (selectedCardId === cardId) ? null : cardId;
-        renderPlayerHand();
+        playCardAction(mySeat, cardId);
+      }
+
+      function getPointerScreenXY(e) {
+        if (e.touches && e.touches.length > 0) {
+          return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+        if (e.changedTouches && e.changedTouches.length > 0) {
+          return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+        }
+        return { x: e.clientX, y: e.clientY };
+      }
+
+      function resetDraggedCardVisual(el) {
+        if (!el) return;
+        el.classList.remove('dragging-card');
+        el.style.transform = '';
+      }
+
+      function onHandPointerDown(e) {
+        const cardEl = e.target.closest('.game-card');
+        if (!cardEl || !gameState) return;
+        if (e.type === 'mousedown' && e.button !== 0) return;
+
+        const cardId = String(cardEl.dataset.cardId || '').trim();
+        if (!cardId || isDealing()) return;
+
+        const me = getCurrentHumanPlayer();
+        if (!me) return;
+        mySeat = Number(me.seat);
+        const reqPending = !!(gameState.allCardReq && gameState.allCardReq.status === 'pending');
+        const isMyTurn = gameState.status === 'playing' && Number(gameState.turnSeat) === Number(me.seat) && !reqPending;
+        const playable = computePlayableIds(gameState, me.seat);
+
+        if (!isMyTurn || !playable.has(cardId)) return;
+
+        const pt = getPointerScreenXY(e);
+        cardDrag = {
+          cardEl,
+          cardId,
+          startX: pt.x,
+          startY: pt.y,
+          dx: 0,
+          dy: 0,
+          moved: false
+        };
+      }
+
+      function onHandPointerMove(e) {
+        if (!cardDrag) return;
+        const pt = getPointerScreenXY(e);
+        const dx = pt.x - cardDrag.startX;
+        const dy = pt.y - cardDrag.startY;
+        const dist = Math.hypot(dx, dy);
+
+        if (!cardDrag.moved && dist > 8) {
+          cardDrag.moved = true;
+          cardDrag.cardEl.classList.add('dragging-card');
+        }
+        if (cardDrag.moved) {
+          if (e.cancelable) e.preventDefault();
+          cardDrag.dx = dx;
+          cardDrag.dy = dy;
+          const rot = Math.max(-18, Math.min(18, dx * 0.08));
+          cardDrag.cardEl.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg) scale(1.06)`;
+        }
+      }
+
+      function onHandPointerUp(e) {
+        if (!cardDrag) return;
+        const cur = cardDrag;
+        cardDrag = null;
+
+        if (cur.moved) {
+          if (e && e.cancelable) e.preventDefault();
+          const pt = getPointerScreenXY(e);
+          const dy = pt.y - cur.startY;
+          const dist = Math.hypot(pt.x - cur.startX, dy);
+          resetDraggedCardVisual(cur.cardEl);
+
+          if (dy < -28 || dist > 55) {
+            tryPlayMyCardById(cur.cardId);
+          }
+        }
+      }
+
+      const handContainerEl = document.getElementById('my-hand-container');
+      handContainerEl.addEventListener('touchstart', onHandPointerDown, { passive: true });
+      window.addEventListener('touchmove', onHandPointerMove, { passive: false });
+      window.addEventListener('touchend', onHandPointerUp);
+      window.addEventListener('touchcancel', onHandPointerUp);
+
+      handContainerEl.addEventListener('mousedown', onHandPointerDown);
+      window.addEventListener('mousemove', onHandPointerMove);
+      window.addEventListener('mouseup', onHandPointerUp);
+
+      handContainerEl.addEventListener('click', (e) => {
+        const cardEl = e.target.closest('.game-card');
+        if (!cardEl || !gameState) return;
+        e.stopPropagation();
+        const cardId = String(cardEl.dataset.cardId || '').trim();
+        if (!cardId) return;
+        tryPlayMyCardById(cardId);
       });
 
       // ============================================================
@@ -2790,6 +2859,7 @@
         div.className = `game-card ${meta.textClass}`;
         div.style.width = `${opts.w}px`;
         div.style.height = `${opts.h}px`;
+        div.style.transform = '';
 
         if (opts.isTrick) {
           div.classList.add('trick-card-anim', 'pointer-events-none');
@@ -2810,11 +2880,6 @@
             div.style.filter = 'brightness(0.45) saturate(0.35)';
             div.style.opacity = '0.82';
             div.style.cursor = 'not-allowed';
-          }
-          if (opts.isSelected) {
-            div.classList.add('selected');
-            div.style.filter = 'none';
-            div.style.opacity = '1';
           }
         }
       }
@@ -3144,10 +3209,11 @@
         mode = 'solo';
         mySeat = 0;
         roomCode = null;
-        selectedCardId = null;
         lastProcessedEventTs = 0;
         lastSyncedRev = 0;
         resolveScheduledRev = -1;
+        playInFlight = false;
+        cardDrag = null;
 
         const playerName = getEnteredName();
         const roster = [
@@ -3252,9 +3318,10 @@
         pendingWrite = null;
         mode = 'online';
         roomCode = code;
-        selectedCardId = null;
         lastSyncedRev = 0;
         resolveScheduledRev = -1;
+        playInFlight = false;
+        cardDrag = null;
         gameState = null;
 
         document.getElementById('btn-exit-game').classList.remove('hidden');
@@ -3441,9 +3508,10 @@
         pendingWrite = null;
         gameState = null;
         roomCode = null;
-        selectedCardId = null;
         lastSyncedRev = 0;
         resolveScheduledRev = -1;
+        playInFlight = false;
+        cardDrag = null;
         document.getElementById('modal-surrender').classList.add('hidden');
         document.getElementById('btn-surrender').classList.add('hidden');
         document.getElementById('modal-gameover').classList.add('hidden');
@@ -3560,27 +3628,6 @@
         soundOn = !soundOn;
         document.getElementById('btn-sound-toggle').textContent = soundOn ? '🎵' : '🔕';
         showToast(soundOn ? 'Game Sound On' : 'Game Sound Off');
-      });
-
-      document.getElementById('btn-play-card').addEventListener('click', () => {
-        if (!selectedCardId) return;
-        const me = getCurrentHumanPlayer();
-        const seatToPlay = me ? Number(me.seat) : Number(mySeat);
-        playCardAction(seatToPlay, selectedCardId);
-      });
-
-      document.getElementById('btn-cancel-card').addEventListener('click', () => {
-        if (selectedCardId) {
-          selectedCardId = null;
-          renderPlayerHand();
-        }
-      });
-
-      document.getElementById('view-table').addEventListener('click', (e) => {
-        if (!selectedCardId) return;
-        if (e.target.closest('.game-card') || e.target.closest('#action-buttons-bar')) return;
-        selectedCardId = null;
-        renderPlayerHand();
       });
 
       function rerenderOnResize() {

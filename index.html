@@ -475,11 +475,11 @@
           </div>
         </div>
 
-        <div id="trick-diamond" class="relative flex-1 min-h-0 w-full max-w-[420px]">
+        <div id="trick-diamond" class="relative flex-1 min-h-0 w-full max-w-[440px]">
           <div class="absolute inset-x-4 inset-y-1 rounded-full border-2 border-dashed border-amber-300/20 pointer-events-none"></div>
           <div id="trick-top" class="absolute top-0 left-1/2 -translate-x-1/2"></div>
-          <div id="trick-left" class="absolute left-[3%] top-1/2 -translate-y-1/2"></div>
-          <div id="trick-right" class="absolute right-[3%] top-1/2 -translate-y-1/2"></div>
+          <div id="trick-left" class="absolute left-[2%] top-1/2 -translate-y-1/2"></div>
+          <div id="trick-right" class="absolute right-[2%] top-1/2 -translate-y-1/2"></div>
           <div id="trick-bottom" class="absolute bottom-0 left-1/2 -translate-x-1/2"></div>
         </div>
       </div>
@@ -2549,9 +2549,9 @@
           }
         }
 
-        // Table-a card tla size: in-delh buai lo tawk (0.45 of diamond height, max 92px)
+        // Table-a card tla size: in-delh buai lo tawk (0.54 of diamond height, max 108px)
         const diamondEl = document.getElementById('trick-diamond');
-        const trickH = Math.max(46, Math.min(92, Math.floor((diamondEl.clientHeight || 0) * 0.45)));
+        const trickH = Math.max(54, Math.min(108, Math.floor((diamondEl.clientHeight || 0) * 0.54)));
         const trickW = Math.round(trickH * 0.71);
         const activeTrick = dealing ? [] : normalizeArray(gameState.trick).filter(entry => entry && entry.card);
 
@@ -2646,9 +2646,9 @@
         const viewH = (rootEl && rootEl.clientHeight) || window.innerHeight;
         const viewW = (rootEl && rootEl.clientWidth) || window.innerWidth;
         const shortSide = Math.min(viewW, viewH);
-        const handH = Math.round(Math.min(88, Math.max(58, shortSide * 0.21)));
+        const handH = Math.round(Math.min(102, Math.max(66, shortSide * 0.245)));
         const baseW = Math.round(handH * 0.71);
-        const MIN_W = 40;
+        const MIN_W = 44;
         const GAP = 3;
         const availW = Math.max(200, (container.clientWidth || (viewW - 24)) - 8);
         let cardW = baseW;

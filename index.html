@@ -430,7 +430,7 @@
       <span>Surrender</span>
     </button>
 
-    <div id="table-middle-area" class="flex-1 min-h-0 w-full flex items-stretch justify-between gap-2 px-2 sm:px-4 pt-1.5">
+    <div id="table-middle-area" class="flex-1 min-h-0 w-full flex items-stretch justify-between gap-2 px-2 sm:px-4 pt-1">
 
       <!-- LEFT SEAT -->
       <div class="flex flex-col items-center justify-center z-10 shrink-0">
@@ -445,7 +445,7 @@
       </div>
 
       <!-- CENTER -->
-      <div class="flex-1 min-w-0 flex flex-col items-center justify-start gap-1">
+      <div class="flex-1 min-w-0 flex flex-col items-center justify-start gap-0.5">
         <div class="flex items-center justify-center gap-2 w-full shrink-0">
           <div id="box-seat-top" class="relative flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[88px] shrink-0">
             <div id="avatar-seat-top" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5">🧑</div>
@@ -457,12 +457,13 @@
           </div>
         </div>
 
-        <div id="trick-diamond" class="relative flex-1 min-h-0 w-full max-w-[460px]">
+        <div id="trick-diamond" class="relative flex-1 min-h-0 w-full max-w-[460px] mb-1">
           <div class="absolute inset-x-4 inset-y-1 rounded-full border-2 border-dashed border-amber-300/20 pointer-events-none"></div>
           <div id="trick-top" class="absolute top-0 left-1/2 -translate-x-1/2"></div>
           <div id="trick-left" class="absolute left-[2%] top-1/2 -translate-y-1/2"></div>
           <div id="trick-right" class="absolute right-[2%] top-1/2 -translate-y-1/2"></div>
-          <div id="trick-bottom" class="absolute bottom-0 left-1/2 -translate-x-1/2"></div>
+          <!-- I CARD DENG CHHUAK: I LAM (HAND) HNAIH DEUH ZAWKAH DAH A NI -->
+          <div id="trick-bottom" class="absolute -bottom-3.5 left-1/2 -translate-x-1/2 z-20"></div>
         </div>
       </div>
 
@@ -479,9 +480,9 @@
       </div>
     </div>
 
-    <!-- MY HAND -->
-    <div class="w-full bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-transparent pt-0.5 pb-2.5 px-2 flex flex-col items-center shrink-0 z-20">
-      <div class="w-full max-w-5xl flex items-center justify-between gap-2 px-1 mb-1.5 min-h-[26px]">
+    <!-- MY HAND (CARD IN DENG THUAH LOH TURIN TOP PADDING/MARGIN FEL TAKIN DAH A NI) -->
+    <div class="w-full bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-transparent pt-3.5 pb-2.5 px-2 flex flex-col items-center shrink-0 z-20">
+      <div class="w-full max-w-5xl flex items-center justify-between gap-2 px-1 mb-1 min-h-[26px]">
         <div id="box-seat-bottom" class="relative flex items-center gap-1.5 px-2.5 py-0.5 rounded-xl bg-slate-900/90 border-2 border-white/15 transition-all shrink-0">
           <span class="text-sm">🧑</span>
           <span id="name-seat-bottom" class="text-xs font-extrabold text-white truncate max-w-[110px]">Lal Rin</span>
@@ -490,8 +491,6 @@
           </span>
           <span id="badge-seat-bottom" class="hidden text-[10px] px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-black">HIM</span>
         </div>
-
-        <div id="helper-hint" class="flex-1 min-w-0 text-[11px] font-semibold text-emerald-100/90 text-center truncate"></div>
 
         <div id="allcard-bar" class="hidden items-center gap-1.5 shrink-0">
           <span class="text-[11px] font-black text-amber-300">🃏 <span id="allcard-from-name">Player</span>-in All Card a dil (<span id="allcard-sec">10</span>s)</span>
@@ -517,7 +516,7 @@
         </div>
       </div>
 
-      <div id="my-hand-container" class="w-full max-w-5xl flex items-end justify-center px-1 mb-1 -translate-y-1.5 overflow-visible"></div>
+      <div id="my-hand-container" class="w-full max-w-5xl flex items-end justify-center px-1 mb-0.5 overflow-visible"></div>
     </div>
   </section>
 
@@ -2579,7 +2578,7 @@
         }
 
         const diamondEl = document.getElementById('trick-diamond');
-        const trickH = Math.max(58, Math.min(116, Math.floor((diamondEl.clientHeight || 0) * 0.56)));
+        const trickH = Math.max(58, Math.min(112, Math.floor((diamondEl.clientHeight || 0) * 0.54)));
         const trickW = Math.round(trickH * 0.71);
         const activeTrick = dealing ? [] : normalizeArray(gameState.trick).filter(entry => entry && entry.card);
 
@@ -2620,42 +2619,14 @@
         const reqPending = !!(gameState.allCardReq && gameState.allCardReq.status === 'pending');
         const isMyTurn = gameState.status === 'playing' && Number(gameState.turnSeat) === Number(me.seat) && !dealing && !reqPending;
         const playable = computePlayableIds(gameState, me.seat);
-        const hintEl = document.getElementById('helper-hint');
         const actionBar = document.getElementById('action-buttons-bar');
         const playBtn = document.getElementById('btn-play-card');
-        const ledRawngNorm = getEffectiveLedRawng(gameState);
-        const trickLen = normalizeArray(gameState.trick).length;
 
         if (isFinished(me)) {
           container.innerHTML = '';
-          hintEl.textContent = me.finishedOrder === 4
-            ? '🏳️ I surrender tawh!'
-            : `🎉 I him tawh (#${me.finishedOrder})! Midang khelh zawh nghah rawh.`;
           actionBar.classList.add('hidden');
           actionBar.classList.remove('flex');
           return;
-        }
-
-        if (dealing) {
-          hintEl.textContent = dealPhase === 1 ? '🔀 Card Shuffle mek...'
-            : (dealPhase === 2 ? '🃏 Card sem mek...' : (gameState.statusText || ''));
-        } else if (reqPending && Number(gameState.allCardReq.bawkSeat) === Number(me.seat)) {
-          const leader = getPlayerBySeat(gameState.players, gameState.allCardReq.leaderSeat);
-          hintEl.textContent = `🃏 ${leader ? leader.name : 'Player'}-in All Card (${cards.length}) a dil!`;
-        } else if (isMyTurn) {
-          if (gameState.isFirstTurnOfGame && trickLen === 0) {
-            hintEl.textContent = '👉 Akpui (A♠) chiah a den theih! Thlang la deng rawh.';
-          } else if (ledRawngNorm && trickLen > 0) {
-            const hasRawng = cards.some(c => c.rawng === ledRawngNorm);
-            const sym = RAWNG_INFO[ledRawngNorm].symbol;
-            hintEl.textContent = hasRawng
-              ? `🔓 ${sym} i nei — ${sym} chiah i deng thei.`
-              : `🔥 ${sym} i nei lo! Card eng pawh deng rawh.`;
-          } else {
-            hintEl.textContent = '';
-          }
-        } else {
-          hintEl.textContent = gameState.statusText || '';
         }
 
         if (cards.length === 0 || dealing) {
@@ -2673,7 +2644,7 @@
         const viewH = (rootEl && rootEl.clientHeight) || window.innerHeight;
         const viewW = (rootEl && rootEl.clientWidth) || window.innerWidth;
         const shortSide = Math.min(viewW, viewH);
-        const handH = Math.round(Math.min(110, Math.max(70, shortSide * 0.265)));
+        const handH = Math.round(Math.min(108, Math.max(68, shortSide * 0.255)));
         const baseW = Math.round(handH * 0.71);
         const MIN_W = 46;
         const GAP = 3;
@@ -2690,7 +2661,7 @@
             marginLeft = -Math.ceil((n * cardW - availW) / (n - 1));
           }
         }
-        container.style.minHeight = (handH + 18) + 'px';
+        container.style.minHeight = (handH + 16) + 'px';
 
         const existingMap = new Map();
         Array.from(container.children).forEach(el => {

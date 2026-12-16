@@ -42,7 +42,7 @@
     }
 
     .game-card {
-      background: linear-gradient(160deg, #fffdf9 0%, #fbf7ef 52%, #f3ece0 100%);
+      background: #fffdf9;
       border: 1px solid rgba(15, 23, 42, 0.25);
       border-radius: 7px;
       box-shadow:
@@ -80,12 +80,12 @@
     }
 
     @keyframes trickDrop {
-      0% { opacity: 0.85; transform: scale(0.92) translateY(6px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
+      0% { opacity: 1; transform: scale(0.96); }
+      100% { opacity: 1; transform: scale(1); }
     }
 
     .trick-card-anim {
-      animation: trickDrop 0.16s ease-out forwards;
+      animation: trickDrop 0.12s ease-out forwards;
     }
 
     @keyframes activeGlow {
@@ -669,9 +669,10 @@
       ];
 
       // ============================================================
-      // IMAGE PRELOAD CACHE (Card 52 a blank loh nan)
+      // IMAGE PRELOAD & DECODE CACHE (Var / blank awm nghal loh nan)
       // ============================================================
       const preloadedCardImgs = {};
+      const readyCardIds = new Set();
       const brokenCardIds = new Set();
 
       function getCardPictureSrc(nc) {
@@ -680,16 +681,29 @@
           : `${CARD_IMG_DIR}/${nc.id}.${CARD_IMG_EXT}`;
       }
 
+      function markCardReady(id, im) {
+        brokenCardIds.delete(id);
+        readyCardIds.add(id);
+        if (im && typeof im.decode === 'function') {
+          im.decode().catch(() => {});
+        }
+      }
+
       function preloadAllCardImages() {
         for (const r of RAWNG_LIST) {
           for (const rk of RANKS) {
             const id = `${rk.lbl}-${r}`;
-            if (preloadedCardImgs[id]) continue;
+            if (preloadedCardImgs[id]) {
+              if (preloadedCardImgs[id].complete && preloadedCardImgs[id].naturalWidth > 0) {
+                markCardReady(id, preloadedCardImgs[id]);
+              }
+              continue;
+            }
             const im = new Image();
-            im.decoding = 'async';
-            im.src = getCardPictureSrc({ id });
+            im.decoding = 'sync';
+            im.loading = 'eager';
             im.onload = () => {
-              brokenCardIds.delete(id);
+              markCardReady(id, im);
               if (gameState && gameState.status !== 'lobby' && gameState.players) {
                 renderTableUI();
               }
@@ -697,6 +711,10 @@
             im.onerror = () => {
               brokenCardIds.add(id);
             };
+            im.src = getCardPictureSrc({ id });
+            if (im.complete && im.naturalWidth > 0) {
+              markCardReady(id, im);
+            }
             preloadedCardImgs[id] = im;
           }
         }
@@ -2644,7 +2662,6 @@
         }
         container.style.minHeight = (handH + 16) + 'px';
 
-        // Reuse existing card elements so images & DOM don't flicker
         const existingMap = new Map();
         Array.from(container.children).forEach(el => {
           if (el.dataset && el.dataset.cardId) existingMap.set(el.dataset.cardId, el);
@@ -2729,7 +2746,7 @@
       });
 
       // ============================================================
-      // PICTURE-BASED CARD RENDERER (Blank awm lo turin)
+      // PICTURE-BASED CARD RENDERER (A den vel leh a lang nghal)
       // ============================================================
       function buildFallbackCardDOM(nc, meta) {
         const wrap = document.createElement('div');
@@ -2816,26 +2833,48 @@
           return div;
         }
 
+        const cached = preloadedCardImgs[nc.id];
+        const isAlreadyLoaded = readyCardIds.has(nc.id)
+          || (cached && cached.complete && cached.naturalWidth > 0);
+
+        if (!isAlreadyLoaded && !opts.isTrick) {
+          div.appendChild(buildFallbackCardDOM(nc, meta));
+        }
+
         const img = document.createElement('img');
-        img.src = getCardPictureSrc(nc);
+        img.src = (cached && cached.src) ? cached.src : getCardPictureSrc(nc);
         img.alt = `${nc.label}${meta.symbol}`;
         img.draggable = false;
         img.decoding = 'sync';
+        img.loading = 'eager';
         img.style.width = '100%';
         img.style.height = '100%';
         img.style.objectFit = 'fill';
         img.style.display = 'block';
         img.style.pointerEvents = 'none';
 
+        img.onload = () => {
+          markCardReady(nc.id, img);
+          const fb = div.querySelector('.card-fallback-inner');
+          if (fb) fb.remove();
+        };
+
         img.onerror = () => {
           brokenCardIds.add(nc.id);
           if (img.parentNode === div) {
             img.remove();
-            div.appendChild(buildFallbackCardDOM(nc, meta));
+            if (!div.querySelector('.card-fallback-inner')) {
+              div.appendChild(buildFallbackCardDOM(nc, meta));
+            }
           }
         };
 
         div.appendChild(img);
+        if (isAlreadyLoaded) {
+          markCardReady(nc.id, img);
+          const fb = div.querySelector('.card-fallback-inner');
+          if (fb) fb.remove();
+        }
         return div;
       }
 

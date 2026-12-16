@@ -497,7 +497,7 @@
       </div>
     </div>
 
-    <!-- MY HAND (Table lamah hnaih deuh / san deuh zawka dah) -->
+    <!-- MY HAND -->
     <div class="w-full bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-transparent pt-0.5 pb-2.5 px-2 flex flex-col items-center shrink-0 z-20">
       <div class="w-full max-w-5xl flex items-center justify-between gap-2 px-1 mb-1.5 min-h-[26px]">
         <div id="box-seat-bottom" class="relative flex items-center gap-1.5 px-2.5 py-0.5 rounded-xl bg-slate-900/90 border-2 border-white/15 transition-all shrink-0">
@@ -1653,6 +1653,8 @@
         if (st.status !== 'playing' || Number(st.turnSeat) !== Number(seatIdx)) return new Set();
 
         const hand = normalizeHand(p.hand);
+        if (hand.length === 0) return new Set();
+
         const trick = normalizeTrick(st.trick);
         const akpuiCard = hand.find(c => isAkpui(c));
 
@@ -1682,7 +1684,28 @@
             return s;
           }
         }
+        for (let step = 1; step <= 4; step++) {
+          const s = (Number(fromSeat) + step) % 4;
+          const pl = getPlayerBySeat(list, s);
+          if (pl && !isFinished(pl)) {
+            return s;
+          }
+        }
         return Number(fromSeat);
+      }
+
+      // Helper: mark players with empty hand as finished (excluding a specific seat if needed)
+      function syncEmptyHandFinishers(players, currentWinnersCount, skipSeat = null) {
+        let wc = Number(currentWinnersCount || 0);
+        const list = normalizeArray(players);
+        for (const p of list) {
+          if (skipSeat !== null && Number(p.seat) === Number(skipSeat)) continue;
+          if (!isFinished(p) && normalizeHand(p.hand).length === 0) {
+            wc += 1;
+            p.finishedOrder = wc;
+          }
+        }
+        return wc;
       }
 
       async function playCardAction(seatIdx, cardId, opts = {}) {
@@ -1729,7 +1752,9 @@
 
         if (next.trick.length === 0) {
           next.ledRawng = card.rawng;
-          next.expectedCount = activePlayersBeforeMove.length;
+          // Active player zat (hand la nei / finished lo) chhiar fel thlap
+          const activeWithCards = next.players.filter(p => !isFinished(p) && (p.hand.length > 0 || Number(p.seat) === targetSeat));
+          next.expectedCount = Math.max(1, activeWithCards.length);
         }
 
         const currentLedRawng = getEffectiveLedRawng(next) || card.rawng;
@@ -1739,7 +1764,11 @@
         next.isFirstTurnOfGame = false;
         if (targetSeat === Number(mySeat)) selectedCardId = null;
 
-        if (card.rawng !== currentLedRawng) {
+        // Round a tawp em? (Rawng dang den avangin BAWK, OR trick tlingin MAN)
+        const isOffSuitBawk = card.rawng !== currentLedRawng;
+        const isTrickComplete = next.trick.length >= Number(next.expectedCount || 4);
+
+        if (isOffSuitBawk) {
           next.status = 'resolving';
           const highestLed = next.trick
             .filter(t => t.card.rawng === currentLedRawng)
@@ -1755,7 +1784,7 @@
 
           next.statusText = `💥 ${player.name}-in rawng dang a deng! ${victim.name} a BAWK!`;
           next.lastEvent = { type: 'bawk', ts: Date.now(), victim: victim.seat };
-        } else if (next.trick.length >= next.expectedCount) {
+        } else if (isTrickComplete) {
           next.status = 'resolving';
           const winnerEntry = next.trick
             .filter(t => t.card.rawng === currentLedRawng)
@@ -1765,28 +1794,42 @@
           next.statusText = `✅ ${winner.name}-in a man (${winnerEntry.card.label}${RAWNG_INFO[winnerEntry.card.rawng].symbol})!`;
           next.lastEvent = { type: 'man', ts: Date.now() };
         } else {
+          // Trick a la zawh loh avangin midangin an la deng zel ang (round tawp huna clear turin)
           if (player.hand.length === 0 && !isFinished(player)) {
             next.winnersCount = (next.winnersCount || 0) + 1;
             player.finishedOrder = next.winnersCount;
           }
-          const nextSeat = findNextActiveSeat(next.players, targetSeat);
-          next.turnSeat = nextSeat;
-          next.statusText = '';
 
-          const nextTurnPlayer = getPlayerBySeat(next.players, nextSeat);
-          if (!isOneVsOne && nextTurnPlayer && nextTurnPlayer.isBot && !isFinished(nextTurnPlayer)) {
-            const botTargetSeat = getNextActiveSeatAfter(next.players, nextSeat);
-            const botTargetPlayer = botTargetSeat !== null ? getPlayerBySeat(next.players, botTargetSeat) : null;
-            if (botTargetPlayer && !isFinished(botTargetPlayer)) {
-              const targetCount = normalizeHand(botTargetPlayer.hand).length;
-              if (targetCount > 0 && targetCount <= BOT_ALLCARD_MAX_GIVE) {
-                next.allCardReq = {
-                  status: 'pending',
-                  leaderSeat: Number(nextSeat),
-                  bawkSeat: Number(botTargetSeat),
-                  requestedAt: Date.now()
-                };
-                next.statusText = `🃏 ${nextTurnPlayer.name} (AI)-in ${botTargetPlayer.name} hnenah All Card a dil!`;
+          const remainingAfter = next.players.filter(p => !isFinished(p) && normalizeHand(p.hand).length > 0);
+          if (remainingAfter.length === 0) {
+            // Player zawng zawngin card an zo ta chiah
+            next.status = 'resolving';
+            const winnerEntry = next.trick
+              .filter(t => t.card.rawng === currentLedRawng)
+              .reduce((best, cur) => (cur.card.rank > best.card.rank ? cur : best));
+            const winner = getPlayerBySeat(next.players, winnerEntry.seat);
+            next.statusText = `✅ ${winner.name}-in a man (${winnerEntry.card.label}${RAWNG_INFO[winnerEntry.card.rawng].symbol})!`;
+            next.lastEvent = { type: 'man', ts: Date.now() };
+          } else {
+            const nextSeat = findNextActiveSeat(next.players, targetSeat);
+            next.turnSeat = nextSeat;
+            next.statusText = '';
+
+            const nextTurnPlayer = getPlayerBySeat(next.players, nextSeat);
+            if (!isOneVsOne && nextTurnPlayer && nextTurnPlayer.isBot && !isFinished(nextTurnPlayer)) {
+              const botTargetSeat = getNextActiveSeatAfter(next.players, nextSeat);
+              const botTargetPlayer = botTargetSeat !== null ? getPlayerBySeat(next.players, botTargetSeat) : null;
+              if (botTargetPlayer && !isFinished(botTargetPlayer)) {
+                const targetCount = normalizeHand(botTargetPlayer.hand).length;
+                if (targetCount > 0 && targetCount <= BOT_ALLCARD_MAX_GIVE) {
+                  next.allCardReq = {
+                    status: 'pending',
+                    leaderSeat: Number(nextSeat),
+                    bawkSeat: Number(botTargetSeat),
+                    requestedAt: Date.now()
+                  };
+                  next.statusText = `🃏 ${nextTurnPlayer.name} (AI)-in ${botTargetPlayer.name} hnenah All Card a dil!`;
+                }
               }
             }
           }
@@ -1801,7 +1844,7 @@
         clearTimeout(resolveTimeout);
         const delay = typeof customDelayMs === 'number'
           ? customDelayMs
-          : (isFastForward() ? FF_DELAY() : 1350);
+          : (isFastForward() ? FF_DELAY() : 1200);
 
         resolveTimeout = setTimeout(async () => {
           if (!gameState || gameState.status !== 'resolving') return;
@@ -1816,7 +1859,9 @@
           if (kind === 'bawk') {
             const victim = getPlayerBySeat(next.players, targetSeat);
             const picked = next.trick.map(t => t.card);
-            victim.hand = sortCards([...victim.hand, ...picked]);
+            if (victim) {
+              victim.hand = sortCards([...victim.hand, ...picked]);
+            }
 
             if (!isOneVsOnePhase(next) && allReq && allReq.status === 'accepted') {
               const leader = getPlayerBySeat(next.players, allReq.leaderSeat);
@@ -1835,14 +1880,14 @@
               }
             }
 
-            if (isFinished(victim)) {
+            if (victim && isFinished(victim)) {
               const lostOrder = victim.finishedOrder;
               next.players.forEach(p => {
                 if (p !== victim && isFinished(p) && p.finishedOrder > lostOrder) p.finishedOrder -= 1;
               });
               next.winnersCount = Math.max(0, (next.winnersCount || 0) - 1);
+              victim.finishedOrder = null;
             }
-            victim.finishedOrder = null;
 
             if (cutterSeat !== null && cutterSeat !== undefined) {
               const cutter = getPlayerBySeat(next.players, cutterSeat);
@@ -1852,17 +1897,35 @@
               }
             }
 
+            // Card a zawh pawhin a zawh loh pawhin dawhkana card (trick) chu clear vek tur a ni
             next.trick = [];
             next.ledRawng = null;
 
+            next.winnersCount = syncEmptyHandFinishers(next.players, next.winnersCount);
+
+            const remaining = next.players.filter(p => !isFinished(p) && normalizeHand(p.hand).length > 0);
+            if (remaining.length <= 1) {
+              if (remaining.length === 1) {
+                next.winnersCount = (next.winnersCount || 0) + 1;
+                remaining[0].finishedOrder = 4;
+              }
+              next.status = 'finished';
+              next.statusText = 'Game a tawp ta!';
+              await saveState(next);
+              return;
+            }
+
             let nextLeader = Number(targetSeat);
-            if (isFinished(getPlayerBySeat(next.players, nextLeader))) {
+            const leaderPl = getPlayerBySeat(next.players, nextLeader);
+            if (!leaderPl || isFinished(leaderPl) || normalizeHand(leaderPl.hand).length === 0) {
               nextLeader = findNextActiveSeat(next.players, nextLeader);
             }
             next.turnSeat = nextLeader;
+            next.expectedCount = remaining.length;
             next.status = 'playing';
             next.statusText = `${getPlayerBySeat(next.players, nextLeader).name}-in round thar a deng hmasa ang!`;
           } else {
+            // MAN: dawhkana card tla zawng zawng clear vek
             next.trick = [];
             next.ledRawng = null;
 
@@ -1876,9 +1939,13 @@
               }
             }
 
-            const remaining = next.players.filter(p => !isFinished(p));
+            next.winnersCount = syncEmptyHandFinishers(next.players, next.winnersCount);
+
+            const remaining = next.players.filter(p => !isFinished(p) && normalizeHand(p.hand).length > 0);
             if (remaining.length <= 1) {
-              if (remaining.length === 1) remaining[0].finishedOrder = 4;
+              if (remaining.length === 1) {
+                remaining[0].finishedOrder = 4;
+              }
               next.status = 'finished';
               next.statusText = 'Game a tawp ta!';
               await saveState(next);
@@ -1886,20 +1953,15 @@
             }
 
             let nextLeader = Number(targetSeat);
-            if (isFinished(getPlayerBySeat(next.players, nextLeader))) {
+            const leaderPl = getPlayerBySeat(next.players, nextLeader);
+            if (!leaderPl || isFinished(leaderPl) || normalizeHand(leaderPl.hand).length === 0) {
               nextLeader = findNextActiveSeat(next.players, nextLeader);
             }
 
             next.turnSeat = nextLeader;
+            next.expectedCount = remaining.length;
             next.status = 'playing';
             next.statusText = `${getPlayerBySeat(next.players, nextLeader).name}-in round thar a deng hmasa ang!`;
-          }
-
-          const activeLeft = next.players.filter(p => !isFinished(p));
-          if (activeLeft.length <= 1) {
-            if (activeLeft.length === 1) activeLeft[0].finishedOrder = 4;
-            next.status = 'finished';
-            next.statusText = 'Game a tawp ta!';
           }
 
           await saveState(next);
@@ -1924,11 +1986,16 @@
         resolveScheduledRev = rev;
 
         const trick = normalizeTrick(gameState.trick);
-        if (trick.length === 0) return;
+        if (trick.length === 0) {
+          // Trick ruak mah se status 'resolving' a lo awm palh chuan clear nghal tur
+          scheduleResolution('man', Number(gameState.turnSeat || 0), null, isFastForward() ? FF_DELAY() : 250);
+          return;
+        }
         const led = getEffectiveLedRawng(gameState);
         const ledCards = trick.filter(t => t.card.rawng === led);
-        if (ledCards.length === 0) return;
-        const top = ledCards.reduce((b, c) => (c.card.rank > b.card.rank ? c : b));
+        const top = ledCards.length > 0
+          ? ledCards.reduce((b, c) => (c.card.rank > b.card.rank ? c : b))
+          : trick[trick.length - 1];
         const lastEntry = trick[trick.length - 1];
 
         const req = isOneVsOnePhase(gameState) ? null : gameState.allCardReq;
@@ -2311,14 +2378,15 @@
             next.statusText = `✅ ${bawkPlayer.name}-in All Card (${giveCount}) ${leader.name} hnenah a pe!`;
           } else {
             next.allCardReq = null;
-            const remaining = next.players.filter(p => !isFinished(p));
+            const remaining = next.players.filter(p => !isFinished(p) && normalizeHand(p.hand).length > 0);
             if (remaining.length <= 1) {
               if (remaining.length === 1) remaining[0].finishedOrder = 4;
               next.status = 'finished';
               next.statusText = 'Game a tawp ta!';
             } else {
               let nextTurn = Number(next.turnSeat);
-              if (isFinished(getPlayerBySeat(next.players, nextTurn)) || normalizeHand(getPlayerBySeat(next.players, nextTurn).hand).length === 0) {
+              const turnPl = getPlayerBySeat(next.players, nextTurn);
+              if (!turnPl || isFinished(turnPl) || normalizeHand(turnPl.hand).length === 0) {
                 nextTurn = findNextActiveSeat(next.players, nextTurn);
               }
               next.turnSeat = nextTurn;
@@ -2391,12 +2459,38 @@
         const current = getPlayerBySeat(gameState.players, gameState.turnSeat);
         if (!current || !current.isBot) return;
 
+        // Bot hi finished tawh emaw hand ruak emaw a nih chuan a turn hi active player-ah sawn nghal tur
+        if (isFinished(current) || normalizeHand(current.hand).length === 0) {
+          aiTimeout = setTimeout(async () => {
+            if (!gameState || gameState.status !== 'playing') return;
+            const next = JSON.parse(JSON.stringify(gameState));
+            next.players = normalizeArray(next.players).map(normalizePlayer);
+            next.winnersCount = syncEmptyHandFinishers(next.players, next.winnersCount);
+            const rem = next.players.filter(p => !isFinished(p) && normalizeHand(p.hand).length > 0);
+            if (rem.length <= 1) {
+              if (rem.length === 1) rem[0].finishedOrder = 4;
+              next.trick = [];
+              next.ledRawng = null;
+              next.status = 'finished';
+              next.statusText = 'Game a tawp ta!';
+              await saveState(next);
+              return;
+            }
+            const nextSeat = findNextActiveSeat(next.players, next.turnSeat);
+            if (Number(nextSeat) !== Number(next.turnSeat)) {
+              next.turnSeat = nextSeat;
+              await saveState(next);
+            }
+          }, 50);
+          return;
+        }
+
         aiTimeout = setTimeout(() => {
           if (!gameState || gameState.status !== 'playing') return;
           if (isDealing()) return;
           if (gameState.allCardReq && gameState.allCardReq.status === 'pending') return;
           const bot = getPlayerBySeat(gameState.players, gameState.turnSeat);
-          if (!bot || !bot.isBot) return;
+          if (!bot || !bot.isBot || isFinished(bot) || normalizeHand(bot.hand).length === 0) return;
 
           const pick = pickCardForSeat(bot.seat);
           if (!pick) return;
@@ -2549,7 +2643,6 @@
           }
         }
 
-        // Table-a card tla size: in-delh buai lo tawk (0.54 of diamond height, max 108px)
         const diamondEl = document.getElementById('trick-diamond');
         const trickH = Math.max(54, Math.min(108, Math.floor((diamondEl.clientHeight || 0) * 0.54)));
         const trickW = Math.round(trickH * 0.71);
@@ -2641,7 +2734,6 @@
           selectedCardId = null;
         }
 
-        // Kut a keng mi card size: lian tha tawk, screen rotated pawha cut/overlap lo tawk
         const rootEl = document.getElementById('app-root');
         const viewH = (rootEl && rootEl.clientHeight) || window.innerHeight;
         const viewW = (rootEl && rootEl.clientWidth) || window.innerWidth;

@@ -652,8 +652,8 @@
       const ALLCARD_MAX_GIVE = 5;
       const BOT_ALLCARD_MAX_GIVE = 4;
 
-      // CARD PICTURE FOLDER & EXTENSION (entirnan: cards/A-Ak.png)
-      const CARD_IMG_DIR = 'cards';
+      // CARD PICTURE FOLDER & EXTENSION (root folder-a awm sa atan '.')
+      const CARD_IMG_DIR = '.';
       const CARD_IMG_EXT = 'png';
 
       // Rawng 4: Ak (♠), Tawka (♥), Tial (♣), Zum (♦)
@@ -2695,10 +2695,12 @@
       });
 
       // ============================================================
-      // PICTURE-BASED CARD RENDERER (cards/<RANK>-<RAWNG>.<EXT>)
+      // PICTURE-BASED CARD RENDERER (<CARD_IMG_DIR>/<RANK>-<RAWNG>.<EXT>)
       // ============================================================
       function getCardPictureSrc(nc) {
-        return `${CARD_IMG_DIR}/${nc.id}.${CARD_IMG_EXT}`;
+        return CARD_IMG_DIR === '.'
+          ? `${nc.id}.${CARD_IMG_EXT}`
+          : `${CARD_IMG_DIR}/${nc.id}.${CARD_IMG_EXT}`;
       }
 
       function buildFallbackCardDOM(nc, meta) {

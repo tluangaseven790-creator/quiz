@@ -277,46 +277,28 @@
 <body class="felt-dots">
 <div id="app-root">
 
-  <!-- TOP BAR -->
-  <header class="w-full px-3 py-1 flex items-center justify-between bg-black/35 backdrop-blur-md border-b border-white/10 z-30 shrink-0">
-    <div class="flex items-center gap-2">
-      <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-300 to-amber-500 flex items-center justify-center text-slate-950 font-black text-base shadow">
-        ♠
-      </div>
-      <div>
-        <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-amber-300 leading-none">IN BAWK</h1>
-        <p id="header-mode-label" class="text-[10px] text-emerald-200/80 font-medium mt-0.5 leading-none">Mizo Card Game</p>
-      </div>
-    </div>
+  <!-- LEFT CORNER: CHHUAK BUTTON -->
+  <button id="btn-exit-game" type="button"
+    class="hidden fixed top-2 left-2.5 z-40 px-3 py-1 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/40 text-xs font-bold text-white shadow-lg transition cursor-pointer">
+    Chhuak
+  </button>
 
-    <div class="flex items-center gap-1.5">
-      <button id="btn-room-pill" type="button" class="hidden items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-400/20 border border-amber-400/40 text-amber-200 text-xs font-bold cursor-pointer">
-        <span>Room:</span>
-        <span id="header-room-code" class="font-mono tracking-wider text-amber-300">----</span>
-      </button>
+  <!-- RIGHT CORNER: ROOM PILL, CHAT & MUSIC ON/OFF -->
+  <div id="top-right-controls" class="fixed top-2 right-2.5 z-40 flex items-center gap-1.5">
+    <button id="btn-room-pill" type="button" class="hidden items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-200 text-xs font-bold shadow-lg cursor-pointer">
+      <span>Room:</span>
+      <span id="header-room-code" class="font-mono tracking-wider text-amber-300">----</span>
+    </button>
 
-      <button id="btn-chat" type="button" class="hidden relative px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs transition cursor-pointer" title="Chat">
-        💬
-        <span id="chat-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-black items-center justify-center leading-4 text-center">0</span>
-      </button>
+    <button id="btn-chat" type="button" class="hidden relative px-2.5 py-1 rounded-xl bg-slate-950/75 hover:bg-slate-900 border border-white/15 text-white text-xs shadow-lg transition cursor-pointer" title="Chat">
+      💬
+      <span id="chat-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-black items-center justify-center leading-4 text-center">0</span>
+    </button>
 
-      <button id="btn-fullscreen" type="button" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs transition cursor-pointer" title="Full screen">
-        ⛶
-      </button>
-
-      <button id="btn-sound-toggle" type="button" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs transition cursor-pointer" title="Game Sound On/Off">
-        🎵
-      </button>
-
-      <button id="btn-open-rules" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-emerald-100 border border-white/10 transition cursor-pointer">
-        📜 Dan
-      </button>
-
-      <button id="btn-exit-game" type="button" class="hidden px-2.5 py-1 rounded-lg bg-rose-600/85 hover:bg-rose-600 text-xs font-bold text-white transition cursor-pointer">
-        Chhuak
-      </button>
-    </div>
-  </header>
+    <button id="btn-sound-toggle" type="button" class="px-2.5 py-1 rounded-xl bg-slate-950/75 hover:bg-slate-900 border border-white/15 text-white text-xs shadow-lg transition cursor-pointer" title="Game Sound On/Off">
+      🎵
+    </button>
+  </div>
 
   <!-- VIEW 1: MAIN MENU -->
   <main id="view-menu" class="flex-1 min-h-0 flex px-4 py-2 overflow-y-auto z-20">
@@ -440,19 +422,19 @@
       <div id="deal-label" class="absolute left-0 right-0 text-center text-xs font-black text-amber-300 drop-shadow" style="top:66%;"></div>
     </div>
 
-    <!-- TOP-LEFT SURRENDER BUTTON -->
+    <!-- SURRENDER BUTTON (VEI LAM SIR AH, CHHUAK HNUAI AH) -->
     <button id="btn-surrender" type="button"
-      class="hidden absolute top-1.5 left-2 sm:left-4 z-30 items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/50 text-white text-[11px] font-black shadow-lg backdrop-blur-md transition active:scale-95 cursor-pointer"
+      class="hidden fixed top-10 left-2.5 z-40 items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/50 text-white text-[11px] font-black shadow-lg backdrop-blur-md transition active:scale-95 cursor-pointer"
       title="Surrender">
       <span>🏳️</span>
       <span>Surrender</span>
     </button>
 
-    <div id="table-middle-area" class="flex-1 min-h-0 w-full flex items-stretch justify-between gap-2 px-2 sm:px-4 pt-1">
+    <div id="table-middle-area" class="flex-1 min-h-0 w-full flex items-stretch justify-between gap-2 px-2 sm:px-4 pt-1.5">
 
       <!-- LEFT SEAT -->
       <div class="flex flex-col items-center justify-center z-10 shrink-0">
-        <div id="box-seat-left" class="relative flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[84px]">
+        <div id="box-seat-left" class="relative flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[88px]">
           <div id="avatar-seat-left" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5">🧑</div>
           <span id="name-seat-left" class="text-[11px] font-extrabold text-white truncate w-full text-center">Thangtea</span>
           <span id="badge-seat-left" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black mt-0.5">HIM</span>
@@ -465,7 +447,7 @@
       <!-- CENTER -->
       <div class="flex-1 min-w-0 flex flex-col items-center justify-start gap-1">
         <div class="flex items-center justify-center gap-2 w-full shrink-0">
-          <div id="box-seat-top" class="relative flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[84px] shrink-0">
+          <div id="box-seat-top" class="relative flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[88px] shrink-0">
             <div id="avatar-seat-top" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5">🧑</div>
             <span id="name-seat-top" class="text-[11px] font-extrabold text-white truncate w-full text-center">Mawii</span>
             <span id="badge-seat-top" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black mt-0.5">HIM</span>
@@ -475,7 +457,7 @@
           </div>
         </div>
 
-        <div id="trick-diamond" class="relative flex-1 min-h-0 w-full max-w-[440px]">
+        <div id="trick-diamond" class="relative flex-1 min-h-0 w-full max-w-[460px]">
           <div class="absolute inset-x-4 inset-y-1 rounded-full border-2 border-dashed border-amber-300/20 pointer-events-none"></div>
           <div id="trick-top" class="absolute top-0 left-1/2 -translate-x-1/2"></div>
           <div id="trick-left" class="absolute left-[2%] top-1/2 -translate-y-1/2"></div>
@@ -486,7 +468,7 @@
 
       <!-- RIGHT SEAT -->
       <div class="flex flex-col items-center justify-center z-10 shrink-0">
-        <div id="box-seat-right" class="relative flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[84px]">
+        <div id="box-seat-right" class="relative flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[88px]">
           <div id="avatar-seat-right" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5">🧑</div>
           <span id="name-seat-right" class="text-[11px] font-extrabold text-white truncate w-full text-center">Rema</span>
           <span id="badge-seat-right" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black mt-0.5">HIM</span>
@@ -581,41 +563,6 @@
           Yes
         </button>
       </div>
-    </div>
-  </div>
-
-  <!-- MODAL: RULES -->
-  <div id="modal-rules" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
-    <div class="bg-slate-900 border border-amber-400/35 rounded-3xl max-w-xl w-full p-4 shadow-2xl max-h-[94dvh] flex flex-col">
-      <div class="flex items-center justify-between pb-2 border-b border-white/10">
-        <h3 class="text-lg font-black text-amber-300">📜 In Bawk Khelh Dan</h3>
-        <button id="btn-close-rules-x" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white font-bold cursor-pointer">✕</button>
-      </div>
-      <div class="overflow-y-auto py-2 space-y-2 text-xs text-slate-200 leading-relaxed">
-        <div class="p-2.5 rounded-2xl bg-white/5 border border-white/10">
-          <p class="font-bold text-amber-300 mb-1">1. Akpui ♠ Deng Hmasa Ber</p>
-          <p>Card 52 mi 4 hnenah 13 theuh sem a ni. <strong>Akpui (A-Ak)</strong> neituin a deng hmasa ber tur a ni a, card dang a den hmasak theih loh.</p>
-        </div>
-        <div class="p-2.5 rounded-2xl bg-white/5 border border-white/10">
-          <p class="font-bold text-amber-300 mb-1">2. Rawng Inang Den Tur (Ak, Tawka, Tial, Zum)</p>
-          <p>Deng hmasa bertu rawng (<strong>Ak ♠</strong>, <strong>Tawka ♥</strong>, <strong>Tial ♣</strong>, <strong>Zum ♦</strong>) ang kha i neih chhung chuan <strong>rawng dang i deng thei lo</strong>. A rawng inang i neih loh hunah chiah card duh duh i deng thei.</p>
-        </div>
-        <div class="p-2.5 rounded-2xl bg-white/5 border border-white/10">
-          <p class="font-bold text-amber-300 mb-1">3. A Man Leh Round Thar</p>
-          <p>Mi zawng zawngin rawng inang an den chuan <strong>a sang ber (A &gt; K &gt; Q &gt; J &gt; 10 ... &gt; 2)</strong> neituin a man ang a, dawhkana card tla paihin round thar a tan leh ang.</p>
-        </div>
-        <div class="p-2.5 rounded-2xl bg-rose-500/15 border border-rose-400/30">
-          <p class="font-bold text-rose-300 mb-1">4. A Bawk (Card Lak Khawm)</p>
-          <p>Tu emaw berin rawng inang a neih loh avanga <strong>rawng dang</strong> a rawn den rual chuan round a tawp nghal ang a, rawng hmasa bera <strong>sang ber lo man mektu</strong> khan dawhkana card tla zawng zawng a kutah a la khawm (a bawk) vek ang. <strong>A bawk tu khan</strong> round thar a deng hmasa leh ang.</p>
-        </div>
-        <div class="p-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/30">
-          <p class="font-bold text-emerald-300 mb-1">5. Chak Leh Chak Lo</p>
-          <p>Kuta card zo hmasa ber a chak ber (1st) a ni a, a indawt zelin an him ang. A tawp bera card la kawl rengtu chu <strong>"A Bawk" (Chak lo ber)</strong> a ni.</p>
-        </div>
-      </div>
-      <button id="btn-close-rules-ok" type="button" class="mt-2 w-full py-2 rounded-xl bg-amber-400 text-slate-950 font-black text-sm cursor-pointer">
-        Ka Hre Thiam E
-      </button>
     </div>
   </div>
 
@@ -1073,7 +1020,6 @@
         await rtdbDeletePath(`quickassign/${encodeURIComponent(myUid)}`);
         document.getElementById('btn-exit-game').classList.add('hidden');
         document.getElementById('btn-room-pill').classList.add('hidden');
-        document.getElementById('header-mode-label').textContent = 'Mizo Card Game';
         showView('view-menu');
         showToast('Quick Match cancel a ni.');
       }
@@ -1196,7 +1142,6 @@
         } else {
           document.getElementById('btn-exit-game').classList.add('hidden');
           document.getElementById('btn-room-pill').classList.add('hidden');
-          document.getElementById('header-mode-label').textContent = 'Mizo Card Game';
           showView('view-menu');
           showToast('Quick Match room a hmuh theih loh. Tan leh rawh.');
         }
@@ -1227,7 +1172,6 @@
 
         document.getElementById('btn-exit-game').classList.add('hidden');
         document.getElementById('btn-room-pill').classList.add('hidden');
-        document.getElementById('header-mode-label').textContent = 'Quick Match (Online)';
         showView('view-quickmatch');
 
         const myName = getEnteredName(1);
@@ -1694,7 +1638,6 @@
         return Number(fromSeat);
       }
 
-      // Helper: mark players with empty hand as finished (excluding a specific seat if needed)
       function syncEmptyHandFinishers(players, currentWinnersCount, skipSeat = null) {
         let wc = Number(currentWinnersCount || 0);
         const list = normalizeArray(players);
@@ -1752,7 +1695,6 @@
 
         if (next.trick.length === 0) {
           next.ledRawng = card.rawng;
-          // Active player zat (hand la nei / finished lo) chhiar fel thlap
           const activeWithCards = next.players.filter(p => !isFinished(p) && (p.hand.length > 0 || Number(p.seat) === targetSeat));
           next.expectedCount = Math.max(1, activeWithCards.length);
         }
@@ -1764,7 +1706,6 @@
         next.isFirstTurnOfGame = false;
         if (targetSeat === Number(mySeat)) selectedCardId = null;
 
-        // Round a tawp em? (Rawng dang den avangin BAWK, OR trick tlingin MAN)
         const isOffSuitBawk = card.rawng !== currentLedRawng;
         const isTrickComplete = next.trick.length >= Number(next.expectedCount || 4);
 
@@ -1794,7 +1735,6 @@
           next.statusText = `✅ ${winner.name}-in a man (${winnerEntry.card.label}${RAWNG_INFO[winnerEntry.card.rawng].symbol})!`;
           next.lastEvent = { type: 'man', ts: Date.now() };
         } else {
-          // Trick a la zawh loh avangin midangin an la deng zel ang (round tawp huna clear turin)
           if (player.hand.length === 0 && !isFinished(player)) {
             next.winnersCount = (next.winnersCount || 0) + 1;
             player.finishedOrder = next.winnersCount;
@@ -1802,7 +1742,6 @@
 
           const remainingAfter = next.players.filter(p => !isFinished(p) && normalizeHand(p.hand).length > 0);
           if (remainingAfter.length === 0) {
-            // Player zawng zawngin card an zo ta chiah
             next.status = 'resolving';
             const winnerEntry = next.trick
               .filter(t => t.card.rawng === currentLedRawng)
@@ -1897,7 +1836,6 @@
               }
             }
 
-            // Card a zawh pawhin a zawh loh pawhin dawhkana card (trick) chu clear vek tur a ni
             next.trick = [];
             next.ledRawng = null;
 
@@ -1925,7 +1863,6 @@
             next.status = 'playing';
             next.statusText = `${getPlayerBySeat(next.players, nextLeader).name}-in round thar a deng hmasa ang!`;
           } else {
-            // MAN: dawhkana card tla zawng zawng clear vek
             next.trick = [];
             next.ledRawng = null;
 
@@ -1987,7 +1924,6 @@
 
         const trick = normalizeTrick(gameState.trick);
         if (trick.length === 0) {
-          // Trick ruak mah se status 'resolving' a lo awm palh chuan clear nghal tur
           scheduleResolution('man', Number(gameState.turnSeat || 0), null, isFastForward() ? FF_DELAY() : 250);
           return;
         }
@@ -2459,7 +2395,6 @@
         const current = getPlayerBySeat(gameState.players, gameState.turnSeat);
         if (!current || !current.isBot) return;
 
-        // Bot hi finished tawh emaw hand ruak emaw a nih chuan a turn hi active player-ah sawn nghal tur
         if (isFinished(current) || normalizeHand(current.hand).length === 0) {
           aiTimeout = setTimeout(async () => {
             if (!gameState || gameState.status !== 'playing') return;
@@ -2644,7 +2579,7 @@
         }
 
         const diamondEl = document.getElementById('trick-diamond');
-        const trickH = Math.max(54, Math.min(108, Math.floor((diamondEl.clientHeight || 0) * 0.54)));
+        const trickH = Math.max(58, Math.min(116, Math.floor((diamondEl.clientHeight || 0) * 0.56)));
         const trickW = Math.round(trickH * 0.71);
         const activeTrick = dealing ? [] : normalizeArray(gameState.trick).filter(entry => entry && entry.card);
 
@@ -2738,9 +2673,9 @@
         const viewH = (rootEl && rootEl.clientHeight) || window.innerHeight;
         const viewW = (rootEl && rootEl.clientWidth) || window.innerWidth;
         const shortSide = Math.min(viewW, viewH);
-        const handH = Math.round(Math.min(102, Math.max(66, shortSide * 0.245)));
+        const handH = Math.round(Math.min(110, Math.max(70, shortSide * 0.265)));
         const baseW = Math.round(handH * 0.71);
-        const MIN_W = 44;
+        const MIN_W = 46;
         const GAP = 3;
         const availW = Math.max(200, (container.clientWidth || (viewW - 24)) - 8);
         let cardW = baseW;
@@ -3256,7 +3191,6 @@
         showView('view-table');
         document.getElementById('btn-exit-game').classList.remove('hidden');
         document.getElementById('btn-room-pill').classList.add('hidden');
-        document.getElementById('header-mode-label').textContent = 'Solo Play';
         handleStateRender();
       }
 
@@ -3358,12 +3292,10 @@
         if (initialData && initialData.isQuickMatch) {
           pill.classList.add('hidden');
           pill.classList.remove('flex');
-          document.getElementById('header-mode-label').textContent = 'Quick Match (Online)';
         } else {
           pill.classList.remove('hidden');
           pill.classList.add('flex');
           document.getElementById('header-room-code').textContent = code;
-          document.getElementById('header-mode-label').textContent = `Online Room: ${code}`;
         }
 
         applyRemoteDoc(initialData, true);
@@ -3546,7 +3478,6 @@
         document.getElementById('modal-gameover').classList.add('hidden');
         document.getElementById('btn-exit-game').classList.add('hidden');
         document.getElementById('btn-room-pill').classList.add('hidden');
-        document.getElementById('header-mode-label').textContent = 'Mizo Card Game';
         showView('view-menu');
       }
 
@@ -3616,7 +3547,7 @@
         }[c]));
       }
 
-      ['btn-start-solo', 'btn-start-quick', 'btn-create-online', 'btn-join-online', 'btn-fullscreen'].forEach(id => {
+      ['btn-start-solo', 'btn-start-quick', 'btn-create-online', 'btn-join-online'].forEach(id => {
         document.getElementById(id).addEventListener('click', enterLandscapeFullscreen);
       });
       document.getElementById('btn-start-solo').addEventListener('click', startSoloMatch);
@@ -3658,16 +3589,6 @@
         soundOn = !soundOn;
         document.getElementById('btn-sound-toggle').textContent = soundOn ? '🎵' : '🔕';
         showToast(soundOn ? 'Game Sound On' : 'Game Sound Off');
-      });
-
-      document.getElementById('btn-open-rules').addEventListener('click', () => {
-        document.getElementById('modal-rules').classList.remove('hidden');
-      });
-      document.getElementById('btn-close-rules-x').addEventListener('click', () => {
-        document.getElementById('modal-rules').classList.add('hidden');
-      });
-      document.getElementById('btn-close-rules-ok').addEventListener('click', () => {
-        document.getElementById('modal-rules').classList.add('hidden');
       });
 
       document.getElementById('btn-play-card').addEventListener('click', () => {

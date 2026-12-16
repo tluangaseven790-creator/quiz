@@ -652,13 +652,17 @@
       const ALLCARD_MAX_GIVE = 5;
       const BOT_ALLCARD_MAX_GIVE = 4;
 
+      // CARD PICTURE FOLDER & EXTENSION (entirnan: cards/A-Ak.png)
+      const CARD_IMG_DIR = 'cards';
+      const CARD_IMG_EXT = 'png';
+
       // Rawng 4: Ak (♠), Tawka (♥), Tial (♣), Zum (♦)
       const RAWNG_LIST = ['Ak', 'Tawka', 'Tial', 'Zum'];
       const RAWNG_INFO = {
-        Ak:    { symbol: '♠', name: 'Ak',    textClass: 'suit-black', colorHex: '#111827', goldHex: '#b4831e', goldLight: '#e6be5a', svgPath: 'M50 14 C30 34 14 48 14 63 C14 74 23 81 33 81 C40 81 45 77 48 73 L43 90 L57 90 L52 73 C55 77 60 81 67 81 C77 81 86 74 86 63 C86 48 70 34 50 14 Z' },
-        Tawka: { symbol: '♥', name: 'Tawka', textClass: 'suit-red',   colorHex: '#dc2626', goldHex: '#b4831e', goldLight: '#e6be5a', svgPath: 'M50 88 C47 85 15 62 15 38 C15 25 25 16 36 16 C43 16 48 20 50 25 C52 20 57 16 64 16 C75 16 85 25 85 38 C85 62 53 85 50 88 Z' },
-        Tial:  { symbol: '♣', name: 'Tial',  textClass: 'suit-black', colorHex: '#111827', goldHex: '#b4831e', goldLight: '#e6be5a', svgPath: 'M50 15 C38 15 30 24 32 35 C22 33 13 40 13 51 C13 62 22 69 33 68 C38 68 43 65 46 61 L41 88 L59 88 L54 61 C57 65 62 68 67 68 C78 69 87 62 87 51 C87 40 78 33 68 35 C70 24 62 15 50 15 Z' },
-        Zum:   { symbol: '♦', name: 'Zum',   textClass: 'suit-red',   colorHex: '#dc2626', goldHex: '#b4831e', goldLight: '#e6be5a', svgPath: 'M50 12 L84 50 L50 88 L16 50 Z' }
+        Ak:    { symbol: '♠', name: 'Ak',    textClass: 'suit-black', colorHex: '#111827' },
+        Tawka: { symbol: '♥', name: 'Tawka', textClass: 'suit-red',   colorHex: '#dc2626' },
+        Tial:  { symbol: '♣', name: 'Tial',  textClass: 'suit-black', colorHex: '#111827' },
+        Zum:   { symbol: '♦', name: 'Zum',   textClass: 'suit-red',   colorHex: '#dc2626' }
       };
 
       const RANKS = [
@@ -1750,7 +1754,6 @@
           next.turnSeat = nextSeat;
           next.statusText = '';
 
-          // AI turn a nih chuan a dawt chiah player kut a card 4 leh a hnuai lam a nih chuan All Card a dil ve thung ang
           const nextTurnPlayer = getPlayerBySeat(next.players, nextSeat);
           if (!isOneVsOne && nextTurnPlayer && nextTurnPlayer.isBot && !isFinished(nextTurnPlayer)) {
             const botTargetSeat = getNextActiveSeatAfter(next.players, nextSeat);
@@ -2691,106 +2694,46 @@
         renderPlayerHand();
       });
 
-      // PIP COORDINATES FOR NUMBER CARDS (2-10) IN [0..100] CARD SPACE
-      const PIP_LAYOUTS = {
-        2:  [[50, 26, false], [50, 74, true]],
-        3:  [[50, 24, false], [50, 50, false], [50, 76, true]],
-        4:  [[34, 26, false], [66, 26, false], [34, 74, true], [66, 74, true]],
-        5:  [[34, 26, false], [66, 26, false], [50, 50, false], [34, 74, true], [66, 74, true]],
-        6:  [[34, 25, false], [66, 25, false], [34, 50, false], [66, 50, false], [34, 75, true], [66, 75, true]],
-        7:  [[34, 25, false], [66, 25, false], [50, 38, false], [34, 50, false], [66, 50, false], [34, 75, true], [66, 75, true]],
-        8:  [[34, 25, false], [66, 25, false], [50, 38, false], [34, 50, false], [66, 50, false], [50, 62, true], [34, 75, true], [66, 75, true]],
-        9:  [[34, 23, false], [66, 23, false], [34, 41, false], [66, 41, false], [50, 50, false], [34, 59, true], [66, 59, true], [34, 77, true], [66, 77, true]],
-        10: [[34, 23, false], [66, 23, false], [50, 32, false], [34, 41, false], [66, 41, false], [34, 59, true], [66, 59, true], [50, 68, true], [34, 77, true], [66, 77, true]]
-      };
+      // ============================================================
+      // PICTURE-BASED CARD RENDERER (cards/<RANK>-<RAWNG>.<EXT>)
+      // ============================================================
+      function getCardPictureSrc(nc) {
+        return `${CARD_IMG_DIR}/${nc.id}.${CARD_IMG_EXT}`;
+      }
 
-      function buildCardArtworkSVG(nc, meta) {
-        const ink = meta.colorHex;
-        const gold = meta.goldHex;
-        const goldHi = meta.goldLight;
-        const suitD = meta.svgPath;
+      function buildFallbackCardDOM(nc, meta) {
+        const wrap = document.createElement('div');
+        wrap.style.width = '100%';
+        wrap.style.height = '100%';
+        wrap.style.display = 'flex';
+        wrap.style.flexDirection = 'column';
+        wrap.style.justifyContent = 'space-between';
+        wrap.style.padding = '3px';
+        wrap.style.color = meta.colorHex;
+        wrap.style.fontFamily = "Georgia, 'Times New Roman', serif";
+        wrap.style.fontWeight = '900';
 
-        const filigreeBorder = `
-          <rect x="3.5" y="3.5" width="93" height="133" rx="6" ry="6" fill="none" stroke="${gold}" stroke-width="1.4" opacity="0.82"/>
-          <rect x="5.8" y="5.8" width="88.4" height="128.4" rx="4.5" ry="4.5" fill="none" stroke="${goldHi}" stroke-width="0.65" opacity="0.65"/>
-          <path d="M6 21 C11 16, 15 11, 21 6 M6 15 C10 11, 12 9, 15 6 M6 119 C11 124, 15 129, 21 134 M94 21 C89 16, 85 11, 79 6 M94 119 C89 124, 85 129, 79 134" fill="none" stroke="${gold}" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>
-          <circle cx="11.5" cy="11.5" r="1.4" fill="${gold}" opacity="0.8"/>
-          <circle cx="88.5" cy="11.5" r="1.4" fill="${gold}" opacity="0.8"/>
-          <circle cx="11.5" cy="128.5" r="1.4" fill="${gold}" opacity="0.8"/>
-          <circle cx="88.5" cy="128.5" r="1.4" fill="${gold}" opacity="0.8"/>
-        `;
+        const top = document.createElement('div');
+        top.style.lineHeight = '1';
+        top.style.fontSize = '11px';
+        top.textContent = `${nc.label}${meta.symbol}`;
 
-        const cornerIndex = `
-          <g transform="translate(8, 8)">
-            <text x="5.5" y="12.5" text-anchor="middle" font-size="${nc.label === '10' ? '11.5' : '13.5'}" font-weight="900" fill="${ink}" font-family="Georgia, 'Times New Roman', serif">${nc.label}</text>
-            <g transform="translate(0.5, 14.5) scale(0.10)">
-              <path d="${suitD}" fill="${ink}"/>
-            </g>
-          </g>
-          <g transform="translate(92, 132) rotate(180)">
-            <text x="5.5" y="12.5" text-anchor="middle" font-size="${nc.label === '10' ? '11.5' : '13.5'}" font-weight="900" fill="${ink}" font-family="Georgia, 'Times New Roman', serif">${nc.label}</text>
-            <g transform="translate(0.5, 14.5) scale(0.10)">
-              <path d="${suitD}" fill="${ink}"/>
-            </g>
-          </g>
-        `;
+        const mid = document.createElement('div');
+        mid.style.textAlign = 'center';
+        mid.style.lineHeight = '1';
+        mid.style.fontSize = '18px';
+        mid.textContent = meta.symbol;
 
-        let centerArt = '';
-        if (nc.rank === 14) {
-          // Ace: Ornate gold filigree medallion + suit emblem (1000160836.jpg style)
-          centerArt = `
-            <g transform="translate(50, 70)">
-              <path d="M0 -30 C16 -24, 28 -10, 26 6 C24 20, 12 28, 0 32 C-12 28, -24 20, -26 6 C-28 -10, -16 -24, 0 -30 Z" fill="none" stroke="${gold}" stroke-width="1.5" opacity="0.85"/>
-              <path d="M-24 -12 C-32 -18, -32 -4, -22 2 M24 -12 C32 -18, 32 -4, 22 2 M-20 18 C-28 24, -18 32, -10 26 M20 18 C28 24, 18 32, 10 26" fill="none" stroke="${goldHi}" stroke-width="1.3" stroke-linecap="round"/>
-              <g transform="translate(-21, -21) scale(0.42)">
-                <path d="${suitD}" fill="${ink}" stroke="${goldHi}" stroke-width="2.5"/>
-              </g>
-              <circle cx="0" cy="1" r="5.5" fill="${goldHi}" opacity="0.9"/>
-              <circle cx="0" cy="1" r="2.3" fill="${ink}"/>
-            </g>
-          `;
-        } else if (nc.rank >= 11) {
-          // Court Cards (J, Q, K): Mirrored royal portrait frame with gold & suit accents
-          const crownColor = nc.rank === 13 ? goldHi : (nc.rank === 12 ? '#f59e0b' : gold);
-          const halfPortrait = `
-            <g>
-              <path d="M27 65 L27 36 C27 29, 34 25, 50 25 C66 25, 73 29, 73 36 L73 65 Z" fill="#fef9ec" stroke="${gold}" stroke-width="1.2"/>
-              <path d="M31 65 L35 43 L65 43 L69 65 Z" fill="${ink}" opacity="0.88"/>
-              <path d="M36 43 L50 56 L64 43" fill="none" stroke="${goldHi}" stroke-width="1.6"/>
-              <circle cx="50" cy="36" r="6.5" fill="#fde6c4" stroke="${ink}" stroke-width="1.1"/>
-              <path d="M42 30 L45 22 L50 26 L55 22 L58 30 Z" fill="${crownColor}" stroke="${ink}" stroke-width="0.9"/>
-              <g transform="translate(56, 48) scale(0.14)">
-                <path d="${suitD}" fill="${goldHi}"/>
-              </g>
-            </g>
-          `;
-          centerArt = `
-            <rect x="24" y="21" width="52" height="98" rx="4" fill="#fffaf0" stroke="${gold}" stroke-width="1.2"/>
-            ${halfPortrait}
-            <g transform="translate(100, 140) rotate(180)">
-              ${halfPortrait}
-            </g>
-            <line x1="25" y1="70" x2="75" y2="70" stroke="${gold}" stroke-width="1.3"/>
-            <circle cx="50" cy="70" r="3.4" fill="${goldHi}" stroke="${ink}" stroke-width="0.9"/>
-          `;
-        } else {
-          // Number Cards (2-10): Authentic pip placement
-          const pips = PIP_LAYOUTS[nc.rank] || [[50, 50, false]];
-          centerArt = pips.map(([px, py, inv]) => {
-            const rot = inv ? ' rotate(180)' : '';
-            return `<g transform="translate(${px}, ${py})${rot}">
-              <g transform="translate(-7, -7) scale(0.14)">
-                <path d="${suitD}" fill="${ink}"/>
-              </g>
-            </g>`;
-          }).join('');
-        }
+        const bot = document.createElement('div');
+        bot.style.lineHeight = '1';
+        bot.style.fontSize = '10px';
+        bot.style.textAlign = 'right';
+        bot.textContent = `${nc.label}${meta.symbol}`;
 
-        return `<svg viewBox="0 0 100 140" width="100%" height="100%" style="display:block;pointer-events:none;" xmlns="http://www.w3.org/2000/svg">
-          ${filigreeBorder}
-          ${cornerIndex}
-          ${centerArt}
-        </svg>`;
+        wrap.appendChild(top);
+        wrap.appendChild(mid);
+        wrap.appendChild(bot);
+        return wrap;
       }
 
       function buildCardDOM(card, opts = {}) {
@@ -2798,6 +2741,7 @@
         const meta = RAWNG_INFO[nc.rawng] || RAWNG_INFO.Ak;
         const w = opts.w || 52;
         const h = opts.h || 74;
+
         const div = document.createElement('div');
         div.className = `game-card ${meta.textClass}`;
         div.style.width = `${w}px`;
@@ -2830,7 +2774,22 @@
           }
         }
 
-        div.innerHTML = buildCardArtworkSVG(nc, meta);
+        const img = document.createElement('img');
+        img.src = getCardPictureSrc(nc);
+        img.alt = `${nc.label}${meta.symbol}`;
+        img.draggable = false;
+        img.style.width = '100%';
+        img.style.height = '100%';
+        img.style.objectFit = 'fill';
+        img.style.display = 'block';
+        img.style.pointerEvents = 'none';
+
+        img.onerror = () => {
+          img.remove();
+          div.appendChild(buildFallbackCardDOM(nc, meta));
+        };
+
+        div.appendChild(img);
         return div;
       }
 

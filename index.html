@@ -49,23 +49,24 @@
         0 6px 14px rgba(0, 0, 0, 0.46),
         0 1px 2px rgba(0, 0, 0, 0.35),
         inset 0 0 0 1px rgba(255, 255, 255, 0.92);
-      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, filter 0.18s ease;
+      transition: transform 0.14s ease-out, box-shadow 0.14s ease-out, filter 0.14s ease-out, opacity 0.14s ease-out;
       position: relative;
       overflow: hidden;
       flex: 0 0 auto;
       cursor: pointer;
+      will-change: transform;
     }
 
     .suit-black { color: #111827 !important; }
     .suit-red { color: #dc2626 !important; }
 
     .game-card.playable:hover {
-      transform: translateY(-8px);
+      transform: translateY(-7px);
       box-shadow: 0 12px 22px rgba(0, 0, 0, 0.5), 0 0 0 2px var(--gold);
     }
 
     .game-card.selected {
-      transform: translateY(-14px) scale(1.06) !important;
+      transform: translateY(-13px) scale(1.05) !important;
       box-shadow: 0 16px 28px rgba(0, 0, 0, 0.6), 0 0 0 3px #fbbf24 !important;
       z-index: 50 !important;
     }
@@ -73,18 +74,18 @@
     .game-card.blocked {
       filter: brightness(0.45) saturate(0.3) !important;
       opacity: 0.82 !important;
-      transform: translateY(4px);
+      transform: translateY(3px);
       cursor: not-allowed !important;
       box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
     }
 
     @keyframes trickDrop {
-      0% { opacity: 0; transform: scale(0.7) translateY(12px); }
+      0% { opacity: 0.85; transform: scale(0.92) translateY(6px); }
       100% { opacity: 1; transform: scale(1) translateY(0); }
     }
 
     .trick-card-anim {
-      animation: trickDrop 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: trickDrop 0.16s ease-out forwards;
     }
 
     @keyframes activeGlow {
@@ -109,7 +110,6 @@
       animation: bawkShake 0.42s ease-in-out;
     }
 
-    /* Phone ding zawng a nih pawhin game hi phei zawngin a lang (rotate) */
     #app-root {
       position: fixed;
       left: 0;
@@ -127,7 +127,6 @@
     }
     #app-root.rotated { padding: 0; }
 
-    /* Turn timer: profile kal hual ring (green -> red) */
     .timer-ring-wrap {
       position: absolute;
       inset: -3px;
@@ -186,7 +185,6 @@
 
     input, textarea { -webkit-user-select: text; user-select: text; }
 
-    /* IN-GAME ON-SCREEN CHAT BUBBLE (All Players Hmuh Theih - 7 Seconds) */
     .seat-chat-bubble {
       position: absolute;
       z-index: 42;
@@ -240,7 +238,6 @@
       100% { opacity: 1; scale: 1; }
     }
 
-    /* SHUFFLE & DEAL ANIMATION */
     .deal-glow {
       position: absolute;
       width: 280px;
@@ -443,7 +440,7 @@
       <div id="deal-label" class="absolute left-0 right-0 text-center text-xs font-black text-amber-300 drop-shadow" style="top:66%;"></div>
     </div>
 
-    <!-- TOP-LEFT SURRENDER BUTTON (Online multiplayer-ah mi 2 chiah an bang hunah) -->
+    <!-- TOP-LEFT SURRENDER BUTTON -->
     <button id="btn-surrender" type="button"
       class="hidden absolute top-1.5 left-2 sm:left-4 z-30 items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/50 text-white text-[11px] font-black shadow-lg backdrop-blur-md transition active:scale-95 cursor-pointer"
       title="Surrender">
@@ -652,11 +649,9 @@
       const ALLCARD_MAX_GIVE = 5;
       const BOT_ALLCARD_MAX_GIVE = 4;
 
-      // CARD PICTURE FOLDER & EXTENSION (root folder-a awm sa atan '.')
       const CARD_IMG_DIR = '.';
       const CARD_IMG_EXT = 'png';
 
-      // Rawng 4: Ak (♠), Tawka (♥), Tial (♣), Zum (♦)
       const RAWNG_LIST = ['Ak', 'Tawka', 'Tial', 'Zum'];
       const RAWNG_INFO = {
         Ak:    { symbol: '♠', name: 'Ak',    textClass: 'suit-black', colorHex: '#111827' },
@@ -672,6 +667,41 @@
         { val: 11, lbl: 'J' }, { val: 12, lbl: 'Q' }, { val: 13, lbl: 'K' },
         { val: 14, lbl: 'A' }
       ];
+
+      // ============================================================
+      // IMAGE PRELOAD CACHE (Card 52 a blank loh nan)
+      // ============================================================
+      const preloadedCardImgs = {};
+      const brokenCardIds = new Set();
+
+      function getCardPictureSrc(nc) {
+        return CARD_IMG_DIR === '.'
+          ? `${nc.id}.${CARD_IMG_EXT}`
+          : `${CARD_IMG_DIR}/${nc.id}.${CARD_IMG_EXT}`;
+      }
+
+      function preloadAllCardImages() {
+        for (const r of RAWNG_LIST) {
+          for (const rk of RANKS) {
+            const id = `${rk.lbl}-${r}`;
+            if (preloadedCardImgs[id]) continue;
+            const im = new Image();
+            im.decoding = 'async';
+            im.src = getCardPictureSrc({ id });
+            im.onload = () => {
+              brokenCardIds.delete(id);
+              if (gameState && gameState.status !== 'lobby' && gameState.players) {
+                renderTableUI();
+              }
+            };
+            im.onerror = () => {
+              brokenCardIds.add(id);
+            };
+            preloadedCardImgs[id] = im;
+          }
+        }
+      }
+      preloadAllCardImages();
 
       function cleanDisplayName(name) {
         return String(name || 'Player').replace(/\s*\(AI\)\s*/gi, '').trim() || 'Player';
@@ -1155,6 +1185,7 @@
       }
 
       async function startQuickMatch() {
+        preloadAllCardImages();
         cancelDeal();
         stopTurnTimer();
         stopAllCard();
@@ -1298,28 +1329,18 @@
       const allCardBtns = {};
 
       // ============================================================
-      // SHUFFLE (2s) + DEAL (1.8s) ANIMATION
+      // SMOOTH SHUFFLE (1.6s) + DEAL (1.4s) ANIMATION (Phe awm lo)
       // ============================================================
-      const SHUFFLE_MS = 2000;
-      const DEAL_MS = 1800;
-      const DEAL_REMOTE_GRACE_MS = 1200;
+      const SHUFFLE_MS = 1600;
+      const DEAL_MS = 1400;
+      const DEAL_REMOTE_GRACE_MS = 1000;
       let lastDealtGameId = '';
       let dealingUntil = 0;
       let dealPhase = 0;
-      let dealPhase2Start = 0;
       let dealTimers = [];
-      let dealTick = null;
 
       function isDealing() {
         return Date.now() < dealingUntil;
-      }
-
-      function dealShown() {
-        if (!dealPhase) return null;
-        if (dealPhase === 1) return 0;
-        const el = Date.now() - dealPhase2Start;
-        const k = Math.floor(13 * (el - 250) / (DEAL_MS - 250));
-        return Math.max(0, Math.min(13, k));
       }
 
       function dealRelPos(el, root) {
@@ -1391,22 +1412,16 @@
         const { cw, ch } = dealCardSize(ov);
         const cx = w / 2;
         const cy = h * 0.42;
-        const N = 16;
+        const N = 14;
         const TH = 1.1;
         const ROUND = SHUFFLE_MS / 2;
-        const splitX = cw * 1.25;
+        const splitX = cw * 1.2;
 
         const glow = document.createElement('div');
         glow.className = 'deal-glow';
         glow.style.left = (cx - 140) + 'px';
         glow.style.top = (cy - 105) + 'px';
         ov.appendChild(glow);
-        try {
-          glow.animate([
-            { opacity: 0, transform: 'scale(0.6)' },
-            { opacity: 1, transform: 'scale(1)' }
-          ], { duration: 350, fill: 'both', easing: 'ease-out' });
-        } catch (e) {}
 
         const cards = [];
         for (let i = 0; i < N; i++) {
@@ -1415,9 +1430,6 @@
           el.style.transform = `translate(0px,${-i * TH}px)`;
           ov.appendChild(el);
           cards.push(el);
-          try {
-            el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: i * 8, fill: 'both' });
-          } catch (e) {}
         }
 
         let idx = cards.map((_, i) => i);
@@ -1436,18 +1448,18 @@
             const halfPos = `translate(${dir * splitX}px,${-j * TH}px) rotate(${dir * 7}deg)`;
             const lift = `translate(${dir * splitX * 0.5}px,${-j * TH - ch * 0.22}px) rotate(${dir * 3}deg)`;
             const stackB = `translate(0px,${-k * TH}px) rotate(0deg)`;
-            const dropStart = 380 + k * 26;
-            const land = dropStart + 190;
-            if (i === 0) tickTimes.push(r * ROUND + 110);
-            tickTimes.push(r * ROUND + land - 40);
+            const dropStart = 300 + k * 22;
+            const land = dropStart + 160;
+            if (i === 0) tickTimes.push(r * ROUND + 90);
+            tickTimes.push(r * ROUND + land - 30);
 
             try {
               el.animate([
                 { transform: stackA, offset: 0, zIndex: 100 + st },
-                { transform: stackA, offset: 80 / ROUND, easing: 'cubic-bezier(.3,.7,.3,1)' },
-                { transform: halfPos, offset: 330 / ROUND },
+                { transform: stackA, offset: 70 / ROUND, easing: 'cubic-bezier(.3,.7,.3,1)' },
+                { transform: halfPos, offset: 270 / ROUND },
                 { transform: halfPos, offset: dropStart / ROUND, zIndex: 100 + st, easing: 'ease-in' },
-                { transform: lift, offset: (dropStart + 90) / ROUND, easing: 'ease-in' },
+                { transform: lift, offset: (dropStart + 75) / ROUND, easing: 'ease-in' },
                 { transform: stackB, offset: land / ROUND, zIndex: 100 + k },
                 { transform: stackB, offset: 1, zIndex: 100 + k }
               ], { duration: ROUND, delay: r * ROUND, fill: 'forwards', easing: 'linear' });
@@ -1458,8 +1470,7 @@
           idx = newIdx;
         }
 
-        scheduleCardTicks(tickTimes, 0.10, 1900);
-
+        scheduleCardTicks(tickTimes, 0.09, 1900);
         const label = document.getElementById('deal-label');
         if (label) label.textContent = '🔀 Card Shuffle mek...';
       }
@@ -1481,7 +1492,7 @@
           targets[slot] = el ? dealRelPos(el, document.getElementById('view-table')) : { x: cx, y: cy };
         });
 
-        const FLY_MS = 440;
+        const FLY_MS = 380;
         const step = (DEAL_MS - FLY_MS) / 51;
         const TH = 0.34;
         const ticks = [];
@@ -1502,7 +1513,7 @@
           try {
             el.animate([
               { transform: `translate(0px,${stackY}px) rotate(0deg) scale(1)`, opacity: 1, offset: 0 },
-              { transform: `translate(${dx * 0.5}px,${dy * 0.5 + stackY * 0.5 - ch * 0.35}px) rotate(${rot * 0.5}deg) scale(1.08)`, opacity: 1, offset: 0.45 },
+              { transform: `translate(${dx * 0.5}px,${dy * 0.5 + stackY * 0.5 - ch * 0.35}px) rotate(${rot * 0.5}deg) scale(1.06)`, opacity: 1, offset: 0.45 },
               { transform: `translate(${dx}px,${dy}px) rotate(${rot}deg) scale(0.62)`, opacity: 1, offset: 0.88 },
               { transform: `translate(${dx}px,${dy}px) rotate(${rot}deg) scale(0.6)`, opacity: 0, offset: 1 }
             ], { duration: FLY_MS, delay, easing: 'cubic-bezier(.25,.8,.3,1)', fill: 'both' });
@@ -1510,12 +1521,11 @@
             el.style.opacity = '0';
           }
         }
-        scheduleCardTicks(ticks, 0.08, 2400);
+        scheduleCardTicks(ticks, 0.07, 2400);
       }
 
       function endDealVisual() {
         dealPhase = 0;
-        if (dealTick) { clearInterval(dealTick); dealTick = null; }
         const ov = document.getElementById('deal-overlay');
         if (ov) {
           ov.querySelectorAll('.deal-card, .deal-glow').forEach(n => n.remove());
@@ -1553,12 +1563,7 @@
 
         dealTimers.push(setTimeout(() => {
           dealPhase = 2;
-          dealPhase2Start = Date.now();
           try { if (ov) runDealVisual(ov); } catch (e) {}
-          if (dealTick) clearInterval(dealTick);
-          dealTick = setInterval(() => {
-            if (gameState && gameState.status !== 'lobby' && gameState.players) renderTableUI();
-          }, 80);
         }, SHUFFLE_MS));
 
         dealTimers.push(setTimeout(() => {
@@ -1572,10 +1577,6 @@
         }, logicTotal + 20));
       }
 
-      // ============================================================
-      // FAST FORWARD: Mi unfinished zawng zawng AI an nih chuan
-      // (Solo, Room, Quick Match) nghak ngai lovin game a zawh nghal.
-      // ============================================================
       function isFastForward() {
         if (!gameState || gameState.status === 'finished' || gameState.status === 'lobby') return false;
         const players = normalizeArray(gameState.players);
@@ -2133,7 +2134,7 @@
       }
 
       // ============================================================
-      // ALL CARD SYSTEM (ALWAYS ON NEXT PLAYER + MAX 5 CARDS + BOT <= 4)
+      // ALL CARD SYSTEM
       // ============================================================
       function getActiveAllCardReq() {
         if (!gameState || isOneVsOnePhase(gameState)) return null;
@@ -2499,13 +2500,12 @@
       function renderTableUI() {
         if (!gameState) return;
         const players = normalizeArray(gameState.players);
-        const shown = dealShown();
+        const dealing = isDealing();
 
         for (let s = 0; s < 4; s++) {
           const p = getPlayerBySeat(players, s);
           if (!p) continue;
-          const realLen = normalizeHand(p.hand).length;
-          const handLen = shown === null ? realLen : Math.min(realLen, shown);
+          const handLen = dealing ? 0 : normalizeHand(p.hand).length;
           const slot = getVisualSlot(s);
           const box = document.getElementById(`box-seat-${slot}`);
           const nameEl = document.getElementById(`name-seat-${slot}`);
@@ -2517,7 +2517,7 @@
           countEl.textContent = handLen;
           if (avatarEl) avatarEl.textContent = '🧑';
 
-          if (gameState.status === 'playing' && Number(gameState.turnSeat) === Number(p.seat) && !isDealing()) {
+          if (gameState.status === 'playing' && Number(gameState.turnSeat) === Number(p.seat) && !dealing) {
             box.classList.add('turn-active', 'bg-amber-950/75');
           } else {
             box.classList.remove('turn-active', 'bg-amber-950/75');
@@ -2531,18 +2531,29 @@
           }
         }
 
-        ['bottom', 'left', 'top', 'right'].forEach(slot => {
-          document.getElementById(`trick-${slot}`).innerHTML = '';
-        });
-
         const diamondEl = document.getElementById('trick-diamond');
         const trickH = Math.max(42, Math.min(92, Math.floor((diamondEl.clientHeight || 0) * 0.44)));
         const trickW = Math.round(trickH * 0.71);
-        normalizeArray(gameState.trick).forEach(entry => {
-          if (!entry || !entry.card) return;
-          const slot = getVisualSlot(entry.seat);
+        const activeTrick = dealing ? [] : normalizeArray(gameState.trick).filter(entry => entry && entry.card);
+
+        ['bottom', 'left', 'top', 'right'].forEach(slot => {
           const target = document.getElementById(`trick-${slot}`);
-          target.appendChild(buildCardDOM(entry.card, { isTrick: true, w: trickW, h: trickH }));
+          const entry = activeTrick.find(t => getVisualSlot(t.seat) === slot);
+          if (!entry) {
+            target.innerHTML = '';
+            return;
+          }
+          const existing = target.firstElementChild;
+          if (existing && existing.dataset.trickCardId === entry.card.id && existing.dataset.trickSeat === String(entry.seat)) {
+            existing.style.width = `${trickW}px`;
+            existing.style.height = `${trickH}px`;
+            return;
+          }
+          target.innerHTML = '';
+          const cardDom = buildCardDOM(entry.card, { isTrick: true, w: trickW, h: trickH });
+          cardDom.dataset.trickCardId = entry.card.id;
+          cardDom.dataset.trickSeat = String(entry.seat);
+          target.appendChild(cardDom);
         });
 
         renderPlayerHand();
@@ -2550,15 +2561,15 @@
 
       function renderPlayerHand() {
         const container = document.getElementById('my-hand-container');
-        container.innerHTML = '';
-
         const me = getCurrentHumanPlayer();
-        if (!me) return;
+        if (!me) {
+          container.innerHTML = '';
+          return;
+        }
         mySeat = Number(me.seat);
         const cards = normalizeHand(me.hand);
 
         const dealing = isDealing();
-        const shown = dealShown();
         const reqPending = !!(gameState.allCardReq && gameState.allCardReq.status === 'pending');
         const isMyTurn = gameState.status === 'playing' && Number(gameState.turnSeat) === Number(me.seat) && !dealing && !reqPending;
         const playable = computePlayableIds(gameState, me.seat);
@@ -2569,6 +2580,7 @@
         const trickLen = normalizeArray(gameState.trick).length;
 
         if (isFinished(me)) {
+          container.innerHTML = '';
           hintEl.textContent = me.finishedOrder === 4
             ? '🏳️ I surrender tawh!'
             : `🎉 I him tawh (#${me.finishedOrder})! Midang khelh zawh nghah rawh.`;
@@ -2599,7 +2611,8 @@
           hintEl.textContent = gameState.statusText || '';
         }
 
-        if (cards.length === 0) {
+        if (cards.length === 0 || dealing) {
+          container.innerHTML = '';
           actionBar.classList.add('hidden');
           actionBar.classList.remove('flex');
           return;
@@ -2608,7 +2621,6 @@
         if (selectedCardId && !playable.has(selectedCardId)) {
           selectedCardId = null;
         }
-        if (dealing) selectedCardId = null;
 
         const rootEl = document.getElementById('app-root');
         const viewH = (rootEl && rootEl.clientHeight) || window.innerHeight;
@@ -2632,18 +2644,40 @@
         }
         container.style.minHeight = (handH + 16) + 'px';
 
+        // Reuse existing card elements so images & DOM don't flicker
+        const existingMap = new Map();
+        Array.from(container.children).forEach(el => {
+          if (el.dataset && el.dataset.cardId) existingMap.set(el.dataset.cardId, el);
+        });
+
+        const nextOrderIds = cards.map(c => c.id);
+        const currentOrderIds = Array.from(container.children).map(el => el.dataset.cardId);
+        const sameOrder = nextOrderIds.length === currentOrderIds.length
+          && nextOrderIds.every((id, i) => id === currentOrderIds[i]);
+
+        if (!sameOrder) {
+          container.innerHTML = '';
+        }
+
         cards.forEach((card, idx) => {
           const canPlay = isMyTurn && playable.has(card.id);
           const isBlocked = !canPlay;
           const isSelected = isMyTurn && canPlay && selectedCardId === card.id;
 
-          const cardEl = buildCardDOM(card, { canPlay, isBlocked, isSelected, neutral: dealing, w: cardW, h: handH });
-          cardEl.dataset.cardId = card.id;
-          if (idx > 0) cardEl.style.marginLeft = `${marginLeft}px`;
-          cardEl.style.zIndex = isSelected ? 60 : (canPlay ? idx + 10 : idx + 1);
-          if (shown !== null && idx >= shown) cardEl.style.visibility = 'hidden';
+          let cardEl = existingMap.get(card.id);
+          if (!cardEl) {
+            cardEl = buildCardDOM(card, { canPlay, isBlocked, isSelected, neutral: false, w: cardW, h: handH });
+            cardEl.dataset.cardId = card.id;
+          } else {
+            applyCardStateClasses(cardEl, { canPlay, isBlocked, isSelected, neutral: false, w: cardW, h: handH });
+          }
 
-          container.appendChild(cardEl);
+          cardEl.style.marginLeft = idx > 0 ? `${marginLeft}px` : '0px';
+          cardEl.style.zIndex = isSelected ? 60 : (canPlay ? idx + 10 : idx + 1);
+
+          if (!sameOrder) {
+            container.appendChild(cardEl);
+          }
         });
 
         if (isMyTurn && selectedCardId) {
@@ -2695,16 +2729,11 @@
       });
 
       // ============================================================
-      // PICTURE-BASED CARD RENDERER (<CARD_IMG_DIR>/<RANK>-<RAWNG>.<EXT>)
+      // PICTURE-BASED CARD RENDERER (Blank awm lo turin)
       // ============================================================
-      function getCardPictureSrc(nc) {
-        return CARD_IMG_DIR === '.'
-          ? `${nc.id}.${CARD_IMG_EXT}`
-          : `${CARD_IMG_DIR}/${nc.id}.${CARD_IMG_EXT}`;
-      }
-
       function buildFallbackCardDOM(nc, meta) {
         const wrap = document.createElement('div');
+        wrap.className = 'card-fallback-inner';
         wrap.style.width = '100%';
         wrap.style.height = '100%';
         wrap.style.display = 'flex';
@@ -2738,16 +2767,11 @@
         return wrap;
       }
 
-      function buildCardDOM(card, opts = {}) {
-        const nc = normalizeCard(card) || { id: 'A-Ak', rawng: 'Ak', suit: 'Ak', rank: 14, label: 'A' };
-        const meta = RAWNG_INFO[nc.rawng] || RAWNG_INFO.Ak;
-        const w = opts.w || 52;
-        const h = opts.h || 74;
-
-        const div = document.createElement('div');
+      function applyCardStateClasses(div, opts) {
+        const meta = RAWNG_INFO[div.dataset.rawng] || RAWNG_INFO.Ak;
         div.className = `game-card ${meta.textClass}`;
-        div.style.width = `${w}px`;
-        div.style.height = `${h}px`;
+        div.style.width = `${opts.w}px`;
+        div.style.height = `${opts.h}px`;
 
         if (opts.isTrick) {
           div.classList.add('trick-card-anim', 'pointer-events-none');
@@ -2775,11 +2799,28 @@
             div.style.opacity = '1';
           }
         }
+      }
+
+      function buildCardDOM(card, opts = {}) {
+        const nc = normalizeCard(card) || { id: 'A-Ak', rawng: 'Ak', suit: 'Ak', rank: 14, label: 'A' };
+        const meta = RAWNG_INFO[nc.rawng] || RAWNG_INFO.Ak;
+        const w = opts.w || 52;
+        const h = opts.h || 74;
+
+        const div = document.createElement('div');
+        div.dataset.rawng = nc.rawng;
+        applyCardStateClasses(div, { ...opts, w, h });
+
+        if (brokenCardIds.has(nc.id)) {
+          div.appendChild(buildFallbackCardDOM(nc, meta));
+          return div;
+        }
 
         const img = document.createElement('img');
         img.src = getCardPictureSrc(nc);
         img.alt = `${nc.label}${meta.symbol}`;
         img.draggable = false;
+        img.decoding = 'sync';
         img.style.width = '100%';
         img.style.height = '100%';
         img.style.objectFit = 'fill';
@@ -2787,8 +2828,11 @@
         img.style.pointerEvents = 'none';
 
         img.onerror = () => {
-          img.remove();
-          div.appendChild(buildFallbackCardDOM(nc, meta));
+          brokenCardIds.add(nc.id);
+          if (img.parentNode === div) {
+            img.remove();
+            div.appendChild(buildFallbackCardDOM(nc, meta));
+          }
         };
 
         div.appendChild(img);
@@ -3047,6 +3091,7 @@
       }
 
       function startSoloMatch() {
+        preloadAllCardImages();
         qmActive = false;
         stopQuickMatchTimers();
         cancelDeal();
@@ -3157,6 +3202,7 @@
       }
 
       function startOnlineSession(code, initialData) {
+        preloadAllCardImages();
         qmActive = false;
         stopQuickMatchTimers();
         cancelDeal();

@@ -66,6 +66,11 @@
       box-shadow: 0 12px 22px rgba(0, 0, 0, 0.5), 0 0 0 2px var(--gold);
     }
 
+    .game-card.playable.card-lifted {
+      transform: translateY(-16px) !important;
+      box-shadow: 0 14px 24px rgba(0, 0, 0, 0.58), 0 0 0 2px #fbbf24 !important;
+    }
+
     .game-card.dragging-card {
       transition: none !important;
       z-index: 80 !important;
@@ -481,8 +486,8 @@
       </div>
     </div>
 
-    <!-- MY HAND (CARD CLICK EM-AW SWIPE/DRAG THLAK IN A DENG CHHUAK NGHAL ANG) -->
-    <div class="w-full bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-transparent pt-3.5 pb-2.5 px-2 flex flex-col items-center shrink-0 z-20">
+    <!-- MY HAND: TAP = POP UP / POP DOWN, SWIPE = PLAY CARD -->
+    <div class="w-full bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-transparent pt-4 pb-2.5 px-2 flex flex-col items-center shrink-0 z-20">
       <div class="w-full max-w-5xl flex items-center justify-between gap-2 px-1 mb-1 min-h-[26px]">
         <div id="box-seat-bottom" class="relative flex items-center gap-1.5 px-2.5 py-0.5 rounded-xl bg-slate-900/90 border-2 border-white/15 transition-all shrink-0">
           <span class="text-sm">🧑</span>
@@ -1672,6 +1677,10 @@
             return;
           }
 
+          if (targetSeat === Number(mySeat)) {
+            liftedCardId = null;
+          }
+
           const next = JSON.parse(JSON.stringify(gameState));
           next.players = normalizeArray(next.players).map(normalizePlayer);
           next.trick = normalizeTrick(next.trick);
@@ -2604,10 +2613,89 @@
         renderPlayerHand();
       }
 
+      // ============================================================
+      // TAP = POP UP / POP DOWN, SWIPE = PLAY CARD
+      // ============================================================
+      let liftedCardId = null;
+      let cardDrag = null;
+
+      function getHandInteractionContext(cardId) {
+        if (!gameState || isDealing()) {
+          return { valid: false, canPlay: false, isMyTurn: false, playable: new Set(), ledRawngNorm: '' };
+        }
+        const me = getCurrentHumanPlayer();
+        if (!me) {
+          return { valid: false, canPlay: false, isMyTurn: false, playable: new Set(), ledRawngNorm: '' };
+        }
+        mySeat = Number(me.seat);
+        const hand = normalizeHand(me.hand);
+        if (!hand.some(c => c.id === cardId)) {
+          return { valid: false, canPlay: false, isMyTurn: false, playable: new Set(), ledRawngNorm: '' };
+        }
+
+        const reqPending = !!(gameState.allCardReq && gameState.allCardReq.status === 'pending');
+        const isMyTurn = gameState.status === 'playing' && Number(gameState.turnSeat) === Number(me.seat) && !reqPending;
+        const playable = computePlayableIds(gameState, me.seat);
+        const ledRawngNorm = getEffectiveLedRawng(gameState);
+
+        return {
+          valid: true,
+          canPlay: isMyTurn && playable.has(cardId),
+          isMyTurn,
+          playable,
+          ledRawngNorm
+        };
+      }
+
+      function togglePopCard(cardId) {
+        const ctx = getHandInteractionContext(cardId);
+        if (!ctx.valid) return;
+
+        if (!ctx.isMyTurn) {
+          showToast('I den hun a la ni lo!');
+          return;
+        }
+        if (!ctx.canPlay) {
+          const rName = ctx.ledRawngNorm && RAWNG_INFO[ctx.ledRawngNorm] ? RAWNG_INFO[ctx.ledRawngNorm].symbol : '';
+          showToast(gameState.isFirstTurnOfGame && normalizeArray(gameState.trick).length === 0
+            ? 'Akpui (A♠) deng hmasa ber rawh!'
+            : `Rawng inang (${rName}) i nei — rawng dang a in-lock!`);
+          return;
+        }
+
+        if (liftedCardId === cardId) {
+          liftedCardId = null;
+        } else {
+          liftedCardId = cardId;
+        }
+        renderPlayerHand();
+      }
+
+      function trySwipePlayCard(cardId) {
+        const ctx = getHandInteractionContext(cardId);
+        if (!ctx.valid) return;
+
+        if (!ctx.isMyTurn) {
+          showToast('I den hun a la ni lo!');
+          return;
+        }
+        if (!ctx.canPlay) {
+          const rName = ctx.ledRawngNorm && RAWNG_INFO[ctx.ledRawngNorm] ? RAWNG_INFO[ctx.ledRawngNorm].symbol : '';
+          showToast(gameState.isFirstTurnOfGame && normalizeArray(gameState.trick).length === 0
+            ? 'Akpui (A♠) deng hmasa ber rawh!'
+            : `Rawng inang (${rName}) i nei — rawng dang a in-lock!`);
+          return;
+        }
+
+        liftedCardId = null;
+        playCardAction(mySeat, cardId);
+      }
+
       function renderPlayerHand() {
         const container = document.getElementById('my-hand-container');
         const me = getCurrentHumanPlayer();
         if (!me) {
+          liftedCardId = null;
           container.innerHTML = '';
           return;
         }
@@ -2618,6 +2706,10 @@
         const reqPending = !!(gameState.allCardReq && gameState.allCardReq.status === 'pending');
         const isMyTurn = gameState.status === 'playing' && Number(gameState.turnSeat) === Number(me.seat) && !dealing && !reqPending;
         const playable = computePlayableIds(gameState, me.seat);
+
+        if (liftedCardId && (!isMyTurn || !playable.has(liftedCardId) || !cards.some(c => c.id === liftedCardId))) {
+          liftedCardId = null;
+        }
 
         if (isFinished(me) || cards.length === 0 || dealing) {
           container.innerHTML = '';
@@ -2645,7 +2737,7 @@
             marginLeft = -Math.ceil((n * cardW - availW) / (n - 1));
           }
         }
-        container.style.minHeight = (handH + 16) + 'px';
+        container.style.minHeight = (handH + 22) + 'px';
 
         const existingMap = new Map();
         Array.from(container.children).forEach(el => {
@@ -2664,53 +2756,23 @@
         cards.forEach((card, idx) => {
           const canPlay = isMyTurn && playable.has(card.id);
           const isBlocked = !canPlay;
+          const isLifted = canPlay && liftedCardId === card.id;
 
           let cardEl = existingMap.get(card.id);
           if (!cardEl) {
-            cardEl = buildCardDOM(card, { canPlay, isBlocked, neutral: false, w: cardW, h: handH });
+            cardEl = buildCardDOM(card, { canPlay, isBlocked, isLifted, neutral: false, w: cardW, h: handH });
             cardEl.dataset.cardId = card.id;
           } else {
-            applyCardStateClasses(cardEl, { canPlay, isBlocked, neutral: false, w: cardW, h: handH });
+            applyCardStateClasses(cardEl, { canPlay, isBlocked, isLifted, neutral: false, w: cardW, h: handH });
           }
 
           cardEl.style.marginLeft = idx > 0 ? `${marginLeft}px` : '0px';
-          cardEl.style.zIndex = canPlay ? idx + 10 : idx + 1;
+          cardEl.style.zIndex = isLifted ? idx + 30 : (canPlay ? idx + 10 : idx + 1);
 
           if (!sameOrder) {
             container.appendChild(cardEl);
           }
         });
-      }
-
-      // ============================================================
-      // DIRECT TAP / SWIPE-DRAG TO PLAY CARD (NO BUTTON NEEDED)
-      // ============================================================
-      let cardDrag = null;
-
-      function tryPlayMyCardById(cardId) {
-        if (!cardId || !gameState || isDealing()) return;
-        const me = getCurrentHumanPlayer();
-        if (!me) return;
-        mySeat = Number(me.seat);
-
-        const reqPending = !!(gameState.allCardReq && gameState.allCardReq.status === 'pending');
-        const isMyTurn = gameState.status === 'playing' && Number(gameState.turnSeat) === Number(me.seat) && !reqPending;
-        const playable = computePlayableIds(gameState, me.seat);
-        const ledRawngNorm = getEffectiveLedRawng(gameState);
-
-        if (!isMyTurn) {
-          showToast('I den hun a la ni lo!');
-          return;
-        }
-        if (!playable.has(cardId)) {
-          const rName = ledRawngNorm && RAWNG_INFO[ledRawngNorm] ? RAWNG_INFO[ledRawngNorm].symbol : '';
-          showToast(gameState.isFirstTurnOfGame && normalizeArray(gameState.trick).length === 0
-            ? 'Akpui (A♠) deng hmasa ber rawh!'
-            : `Rawng inang (${rName}) i nei — rawng dang a in-lock!`);
-          return;
-        }
-
-        playCardAction(mySeat, cardId);
       }
 
       function getPointerScreenXY(e) {
@@ -2735,16 +2797,9 @@
         if (e.type === 'mousedown' && e.button !== 0) return;
 
         const cardId = String(cardEl.dataset.cardId || '').trim();
-        if (!cardId || isDealing()) return;
-
-        const me = getCurrentHumanPlayer();
-        if (!me) return;
-        mySeat = Number(me.seat);
-        const reqPending = !!(gameState.allCardReq && gameState.allCardReq.status === 'pending');
-        const isMyTurn = gameState.status === 'playing' && Number(gameState.turnSeat) === Number(me.seat) && !reqPending;
-        const playable = computePlayableIds(gameState, me.seat);
-
-        if (!isMyTurn || !playable.has(cardId)) return;
+        if (!cardId) return;
+        const ctx = getHandInteractionContext(cardId);
+        if (!ctx.valid || !ctx.canPlay) return;
 
         const pt = getPointerScreenXY(e);
         cardDrag = {
@@ -2752,9 +2807,8 @@
           cardId,
           startX: pt.x,
           startY: pt.y,
-          dx: 0,
-          dy: 0,
-          moved: false
+          moved: false,
+          justSwiped: false
         };
       }
 
@@ -2765,14 +2819,12 @@
         const dy = pt.y - cardDrag.startY;
         const dist = Math.hypot(dx, dy);
 
-        if (!cardDrag.moved && dist > 8) {
+        if (!cardDrag.moved && dist > 10) {
           cardDrag.moved = true;
           cardDrag.cardEl.classList.add('dragging-card');
         }
         if (cardDrag.moved) {
           if (e.cancelable) e.preventDefault();
-          cardDrag.dx = dx;
-          cardDrag.dy = dy;
           const rot = Math.max(-18, Math.min(18, dx * 0.08));
           cardDrag.cardEl.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot}deg) scale(1.06)`;
         }
@@ -2786,12 +2838,16 @@
         if (cur.moved) {
           if (e && e.cancelable) e.preventDefault();
           const pt = getPointerScreenXY(e);
+          const dx = pt.x - cur.startX;
           const dy = pt.y - cur.startY;
-          const dist = Math.hypot(pt.x - cur.startX, dy);
           resetDraggedCardVisual(cur.cardEl);
 
-          if (dy < -28 || dist > 55) {
-            tryPlayMyCardById(cur.cardId);
+          if (dy < -24 || Math.hypot(dx, dy) > 48) {
+            cur.justSwiped = true;
+            setTimeout(() => { cur.justSwiped = false; }, 120);
+            trySwipePlayCard(cur.cardId);
+          } else {
+            renderPlayerHand();
           }
         }
       }
@@ -2812,7 +2868,7 @@
         e.stopPropagation();
         const cardId = String(cardEl.dataset.cardId || '').trim();
         if (!cardId) return;
-        tryPlayMyCardById(cardId);
+        togglePopCard(cardId);
       });
 
       // ============================================================
@@ -2872,6 +2928,9 @@
         } else {
           if (opts.canPlay) {
             div.classList.add('playable', 'ring-2', 'ring-amber-300/90');
+            if (opts.isLifted) {
+              div.classList.add('card-lifted');
+            }
             div.style.filter = 'none';
             div.style.opacity = '1';
             div.style.cursor = 'pointer';
@@ -3213,6 +3272,7 @@
         lastSyncedRev = 0;
         resolveScheduledRev = -1;
         playInFlight = false;
+        liftedCardId = null;
         cardDrag = null;
 
         const playerName = getEnteredName();
@@ -3321,6 +3381,7 @@
         lastSyncedRev = 0;
         resolveScheduledRev = -1;
         playInFlight = false;
+        liftedCardId = null;
         cardDrag = null;
         gameState = null;
 
@@ -3511,6 +3572,7 @@
         lastSyncedRev = 0;
         resolveScheduledRev = -1;
         playInFlight = false;
+        liftedCardId = null;
         cardDrag = null;
         document.getElementById('modal-surrender').classList.add('hidden');
         document.getElementById('btn-surrender').classList.add('hidden');

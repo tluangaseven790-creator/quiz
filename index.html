@@ -42,9 +42,13 @@
     }
 
     .game-card {
-      background: linear-gradient(155deg, #ffffff 0%, #f1f5f9 100%);
-      border-radius: 8px;
-      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.95);
+      background: linear-gradient(160deg, #fffdf9 0%, #fbf7ef 52%, #f3ece0 100%);
+      border: 1px solid rgba(15, 23, 42, 0.25);
+      border-radius: 7px;
+      box-shadow:
+        0 6px 14px rgba(0, 0, 0, 0.46),
+        0 1px 2px rgba(0, 0, 0, 0.35),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.92);
       transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, filter 0.18s ease;
       position: relative;
       overflow: hidden;
@@ -52,7 +56,7 @@
       cursor: pointer;
     }
 
-    .suit-black { color: #0f172a !important; }
+    .suit-black { color: #111827 !important; }
     .suit-red { color: #dc2626 !important; }
 
     .game-card.playable:hover {
@@ -168,14 +172,14 @@
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
       cursor: pointer;
       pointer-events: auto;
-      animation: allCardPulse 1s ease-in-out infinite;
+      animation: allCardPulse 1.2s ease-in-out infinite;
     }
     .allcard-btn:active {
       transform: translateY(-50%) scale(0.95);
     }
     @keyframes allCardPulse {
       0%, 100% { transform: translateY(-50%) scale(1); }
-      50% { transform: translateY(-50%) scale(1.08); }
+      50% { transform: translateY(-50%) scale(1.07); }
     }
     .timer-ring-wrap svg { width: 100%; height: 100%; overflow: visible; display: block; }
     .timer-ring-wrap rect { width: 100%; height: 100%; fill: none; stroke-width: 4; }
@@ -511,7 +515,7 @@
         <div id="helper-hint" class="flex-1 min-w-0 text-[11px] font-semibold text-emerald-100/90 text-center truncate"></div>
 
         <div id="allcard-bar" class="hidden items-center gap-1.5 shrink-0">
-          <span class="text-[11px] font-black text-amber-300">🃏 <span id="allcard-from-name">Leader</span>-in All Card a dil (<span id="allcard-sec">10</span>s)</span>
+          <span class="text-[11px] font-black text-amber-300">🃏 <span id="allcard-from-name">Player</span>-in All Card a dil (<span id="allcard-sec">10</span>s)</span>
           <button id="btn-allcard-decline" type="button"
             class="px-3 py-1 rounded-xl bg-rose-600/95 hover:bg-rose-500 border border-rose-400/50 text-white font-extrabold text-xs shadow-md transition active:scale-95 cursor-pointer">
             Decline
@@ -645,14 +649,16 @@
     document.addEventListener('DOMContentLoaded', () => {
       const RTDB_URL = 'https://inbawk-default-rtdb.asia-southeast1.firebasedatabase.app';
       const BOT_NAMES = ['Thangtea', 'Mawii', 'Rema', 'Sanga'];
+      const ALLCARD_MAX_GIVE = 5;
+      const BOT_ALLCARD_MAX_GIVE = 4;
 
       // Rawng 4: Ak (♠), Tawka (♥), Tial (♣), Zum (♦)
       const RAWNG_LIST = ['Ak', 'Tawka', 'Tial', 'Zum'];
       const RAWNG_INFO = {
-        Ak:    { symbol: '♠', name: 'Ak',    textClass: 'suit-black', colorHex: '#0f172a' },
-        Tawka: { symbol: '♥', name: 'Tawka', textClass: 'suit-red',   colorHex: '#dc2626' },
-        Tial:  { symbol: '♣', name: 'Tial',  textClass: 'suit-black', colorHex: '#0f172a' },
-        Zum:   { symbol: '♦', name: 'Zum',   textClass: 'suit-red',   colorHex: '#dc2626' }
+        Ak:    { symbol: '♠', name: 'Ak',    textClass: 'suit-black', colorHex: '#111827', goldHex: '#b4831e', goldLight: '#e6be5a', svgPath: 'M50 14 C30 34 14 48 14 63 C14 74 23 81 33 81 C40 81 45 77 48 73 L43 90 L57 90 L52 73 C55 77 60 81 67 81 C77 81 86 74 86 63 C86 48 70 34 50 14 Z' },
+        Tawka: { symbol: '♥', name: 'Tawka', textClass: 'suit-red',   colorHex: '#dc2626', goldHex: '#b4831e', goldLight: '#e6be5a', svgPath: 'M50 88 C47 85 15 62 15 38 C15 25 25 16 36 16 C43 16 48 20 50 25 C52 20 57 16 64 16 C75 16 85 25 85 38 C85 62 53 85 50 88 Z' },
+        Tial:  { symbol: '♣', name: 'Tial',  textClass: 'suit-black', colorHex: '#111827', goldHex: '#b4831e', goldLight: '#e6be5a', svgPath: 'M50 15 C38 15 30 24 32 35 C22 33 13 40 13 51 C13 62 22 69 33 68 C38 68 43 65 46 61 L41 88 L59 88 L54 61 C57 65 62 68 67 68 C78 69 87 62 87 51 C87 40 78 33 68 35 C70 24 62 15 50 15 Z' },
+        Zum:   { symbol: '♦', name: 'Zum',   textClass: 'suit-red',   colorHex: '#dc2626', goldHex: '#b4831e', goldLight: '#e6be5a', svgPath: 'M50 12 L84 50 L50 88 L16 50 Z' }
       };
 
       const RANKS = [
@@ -771,6 +777,30 @@
         if (activeCount <= 2) return true;
         if (Number(st.expectedCount) > 0 && Number(st.expectedCount) <= 2) return true;
         return false;
+      }
+
+      function getNextActiveSeatAfter(players, fromSeat) {
+        const list = normalizeArray(players);
+        for (let step = 1; step <= 4; step++) {
+          const s = (Number(fromSeat) + step) % 4;
+          const pl = getPlayerBySeat(list, s);
+          if (pl && !isFinished(pl) && normalizeHand(pl.hand).length > 0) {
+            return s;
+          }
+        }
+        return null;
+      }
+
+      function getAlwaysVisibleAllCardTargetSeat(st = gameState, viewerSeat = mySeat) {
+        if (!st || !st.players || isOneVsOnePhase(st)) return null;
+        if (st.status !== 'playing' && st.status !== 'resolving') return null;
+        const me = getPlayerBySeat(st.players, viewerSeat);
+        if (!me || isFinished(me)) return null;
+        const targetSeat = getNextActiveSeatAfter(st.players, viewerSeat);
+        if (targetSeat === null || Number(targetSeat) === Number(viewerSeat)) return null;
+        const targetPl = getPlayerBySeat(st.players, targetSeat);
+        if (!targetPl || isFinished(targetPl) || normalizeHand(targetPl.hand).length === 0) return null;
+        return Number(targetSeat);
       }
 
       function canISurrender() {
@@ -1702,18 +1732,6 @@
 
           next.statusText = `💥 ${player.name}-in rawng dang a deng! ${victim.name} a BAWK!`;
           next.lastEvent = { type: 'bawk', ts: Date.now(), victim: victim.seat };
-
-          const leaderEntry = next.trick[0];
-          const leaderPlayer = leaderEntry ? getPlayerBySeat(next.players, leaderEntry.seat) : null;
-          if (!isOneVsOne && next.trick.length === 2 && leaderPlayer && !leaderPlayer.isBot
-              && Number(leaderPlayer.seat) !== targetSeat && player.hand.length > 0) {
-            next.allCardReq = {
-              status: 'available',
-              leaderSeat: Number(leaderPlayer.seat),
-              bawkSeat: targetSeat,
-              ts: Date.now()
-            };
-          }
         } else if (next.trick.length >= next.expectedCount) {
           next.status = 'resolving';
           const winnerEntry = next.trick
@@ -1731,6 +1749,25 @@
           const nextSeat = findNextActiveSeat(next.players, targetSeat);
           next.turnSeat = nextSeat;
           next.statusText = '';
+
+          // AI turn a nih chuan a dawt chiah player kut a card 4 leh a hnuai lam a nih chuan All Card a dil ve thung ang
+          const nextTurnPlayer = getPlayerBySeat(next.players, nextSeat);
+          if (!isOneVsOne && nextTurnPlayer && nextTurnPlayer.isBot && !isFinished(nextTurnPlayer)) {
+            const botTargetSeat = getNextActiveSeatAfter(next.players, nextSeat);
+            const botTargetPlayer = botTargetSeat !== null ? getPlayerBySeat(next.players, botTargetSeat) : null;
+            if (botTargetPlayer && !isFinished(botTargetPlayer)) {
+              const targetCount = normalizeHand(botTargetPlayer.hand).length;
+              if (targetCount > 0 && targetCount <= BOT_ALLCARD_MAX_GIVE) {
+                next.allCardReq = {
+                  status: 'pending',
+                  leaderSeat: Number(nextSeat),
+                  bawkSeat: Number(botTargetSeat),
+                  requestedAt: Date.now()
+                };
+                next.statusText = `🃏 ${nextTurnPlayer.name} (AI)-in ${botTargetPlayer.name} hnenah All Card a dil!`;
+              }
+            }
+          }
         }
 
         await saveState(next);
@@ -1876,8 +1913,6 @@
         let customDelay;
         if (req && (req.status === 'accepted' || req.status === 'declined')) {
           customDelay = isFastForward() ? FF_DELAY() : 450;
-        } else if (req && req.status === 'available') {
-          customDelay = isFastForward() ? FF_DELAY() : 2400;
         }
 
         if (gameState.lastEvent && gameState.lastEvent.type === 'bawk') {
@@ -2094,9 +2129,12 @@
         tickTurnTimer();
       }
 
+      // ============================================================
+      // ALL CARD SYSTEM (ALWAYS ON NEXT PLAYER + MAX 5 CARDS + BOT <= 4)
+      // ============================================================
       function getActiveAllCardReq() {
-        if (!gameState || gameState.status !== 'resolving') return null;
-        if (isOneVsOnePhase(gameState)) return null;
+        if (!gameState || isOneVsOnePhase(gameState)) return null;
+        if (gameState.status !== 'playing' && gameState.status !== 'resolving') return null;
         return gameState.allCardReq || null;
       }
 
@@ -2114,44 +2152,66 @@
         else btn.style.left = 'calc(100% + 6px)';
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          requestAllCardFromLeader();
+          requestAllCardFromNextPlayer();
         });
         box.appendChild(btn);
         allCardBtns[slot] = btn;
         return btn;
       }
 
-      async function requestAllCardFromLeader() {
-        if (isOneVsOnePhase(gameState)) return;
-        const req = getActiveAllCardReq();
-        if (!req || req.status !== 'available') return;
-        if (Number(req.leaderSeat) !== Number(mySeat)) return;
+      async function requestAllCardFromNextPlayer() {
+        if (!gameState || isOneVsOnePhase(gameState) || isDealing()) return;
+        if (gameState.status !== 'playing' && gameState.status !== 'resolving') return;
+        const req = gameState.allCardReq;
+        if (req && req.status === 'pending') return;
+
+        const me = getCurrentHumanPlayer();
+        if (!me || isFinished(me)) return;
+        const leaderSeat = Number(me.seat);
+        const targetSeat = getAlwaysVisibleAllCardTargetSeat(gameState, leaderSeat);
+        if (targetSeat === null) return;
+
+        const targetPlayer = getPlayerBySeat(gameState.players, targetSeat);
+        if (!targetPlayer || isFinished(targetPlayer)) return;
+        const targetCardCount = normalizeHand(targetPlayer.hand).length;
+
+        if (targetCardCount <= 0) {
+          showToast(`${targetPlayer.name} kutah card a awm tawh lo.`);
+          return;
+        }
+        if (targetCardCount > ALLCARD_MAX_GIVE) {
+          showToast(`All Card maximum pek theih tur chu ${ALLCARD_MAX_GIVE} cards a ni (${targetPlayer.name}-in ${targetCardCount} a nei).`);
+          return;
+        }
 
         clearTimeout(resolveTimeout);
         const next = JSON.parse(JSON.stringify(gameState));
         next.players = normalizeArray(next.players).map(normalizePlayer);
         next.trick = normalizeTrick(next.trick);
-        const leader = getPlayerBySeat(next.players, req.leaderSeat);
-        const bawkPlayer = getPlayerBySeat(next.players, req.bawkSeat);
+        const leader = getPlayerBySeat(next.players, leaderSeat);
+        const bawkPlayer = getPlayerBySeat(next.players, targetSeat);
         next.allCardReq = {
-          ...req,
           status: 'pending',
+          leaderSeat,
+          bawkSeat: targetSeat,
           requestedAt: Date.now()
         };
-        next.statusText = `🃏 ${leader ? leader.name : 'Leader'}-in ${bawkPlayer ? bawkPlayer.name : ''} hnenah All Card a dil!`;
+        next.statusText = `🃏 ${leader ? leader.name : 'Player'}-in ${bawkPlayer ? bawkPlayer.name : ''} hnenah All Card (${targetCardCount} cards) a dil!`;
         await saveState(next);
       }
 
       function renderAllCardUI() {
-        const req = isOneVsOnePhase(gameState) ? null : getActiveAllCardReq();
-        const iAmLeader = !!req && Number(req.leaderSeat) === Number(mySeat);
-        const iAmBawkPerson = !!req && Number(req.bawkSeat) === Number(mySeat);
+        const req = getActiveAllCardReq();
+        const iAmBawkPerson = !!req && req.status === 'pending' && Number(req.bawkSeat) === Number(mySeat);
+        const alwaysTargetSeat = (!isDealing() && (!req || req.status !== 'pending'))
+          ? getAlwaysVisibleAllCardTargetSeat(gameState, mySeat)
+          : null;
 
         ['bottom', 'left', 'top', 'right'].forEach((slot, rel) => {
           const seat = (Number(mySeat) + rel) % 4;
           const btn = getAllCardBtn(slot);
           if (!btn) return;
-          if (req && req.status === 'available' && iAmLeader && Number(req.bawkSeat) === seat) {
+          if (alwaysTargetSeat !== null && Number(alwaysTargetSeat) === seat) {
             btn.style.display = 'block';
           } else {
             btn.style.display = 'none';
@@ -2160,9 +2220,9 @@
 
         const bar = document.getElementById('allcard-bar');
         const fromNameEl = document.getElementById('allcard-from-name');
-        if (req && req.status === 'pending' && iAmBawkPerson) {
+        if (iAmBawkPerson) {
           const leader = getPlayerBySeat(gameState.players, req.leaderSeat);
-          if (fromNameEl) fromNameEl.textContent = leader ? leader.name : 'Leader';
+          if (fromNameEl) fromNameEl.textContent = leader ? leader.name : 'Player';
           bar.classList.remove('hidden');
           bar.classList.add('flex');
         } else {
@@ -2199,20 +2259,66 @@
             return;
           }
         }
+
         const next = JSON.parse(JSON.stringify(gameState));
         next.players = normalizeArray(next.players).map(normalizePlayer);
         next.trick = normalizeTrick(next.trick);
         const leader = getPlayerBySeat(next.players, req.leaderSeat);
         const bawkPlayer = getPlayerBySeat(next.players, req.bawkSeat);
-        next.allCardReq = { ...req, status: accept ? 'accepted' : 'declined' };
-        next.statusText = accept
-          ? `✅ ${bawkPlayer ? bawkPlayer.name : ''} a Accept! Card zawng zawng ${leader ? leader.name : ''} hnenah a in-belh!`
-          : `❌ ${bawkPlayer ? bawkPlayer.name : ''} a Decline! Game a zawm leh nghal.`;
+        const wasResolving = next.status === 'resolving';
+
+        if (accept && leader && bawkPlayer && Number(leader.seat) !== Number(bawkPlayer.seat) && bawkPlayer.hand.length > 0) {
+          const giveCount = bawkPlayer.hand.length;
+          leader.hand = sortCards([...leader.hand, ...bawkPlayer.hand]);
+          bawkPlayer.hand = [];
+          if (isFinished(leader)) {
+            const lostOrder = leader.finishedOrder;
+            next.players.forEach(p => {
+              if (p !== leader && isFinished(p) && p.finishedOrder > lostOrder) p.finishedOrder -= 1;
+            });
+            next.winnersCount = Math.max(0, (next.winnersCount || 0) - 1);
+            leader.finishedOrder = null;
+          }
+          if (!isFinished(bawkPlayer)) {
+            next.winnersCount = (next.winnersCount || 0) + 1;
+            bawkPlayer.finishedOrder = next.winnersCount;
+          }
+
+          if (wasResolving) {
+            next.allCardReq = { ...req, status: 'accepted' };
+            next.statusText = `✅ ${bawkPlayer.name}-in All Card (${giveCount}) ${leader.name} hnenah a pe!`;
+          } else {
+            next.allCardReq = null;
+            const remaining = next.players.filter(p => !isFinished(p));
+            if (remaining.length <= 1) {
+              if (remaining.length === 1) remaining[0].finishedOrder = 4;
+              next.status = 'finished';
+              next.statusText = 'Game a tawp ta!';
+            } else {
+              let nextTurn = Number(next.turnSeat);
+              if (isFinished(getPlayerBySeat(next.players, nextTurn)) || normalizeHand(getPlayerBySeat(next.players, nextTurn).hand).length === 0) {
+                nextTurn = findNextActiveSeat(next.players, nextTurn);
+              }
+              next.turnSeat = nextTurn;
+              next.status = 'playing';
+              next.statusText = `✅ ${bawkPlayer.name}-in All Card (${giveCount}) ${leader.name} hnenah a pe!`;
+            }
+          }
+        } else {
+          if (wasResolving) {
+            next.allCardReq = { ...req, status: 'declined' };
+            next.statusText = `❌ ${bawkPlayer ? bawkPlayer.name : ''} a Decline! Game a zawm leh nghal.`;
+          } else {
+            next.allCardReq = null;
+            next.statusText = `❌ ${bawkPlayer ? bawkPlayer.name : ''} a Decline! Game a zawm leh nghal.`;
+          }
+        }
+
         await saveState(next);
       }
 
       function updateAllCardState() {
-        if (isOneVsOnePhase(gameState)) {
+        if (isOneVsOnePhase(gameState) || isDealing()) {
           stopAllCard();
           return;
         }
@@ -2235,7 +2341,7 @@
               if (bawkPlayer && bawkPlayer.isBot) {
                 allCardAutoTimeout = setTimeout(() => {
                   if (allCardKey === capturedKey) {
-                    const acceptByBot = normalizeHand(bawkPlayer.hand).length >= 6;
+                    const acceptByBot = normalizeHand(bawkPlayer.hand).length <= BOT_ALLCARD_MAX_GIVE;
                     respondAllCard(acceptByBot, { auto: true });
                   }
                 }, isFastForward() ? FF_DELAY() : 900);
@@ -2257,6 +2363,7 @@
         clearTimeout(aiTimeout);
         if (!gameState || gameState.status !== 'playing') return;
         if (isDealing()) return;
+        if (gameState.allCardReq && gameState.allCardReq.status === 'pending') return;
         if (mode === 'online' && gameState.hostUid !== myUid) return;
 
         const current = getPlayerBySeat(gameState.players, gameState.turnSeat);
@@ -2265,6 +2372,7 @@
         aiTimeout = setTimeout(() => {
           if (!gameState || gameState.status !== 'playing') return;
           if (isDealing()) return;
+          if (gameState.allCardReq && gameState.allCardReq.status === 'pending') return;
           const bot = getPlayerBySeat(gameState.players, gameState.turnSeat);
           if (!bot || !bot.isBot) return;
 
@@ -2425,8 +2533,8 @@
         });
 
         const diamondEl = document.getElementById('trick-diamond');
-        const trickH = Math.max(34, Math.min(84, Math.floor((diamondEl.clientHeight || 0) * 0.4)));
-        const trickW = Math.round(trickH * 0.7);
+        const trickH = Math.max(42, Math.min(92, Math.floor((diamondEl.clientHeight || 0) * 0.44)));
+        const trickW = Math.round(trickH * 0.71);
         normalizeArray(gameState.trick).forEach(entry => {
           if (!entry || !entry.card) return;
           const slot = getVisualSlot(entry.seat);
@@ -2448,7 +2556,8 @@
 
         const dealing = isDealing();
         const shown = dealShown();
-        const isMyTurn = gameState.status === 'playing' && Number(gameState.turnSeat) === Number(me.seat) && !dealing;
+        const reqPending = !!(gameState.allCardReq && gameState.allCardReq.status === 'pending');
+        const isMyTurn = gameState.status === 'playing' && Number(gameState.turnSeat) === Number(me.seat) && !dealing && !reqPending;
         const playable = computePlayableIds(gameState, me.seat);
         const hintEl = document.getElementById('helper-hint');
         const actionBar = document.getElementById('action-buttons-bar');
@@ -2468,6 +2577,9 @@
         if (dealing) {
           hintEl.textContent = dealPhase === 1 ? '🔀 Card Shuffle mek...'
             : (dealPhase === 2 ? '🃏 Card sem mek...' : (gameState.statusText || ''));
+        } else if (reqPending && Number(gameState.allCardReq.bawkSeat) === Number(me.seat)) {
+          const leader = getPlayerBySeat(gameState.players, gameState.allCardReq.leaderSeat);
+          hintEl.textContent = `🃏 ${leader ? leader.name : 'Player'}-in All Card (${cards.length}) a dil!`;
         } else if (isMyTurn) {
           if (gameState.isFirstTurnOfGame && trickLen === 0) {
             hintEl.textContent = '👉 Akpui (A♠) chiah a den theih! Thlang la deng rawh.';
@@ -2498,9 +2610,9 @@
         const rootEl = document.getElementById('app-root');
         const viewH = (rootEl && rootEl.clientHeight) || window.innerHeight;
         const viewW = (rootEl && rootEl.clientWidth) || window.innerWidth;
-        const handH = Math.round(Math.min(96, Math.max(58, viewH * 0.21)));
-        const baseW = Math.round(handH * 0.68);
-        const MIN_W = 38;
+        const handH = Math.round(Math.min(100, Math.max(62, viewH * 0.215)));
+        const baseW = Math.round(handH * 0.71);
+        const MIN_W = 40;
         const GAP = 4;
         const availW = Math.max(200, (container.clientWidth || (viewW - 24)) - 8);
         let cardW = baseW;
@@ -2558,7 +2670,8 @@
         if (!me) return;
         mySeat = Number(me.seat);
 
-        const isMyTurn = gameState.status === 'playing' && Number(gameState.turnSeat) === Number(me.seat);
+        const reqPending = !!(gameState.allCardReq && gameState.allCardReq.status === 'pending');
+        const isMyTurn = gameState.status === 'playing' && Number(gameState.turnSeat) === Number(me.seat) && !reqPending;
         const playable = computePlayableIds(gameState, me.seat);
         const ledRawngNorm = getEffectiveLedRawng(gameState);
 
@@ -2578,11 +2691,113 @@
         renderPlayerHand();
       });
 
+      // PIP COORDINATES FOR NUMBER CARDS (2-10) IN [0..100] CARD SPACE
+      const PIP_LAYOUTS = {
+        2:  [[50, 26, false], [50, 74, true]],
+        3:  [[50, 24, false], [50, 50, false], [50, 76, true]],
+        4:  [[34, 26, false], [66, 26, false], [34, 74, true], [66, 74, true]],
+        5:  [[34, 26, false], [66, 26, false], [50, 50, false], [34, 74, true], [66, 74, true]],
+        6:  [[34, 25, false], [66, 25, false], [34, 50, false], [66, 50, false], [34, 75, true], [66, 75, true]],
+        7:  [[34, 25, false], [66, 25, false], [50, 38, false], [34, 50, false], [66, 50, false], [34, 75, true], [66, 75, true]],
+        8:  [[34, 25, false], [66, 25, false], [50, 38, false], [34, 50, false], [66, 50, false], [50, 62, true], [34, 75, true], [66, 75, true]],
+        9:  [[34, 23, false], [66, 23, false], [34, 41, false], [66, 41, false], [50, 50, false], [34, 59, true], [66, 59, true], [34, 77, true], [66, 77, true]],
+        10: [[34, 23, false], [66, 23, false], [50, 32, false], [34, 41, false], [66, 41, false], [34, 59, true], [66, 59, true], [50, 68, true], [34, 77, true], [66, 77, true]]
+      };
+
+      function buildCardArtworkSVG(nc, meta) {
+        const ink = meta.colorHex;
+        const gold = meta.goldHex;
+        const goldHi = meta.goldLight;
+        const suitD = meta.svgPath;
+
+        const filigreeBorder = `
+          <rect x="3.5" y="3.5" width="93" height="133" rx="6" ry="6" fill="none" stroke="${gold}" stroke-width="1.4" opacity="0.82"/>
+          <rect x="5.8" y="5.8" width="88.4" height="128.4" rx="4.5" ry="4.5" fill="none" stroke="${goldHi}" stroke-width="0.65" opacity="0.65"/>
+          <path d="M6 21 C11 16, 15 11, 21 6 M6 15 C10 11, 12 9, 15 6 M6 119 C11 124, 15 129, 21 134 M94 21 C89 16, 85 11, 79 6 M94 119 C89 124, 85 129, 79 134" fill="none" stroke="${gold}" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>
+          <circle cx="11.5" cy="11.5" r="1.4" fill="${gold}" opacity="0.8"/>
+          <circle cx="88.5" cy="11.5" r="1.4" fill="${gold}" opacity="0.8"/>
+          <circle cx="11.5" cy="128.5" r="1.4" fill="${gold}" opacity="0.8"/>
+          <circle cx="88.5" cy="128.5" r="1.4" fill="${gold}" opacity="0.8"/>
+        `;
+
+        const cornerIndex = `
+          <g transform="translate(8, 8)">
+            <text x="5.5" y="12.5" text-anchor="middle" font-size="${nc.label === '10' ? '11.5' : '13.5'}" font-weight="900" fill="${ink}" font-family="Georgia, 'Times New Roman', serif">${nc.label}</text>
+            <g transform="translate(0.5, 14.5) scale(0.10)">
+              <path d="${suitD}" fill="${ink}"/>
+            </g>
+          </g>
+          <g transform="translate(92, 132) rotate(180)">
+            <text x="5.5" y="12.5" text-anchor="middle" font-size="${nc.label === '10' ? '11.5' : '13.5'}" font-weight="900" fill="${ink}" font-family="Georgia, 'Times New Roman', serif">${nc.label}</text>
+            <g transform="translate(0.5, 14.5) scale(0.10)">
+              <path d="${suitD}" fill="${ink}"/>
+            </g>
+          </g>
+        `;
+
+        let centerArt = '';
+        if (nc.rank === 14) {
+          // Ace: Ornate gold filigree medallion + suit emblem (1000160836.jpg style)
+          centerArt = `
+            <g transform="translate(50, 70)">
+              <path d="M0 -30 C16 -24, 28 -10, 26 6 C24 20, 12 28, 0 32 C-12 28, -24 20, -26 6 C-28 -10, -16 -24, 0 -30 Z" fill="none" stroke="${gold}" stroke-width="1.5" opacity="0.85"/>
+              <path d="M-24 -12 C-32 -18, -32 -4, -22 2 M24 -12 C32 -18, 32 -4, 22 2 M-20 18 C-28 24, -18 32, -10 26 M20 18 C28 24, 18 32, 10 26" fill="none" stroke="${goldHi}" stroke-width="1.3" stroke-linecap="round"/>
+              <g transform="translate(-21, -21) scale(0.42)">
+                <path d="${suitD}" fill="${ink}" stroke="${goldHi}" stroke-width="2.5"/>
+              </g>
+              <circle cx="0" cy="1" r="5.5" fill="${goldHi}" opacity="0.9"/>
+              <circle cx="0" cy="1" r="2.3" fill="${ink}"/>
+            </g>
+          `;
+        } else if (nc.rank >= 11) {
+          // Court Cards (J, Q, K): Mirrored royal portrait frame with gold & suit accents
+          const crownColor = nc.rank === 13 ? goldHi : (nc.rank === 12 ? '#f59e0b' : gold);
+          const halfPortrait = `
+            <g>
+              <path d="M27 65 L27 36 C27 29, 34 25, 50 25 C66 25, 73 29, 73 36 L73 65 Z" fill="#fef9ec" stroke="${gold}" stroke-width="1.2"/>
+              <path d="M31 65 L35 43 L65 43 L69 65 Z" fill="${ink}" opacity="0.88"/>
+              <path d="M36 43 L50 56 L64 43" fill="none" stroke="${goldHi}" stroke-width="1.6"/>
+              <circle cx="50" cy="36" r="6.5" fill="#fde6c4" stroke="${ink}" stroke-width="1.1"/>
+              <path d="M42 30 L45 22 L50 26 L55 22 L58 30 Z" fill="${crownColor}" stroke="${ink}" stroke-width="0.9"/>
+              <g transform="translate(56, 48) scale(0.14)">
+                <path d="${suitD}" fill="${goldHi}"/>
+              </g>
+            </g>
+          `;
+          centerArt = `
+            <rect x="24" y="21" width="52" height="98" rx="4" fill="#fffaf0" stroke="${gold}" stroke-width="1.2"/>
+            ${halfPortrait}
+            <g transform="translate(100, 140) rotate(180)">
+              ${halfPortrait}
+            </g>
+            <line x1="25" y1="70" x2="75" y2="70" stroke="${gold}" stroke-width="1.3"/>
+            <circle cx="50" cy="70" r="3.4" fill="${goldHi}" stroke="${ink}" stroke-width="0.9"/>
+          `;
+        } else {
+          // Number Cards (2-10): Authentic pip placement
+          const pips = PIP_LAYOUTS[nc.rank] || [[50, 50, false]];
+          centerArt = pips.map(([px, py, inv]) => {
+            const rot = inv ? ' rotate(180)' : '';
+            return `<g transform="translate(${px}, ${py})${rot}">
+              <g transform="translate(-7, -7) scale(0.14)">
+                <path d="${suitD}" fill="${ink}"/>
+              </g>
+            </g>`;
+          }).join('');
+        }
+
+        return `<svg viewBox="0 0 100 140" width="100%" height="100%" style="display:block;pointer-events:none;" xmlns="http://www.w3.org/2000/svg">
+          ${filigreeBorder}
+          ${cornerIndex}
+          ${centerArt}
+        </svg>`;
+      }
+
       function buildCardDOM(card, opts = {}) {
         const nc = normalizeCard(card) || { id: 'A-Ak', rawng: 'Ak', suit: 'Ak', rank: 14, label: 'A' };
         const meta = RAWNG_INFO[nc.rawng] || RAWNG_INFO.Ak;
-        const w = opts.w || 50;
-        const h = opts.h || 72;
+        const w = opts.w || 52;
+        const h = opts.h || 74;
         const div = document.createElement('div');
         div.className = `game-card ${meta.textClass}`;
         div.style.width = `${w}px`;
@@ -2615,18 +2830,7 @@
           }
         }
 
-        const labelPx = Math.max(10, Math.round(h * 0.2));
-        const smallPx = Math.max(9, Math.round(h * 0.17));
-        const bigPx = Math.max(16, Math.round(h * 0.4));
-
-        div.style.color = meta.colorHex;
-        div.innerHTML = `
-          <div style="position:absolute;left:4px;top:3px;line-height:1;text-align:center;color:${meta.colorHex}">
-            <div style="font-size:${labelPx}px;font-weight:900;letter-spacing:-0.5px">${nc.label}</div>
-            <div style="font-size:${smallPx}px;font-weight:900;margin-top:1px">${meta.symbol}</div>
-          </div>
-          <div style="position:absolute;right:${Math.round(w * 0.1)}px;bottom:${Math.round(h * 0.06)}px;font-size:${bigPx}px;font-weight:900;line-height:1;color:${meta.colorHex}">${meta.symbol}</div>
-        `;
+        div.innerHTML = buildCardArtworkSVG(nc, meta);
         return div;
       }
 

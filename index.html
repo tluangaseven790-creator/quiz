@@ -784,16 +784,24 @@
         return null;
       }
 
-      function getAlwaysVisibleAllCardTargetSeat(st = gameState, viewerSeat = mySeat) {
+      // AI-in All Card a dil theih hun chu nangmah i bawk hun (victim chu nangmah i nih) chiah a ni.
+      function getBotBawkAllCardTargetSeat(st = gameState, botSeat = null, victimSeat = null) {
         if (!st || !st.players || isOneVsOnePhase(st)) return null;
-        if (st.status !== 'playing' && st.status !== 'resolving') return null;
-        const me = getPlayerBySeat(st.players, viewerSeat);
-        if (!me || isFinished(me)) return null;
-        const targetSeat = getNextActiveSeatAfter(st.players, viewerSeat);
-        if (targetSeat === null || Number(targetSeat) === Number(viewerSeat)) return null;
-        const targetPl = getPlayerBySeat(st.players, targetSeat);
-        if (!targetPl || isFinished(targetPl) || normalizeHand(targetPl.hand).length === 0) return null;
-        return Number(targetSeat);
+        if (botSeat === null || botSeat === undefined || victimSeat === null || victimSeat === undefined) return null;
+
+        const botPl = getPlayerBySeat(st.players, botSeat);
+        if (!botPl || !botPl.isBot || isFinished(botPl)) return null;
+
+        const me = getCurrentHumanPlayer();
+        if (!me || isFinished(me) || Number(victimSeat) !== Number(me.seat)) return null;
+
+        const victimPl = getPlayerBySeat(st.players, victimSeat);
+        if (!victimPl || victimPl.isBot || isFinished(victimPl)) return null;
+
+        const vCount = normalizeHand(victimPl.hand).length;
+        if (vCount <= 0 || vCount > BOT_ALLCARD_MAX_GIVE) return null;
+
+        return Number(victimPl.seat);
       }
 
       function canISurrender() {
@@ -1727,6 +1735,23 @@
 
             next.statusText = `💥 ${player.name}-in rawng dang a deng! ${victim.name} a BAWK!`;
             next.lastEvent = { type: 'bawk', ts: Date.now(), victim: victim.seat };
+
+            // AI-in All Card a dil hun chu nangmah i bawk hun chiah a ni!
+            if (!isOneVsOne && victim && !victim.isBot && !isFinished(victim)) {
+              const aiBawker = next.players.find(p => p.isBot && !isFinished(p));
+              if (aiBawker) {
+                const aiTargetSeat = getBotBawkAllCardTargetSeat(next, aiBawker.seat, victim.seat);
+                if (aiTargetSeat !== null) {
+                  next.allCardReq = {
+                    status: 'pending',
+                    leaderSeat: Number(aiBawker.seat),
+                    bawkSeat: Number(aiTargetSeat),
+                    requestedAt: Date.now()
+                  };
+                  next.statusText = `🃏 ${aiBawker.name} (AI)-in i bawk avangin All Card a dil!`;
+                }
+              }
+            }
           } else if (isTrickComplete) {
             next.status = 'resolving';
             const winnerEntry = next.trick
@@ -1755,24 +1780,6 @@
               const nextSeat = findNextActiveSeat(next.players, targetSeat);
               next.turnSeat = nextSeat;
               next.statusText = '';
-
-              const nextTurnPlayer = getPlayerBySeat(next.players, nextSeat);
-              if (!isOneVsOne && nextTurnPlayer && nextTurnPlayer.isBot && !isFinished(nextTurnPlayer)) {
-                const botTargetSeat = getNextActiveSeatAfter(next.players, nextSeat);
-                const botTargetPlayer = botTargetSeat !== null ? getPlayerBySeat(next.players, botTargetSeat) : null;
-                if (botTargetPlayer && !isFinished(botTargetPlayer)) {
-                  const targetCount = normalizeHand(botTargetPlayer.hand).length;
-                  if (targetCount > 0 && targetCount <= BOT_ALLCARD_MAX_GIVE) {
-                    next.allCardReq = {
-                      status: 'pending',
-                      leaderSeat: Number(nextSeat),
-                      bawkSeat: Number(botTargetSeat),
-                      requestedAt: Date.now()
-                    };
-                    next.statusText = `🃏 ${nextTurnPlayer.name} (AI)-in ${botTargetPlayer.name} hnenah All Card a dil!`;
-                  }
-                }
-              }
             }
           }
 
@@ -2200,8 +2207,8 @@
         const me = getCurrentHumanPlayer();
         if (!me || isFinished(me)) return;
         const leaderSeat = Number(me.seat);
-        const targetSeat = getAlwaysVisibleAllCardTargetSeat(gameState, leaderSeat);
-        if (targetSeat === null) return;
+        const targetSeat = getNextActiveSeatAfter(gameState.players, leaderSeat);
+        if (targetSeat === null || Number(targetSeat) === leaderSeat) return;
 
         const targetPlayer = getPlayerBySeat(gameState.players, targetSeat);
         if (!targetPlayer || isFinished(targetPlayer)) return;
@@ -2235,15 +2242,18 @@
       function renderAllCardUI() {
         const req = getActiveAllCardReq();
         const iAmBawkPerson = !!req && req.status === 'pending' && Number(req.bawkSeat) === Number(mySeat);
-        const alwaysTargetSeat = (!isDealing() && (!req || req.status !== 'pending'))
-          ? getAlwaysVisibleAllCardTargetSeat(gameState, mySeat)
-          : null;
+        const me = getCurrentHumanPlayer();
+        const canShowMyAllCardBtn = !isDealing()
+          && (!req || req.status !== 'pending')
+          && !!me && !isFinished(me)
+          && gameState && (gameState.status === 'playing' || gameState.status === 'resolving');
+        const nextSeat = canShowMyAllCardBtn ? getNextActiveSeatAfter(gameState.players, mySeat) : null;
 
         ['bottom', 'left', 'top', 'right'].forEach((slot, rel) => {
           const seat = (Number(mySeat) + rel) % 4;
           const btn = getAllCardBtn(slot);
           if (!btn) return;
-          if (alwaysTargetSeat !== null && Number(alwaysTargetSeat) === seat) {
+          if (nextSeat !== null && Number(nextSeat) === seat) {
             btn.style.display = 'block';
           } else {
             btn.style.display = 'none';

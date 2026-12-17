@@ -350,27 +350,45 @@
 <body class="felt-dots">
 <div id="app-root">
 
+  <!-- HIDDEN PHOTO FILE INPUT -->
+  <input id="profile-photo-file" type="file" accept="image/*" class="hidden" />
+
   <!-- LEFT CORNER: CHHUAK BUTTON -->
   <button id="btn-exit-game" type="button"
     class="hidden fixed top-2 left-2.5 z-40 px-3 py-1 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/40 text-xs font-bold text-white shadow-lg transition cursor-pointer">
     Chhuak
   </button>
 
-  <!-- RIGHT CORNER: ROOM PILL, CHAT & MUSIC ON/OFF -->
-  <div id="top-right-controls" class="fixed top-2 right-2.5 z-40 flex items-center gap-1.5">
-    <button id="btn-room-pill" type="button" class="hidden items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-200 text-xs font-bold shadow-lg cursor-pointer">
-      <span>Room:</span>
-      <span id="header-room-code" class="font-mono tracking-wider text-amber-300">----</span>
+  <!-- RIGHT CORNER: KIL 4 NEI PROFILE BOX (BIAL THLALAK + HMING) + CONTROLS -->
+  <div id="top-right-controls" class="fixed top-2 right-2.5 z-40 flex items-start gap-1.5">
+    <button id="btn-open-profile" type="button"
+      class="hidden flex-col items-center justify-center px-2 py-1 rounded-xl bg-slate-950/85 hover:bg-slate-900 border border-amber-400/50 shadow-lg transition active:scale-95 cursor-pointer min-w-[58px] max-w-[84px]"
+      title="Profile">
+      <div id="header-profile-circle"
+        class="w-7 h-7 rounded-full bg-emerald-800 border border-amber-300/70 flex items-center justify-center text-sm overflow-hidden shrink-0">
+        🧑
+      </div>
+      <span id="header-profile-name"
+        class="mt-0.5 text-[10px] font-extrabold text-amber-200 truncate w-full text-center leading-tight">
+        Player
+      </span>
     </button>
 
-    <button id="btn-chat" type="button" class="hidden relative px-2.5 py-1 rounded-xl bg-slate-950/75 hover:bg-slate-900 border border-white/15 text-white text-xs shadow-lg transition cursor-pointer" title="Chat">
-      💬
-      <span id="chat-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-black items-center justify-center leading-4 text-center">0</span>
-    </button>
+    <div class="flex items-center gap-1.5 mt-0.5">
+      <button id="btn-room-pill" type="button" class="hidden items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-200 text-xs font-bold shadow-lg cursor-pointer">
+        <span>Room:</span>
+        <span id="header-room-code" class="font-mono tracking-wider text-amber-300">----</span>
+      </button>
 
-    <button id="btn-sound-toggle" type="button" class="px-2.5 py-1 rounded-xl bg-slate-950/75 hover:bg-slate-900 border border-white/15 text-white text-xs shadow-lg transition cursor-pointer" title="Game Sound On/Off">
-      🎵
-    </button>
+      <button id="btn-chat" type="button" class="hidden relative px-2.5 py-1 rounded-xl bg-slate-950/75 hover:bg-slate-900 border border-white/15 text-white text-xs shadow-lg transition cursor-pointer" title="Chat">
+        💬
+        <span id="chat-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-black items-center justify-center leading-4 text-center">0</span>
+      </button>
+
+      <button id="btn-sound-toggle" type="button" class="px-2.5 py-1 rounded-xl bg-slate-950/75 hover:bg-slate-900 border border-white/15 text-white text-xs shadow-lg transition cursor-pointer" title="Game Sound On/Off">
+        🎵
+      </button>
+    </div>
   </div>
 
   <!-- VIEW 0: LOGIN GATE (1. Enter your name -> 2. Google -> 3. Email/Password) -->
@@ -426,20 +444,12 @@
     </div>
   </section>
 
-  <!-- VIEW 1: MAIN MENU (LOGGED-IN / ENTERED PLAYER) -->
+  <!-- VIEW 1: MAIN MENU -->
   <main id="view-menu" class="hidden flex-1 min-h-0 flex px-4 py-2 overflow-y-auto z-20">
     <div class="my-auto mx-auto w-full max-w-4xl bg-slate-950/80 backdrop-blur-xl border border-amber-400/30 rounded-3xl p-4 sm:p-5 shadow-2xl grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
       <div>
         <div class="text-center mb-3">
           <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">♠♥InBawk♣♦</h2>
-          <div class="mt-1.5 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-emerald-200">
-            <span>✅</span>
-            <span id="menu-logged-name">Player</span>
-            <span id="menu-logged-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 font-black">Guest</span>
-            <button id="btn-switch-account" type="button" class="ml-1 underline text-amber-300 hover:text-amber-200 text-[11px] font-black cursor-pointer">
-              Switch / Logout
-            </button>
-          </div>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
@@ -552,7 +562,7 @@
 
     <!-- SURRENDER BUTTON -->
     <button id="btn-surrender" type="button"
-      class="hidden fixed top-10 left-2.5 z-40 items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/50 text-white text-[11px] font-black shadow-lg backdrop-blur-md transition active:scale-95 cursor-pointer"
+      class="hidden fixed top-14 left-2.5 z-40 items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/50 text-white text-[11px] font-black shadow-lg backdrop-blur-md transition active:scale-95 cursor-pointer"
       title="Surrender">
       <span>🏳️</span>
       <span>Surrender</span>
@@ -563,7 +573,7 @@
       <!-- LEFT SEAT -->
       <div class="flex flex-col items-center justify-center z-10 shrink-0">
         <div id="box-seat-left" class="relative flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[88px]">
-          <div id="avatar-seat-left" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5">🧑</div>
+          <div id="avatar-seat-left" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5 overflow-hidden">🧑</div>
           <span id="name-seat-left" class="text-[11px] font-extrabold text-white truncate w-full text-center">Thangtea</span>
           <span id="badge-seat-left" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black mt-0.5">HIM</span>
           <div class="mt-0.5 px-2 py-0.5 rounded-full bg-white/10 text-[11px] font-extrabold text-amber-300">
@@ -576,7 +586,7 @@
       <div class="flex-1 min-w-0 flex flex-col items-center justify-start gap-0.5">
         <div class="flex items-center justify-center gap-2 w-full shrink-0">
           <div id="box-seat-top" class="relative flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[88px] shrink-0">
-            <div id="avatar-seat-top" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5">🧑</div>
+            <div id="avatar-seat-top" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5 overflow-hidden">🧑</div>
             <span id="name-seat-top" class="text-[11px] font-extrabold text-white truncate w-full text-center">Mawii</span>
             <span id="badge-seat-top" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black mt-0.5">HIM</span>
             <div class="mt-0.5 px-2 py-0.5 rounded-full bg-white/10 text-[11px] font-extrabold text-amber-300">
@@ -597,7 +607,7 @@
       <!-- RIGHT SEAT -->
       <div class="flex flex-col items-center justify-center z-10 shrink-0">
         <div id="box-seat-right" class="relative flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[88px]">
-          <div id="avatar-seat-right" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5">🧑</div>
+          <div id="avatar-seat-right" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5 overflow-hidden">🧑</div>
           <span id="name-seat-right" class="text-[11px] font-extrabold text-white truncate w-full text-center">Rema</span>
           <span id="badge-seat-right" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black mt-0.5">HIM</span>
           <div class="mt-0.5 px-2 py-0.5 rounded-full bg-white/10 text-[11px] font-extrabold text-amber-300">
@@ -611,7 +621,7 @@
     <div class="w-full bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-transparent pt-4 pb-2.5 px-2 flex flex-col items-center shrink-0 z-20">
       <div class="w-full max-w-5xl flex items-center justify-between gap-2 px-1 mb-1 min-h-[26px]">
         <div id="box-seat-bottom" class="relative flex items-center gap-1.5 px-2.5 py-0.5 rounded-xl bg-slate-900/90 border-2 border-white/15 transition-all shrink-0">
-          <span class="text-sm">🧑</span>
+          <span id="avatar-seat-bottom" class="w-5 h-5 rounded-full bg-emerald-800 flex items-center justify-center text-xs overflow-hidden shrink-0">🧑</span>
           <span id="name-seat-bottom" class="text-xs font-extrabold text-white truncate max-w-[110px]">Lal Rin</span>
           <span class="text-[11px] font-black text-amber-300 bg-white/10 px-1.5 py-0.5 rounded-md">
             <span id="count-seat-bottom">13</span> cards
@@ -636,8 +646,49 @@
     </div>
   </section>
 
+  <!-- PROFILE MODAL (EDIT PHOTO + HMING THLAK + SWITCH / LOGOUT) -->
+  <div id="modal-profile" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
+    <div class="my-auto bg-slate-950 border-2 border-amber-400/45 rounded-3xl max-w-xs w-full p-4 shadow-2xl text-center">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-black uppercase tracking-wider text-amber-300">Player Profile</span>
+        <button id="btn-profile-close" type="button" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">✕</button>
+      </div>
+
+      <!-- PROFILE PHOTO CIRCLE + EDIT PHOTO -->
+      <div class="flex flex-col items-center mb-3">
+        <div id="modal-profile-circle"
+          class="w-20 h-20 rounded-full bg-emerald-800 border-2 border-amber-300 flex items-center justify-center text-4xl overflow-hidden shadow-lg mb-2">
+          🧑
+        </div>
+        <button id="btn-edit-profile-photo" type="button"
+          class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-amber-200 font-black text-xs transition cursor-pointer">
+          📷 Edit Profile Photo
+        </button>
+      </div>
+
+      <!-- HMING THLAK -->
+      <div class="mb-3 text-left">
+        <label for="profile-name-input" class="block text-[11px] font-extrabold text-emerald-200 mb-1">Hming Thlak Na</label>
+        <div class="flex gap-1.5">
+          <input id="profile-name-input" type="text" maxlength="14" placeholder="Hming thar..."
+            class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-amber-400 text-xs font-bold" />
+          <button id="btn-save-profile-name" type="button"
+            class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition cursor-pointer shrink-0">
+            Save
+          </button>
+        </div>
+      </div>
+
+      <!-- SWITCH / LOGOUT -->
+      <button id="btn-switch-account" type="button"
+        class="w-full py-2.5 rounded-2xl bg-rose-600/90 hover:bg-rose-500 border border-rose-400/40 text-white font-black text-xs shadow transition cursor-pointer">
+        Switch / Logout
+      </button>
+    </div>
+  </div>
+
   <!-- CHAT PANEL -->
-  <div id="chat-panel" class="hidden fixed right-2 top-11 bottom-2 w-[270px] max-w-[72%] flex-col rounded-2xl bg-slate-950/95 border border-amber-400/40 backdrop-blur-xl shadow-2xl overflow-hidden" style="z-index:45;">
+  <div id="chat-panel" class="hidden fixed right-2 top-14 bottom-2 w-[270px] max-w-[72%] flex-col rounded-2xl bg-slate-950/95 border border-amber-400/40 backdrop-blur-xl shadow-2xl overflow-hidden" style="z-index:45;">
     <div class="flex items-center justify-between px-3 py-1.5 border-b border-white/10 shrink-0">
       <span class="text-xs font-black text-amber-300">💬 Chat</span>
       <button id="btn-chat-close" type="button" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">✕</button>
@@ -658,7 +709,7 @@
   </div>
 
   <!-- TOAST CONTAINER -->
-  <div id="toast-area" class="fixed top-10 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-[92%] max-w-sm"></div>
+  <div id="toast-area" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-[92%] max-w-sm"></div>
 
   <!-- MODAL: SURRENDER CONFIRMATION -->
   <div id="modal-surrender" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
@@ -734,7 +785,7 @@
       ];
 
       // ============================================================
-      // LOGIN GATE -> MAIN MENU (SOLO / QUICK MATCH / ROOM)
+      // PROFILE + LOGIN GATE -> MAIN MENU
       // ============================================================
       function getOrCreateGuestUid() {
         let gid = localStorage.getItem(GUEST_ID_KEY);
@@ -745,12 +796,28 @@
         return gid;
       }
 
+      function renderAvatarIntoElement(el, photoDataUrl) {
+        if (!el) return;
+        if (photoDataUrl) {
+          el.innerHTML = `<img src="${photoDataUrl}" alt="Profile" class="w-full h-full object-cover" />`;
+        } else {
+          el.textContent = '🧑';
+        }
+      }
+
       function syncProfileToKodular(profile) {
         try {
           if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
             window.AppInventor.setWebViewString(JSON.stringify({
               type: 'inbawk_profile',
-              profile
+              profile: {
+                uid: profile.uid,
+                name: profile.name,
+                authType: profile.authType,
+                provider: profile.provider,
+                email: profile.email,
+                hasPhoto: !!profile.photo
+              }
             }));
           }
         } catch (e) {}
@@ -790,7 +857,8 @@
                 name: cleanDisplayName(p.name || ''),
                 authType: p.authType === 'account' ? 'account' : 'guest',
                 provider: p.provider || 'guest',
-                email: p.email || ''
+                email: p.email || '',
+                photo: typeof p.photo === 'string' ? p.photo : ''
               };
             }
           }
@@ -801,25 +869,50 @@
           name: '',
           authType: 'guest',
           provider: 'guest',
-          email: ''
+          email: '',
+          photo: ''
         };
       }
 
       let userProfile = loadSavedProfile();
       let myUid = userProfile.uid;
 
+      function updateCornerProfileWidget() {
+        const logged = hasCompletedLogin() && !!cleanDisplayName(userProfile.name || '');
+        const btn = document.getElementById('btn-open-profile');
+        const circle = document.getElementById('header-profile-circle');
+        const nameEl = document.getElementById('header-profile-name');
+        const modalCircle = document.getElementById('modal-profile-circle');
+        const modalNameInput = document.getElementById('profile-name-input');
+        const bottomAvatar = document.getElementById('avatar-seat-bottom');
+
+        if (!btn) return;
+        if (logged) {
+          btn.classList.remove('hidden');
+          btn.classList.add('flex');
+        } else {
+          btn.classList.add('hidden');
+          btn.classList.remove('flex');
+          document.getElementById('modal-profile').classList.add('hidden');
+        }
+
+        const displayName = cleanDisplayName(userProfile.name || 'Player');
+        if (nameEl) nameEl.textContent = displayName;
+        renderAvatarIntoElement(circle, userProfile.photo);
+        renderAvatarIntoElement(modalCircle, userProfile.photo);
+        renderAvatarIntoElement(bottomAvatar, userProfile.photo);
+
+        if (modalNameInput && document.activeElement !== modalNameInput) {
+          modalNameInput.value = displayName;
+        }
+      }
+
       function syncGateAndMenuVisibility() {
         const logged = hasCompletedLogin() && !!cleanDisplayName(userProfile.name || '');
         const gateEl = document.getElementById('view-login');
         const menuEl = document.getElementById('view-menu');
-        const nameEl = document.getElementById('menu-logged-name');
-        const badgeEl = document.getElementById('menu-logged-badge');
         const gateInput = document.getElementById('gate-name-input');
 
-        if (nameEl) nameEl.textContent = cleanDisplayName(userProfile.name || 'Player');
-        if (badgeEl) {
-          badgeEl.textContent = userProfile.authType === 'account' ? userProfile.provider : 'Guest';
-        }
         if (gateInput && document.activeElement !== gateInput && userProfile.name) {
           gateInput.value = userProfile.name;
         }
@@ -835,6 +928,7 @@
           gateEl.classList.remove('hidden');
           gateEl.classList.add('flex');
         }
+        updateCornerProfileWidget();
       }
 
       function saveUserProfile(nextProfile, enterMenu = false, pushKodular = true) {
@@ -844,7 +938,8 @@
           name: cleaned,
           authType: nextProfile.authType === 'account' ? 'account' : 'guest',
           provider: nextProfile.provider || (nextProfile.authType === 'account' ? 'email' : 'guest'),
-          email: nextProfile.email || ''
+          email: nextProfile.email || '',
+          photo: typeof nextProfile.photo === 'string' ? nextProfile.photo : (userProfile.photo || '')
         };
         myUid = userProfile.uid;
         try {
@@ -856,7 +951,30 @@
           setCompletedLogin(true);
         }
         syncGateAndMenuVisibility();
+        if (gameState && gameState.players) renderTableUI();
         if (pushKodular) syncProfileToKodular(userProfile);
+      }
+
+      function compressImageToDataUrl(file, maxSize = 240, quality = 0.78) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = reject;
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = reject;
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              const ratio = Math.min(maxSize / (img.width || maxSize), maxSize / (img.height || maxSize), 1);
+              canvas.width = Math.max(1, Math.round((img.width || maxSize) * ratio));
+              canvas.height = Math.max(1, Math.round((img.height || maxSize) * ratio));
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
       }
 
       function bindFirebaseAuthListeners() {
@@ -875,7 +993,8 @@
               name: inferredName,
               authType: 'account',
               provider: provLabel,
-              email: fbUser.email || ''
+              email: fbUser.email || '',
+              photo: userProfile.photo || ''
             }, true);
           }
         });
@@ -896,7 +1015,8 @@
           name: cleanDisplayName(raw),
           authType: 'guest',
           provider: 'guest',
-          email: ''
+          email: '',
+          photo: userProfile.photo || ''
         }, true);
       });
 
@@ -922,7 +1042,8 @@
               name: nm,
               authType: 'account',
               provider: 'Google',
-              email: user.email || ''
+              email: user.email || '',
+              photo: userProfile.photo || ''
             }, true);
           }
         } catch (err) {
@@ -950,7 +1071,8 @@
             name: nm,
             authType: 'account',
             provider: 'Email',
-            email: user.email || email
+            email: user.email || email,
+            photo: userProfile.photo || ''
           }, true);
         } catch (err) {
           showToast(err && err.message ? err.message : 'Email login a hlawhtling lo.');
@@ -976,15 +1098,62 @@
             name: rawName,
             authType: 'account',
             provider: 'Email',
-            email: user.email || email
+            email: user.email || email,
+            photo: userProfile.photo || ''
           }, true);
         } catch (err) {
           showToast(err && err.message ? err.message : 'Account siam a hlawhtling lo.');
         }
       });
 
+      // PROFILE MODAL CONTROLS
+      document.getElementById('btn-open-profile').addEventListener('click', () => {
+        document.getElementById('profile-name-input').value = cleanDisplayName(userProfile.name || '');
+        renderAvatarIntoElement(document.getElementById('modal-profile-circle'), userProfile.photo);
+        document.getElementById('modal-profile').classList.remove('hidden');
+      });
+
+      document.getElementById('btn-profile-close').addEventListener('click', () => {
+        document.getElementById('modal-profile').classList.add('hidden');
+      });
+
+      document.getElementById('btn-edit-profile-photo').addEventListener('click', () => {
+        document.getElementById('profile-photo-file').click();
+      });
+
+      document.getElementById('profile-photo-file').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        try {
+          const dataUrl = await compressImageToDataUrl(file);
+          saveUserProfile({ ...userProfile, photo: dataUrl }, true);
+          showToast('Profile thlalak thlak a ni!');
+        } catch (err) {
+          showToast('Thlalak lak luh a hlawhtling lo.');
+        }
+      });
+
+      document.getElementById('btn-save-profile-name').addEventListener('click', () => {
+        const nextName = cleanDisplayName(document.getElementById('profile-name-input').value || '');
+        if (!nextName) {
+          showToast('Hming chhu lut rawh!');
+          return;
+        }
+        saveUserProfile({ ...userProfile, name: nextName }, true);
+        showToast('Hming thlak a ni!');
+      });
+
+      document.getElementById('profile-name-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          document.getElementById('btn-save-profile-name').click();
+        }
+      });
+
       // Switch / Logout back to Login Gate
       document.getElementById('btn-switch-account').addEventListener('click', async () => {
+        document.getElementById('modal-profile').classList.add('hidden');
         try {
           if (window.InBawkAuth) await window.InBawkAuth.logout();
         } catch (e) {}
@@ -994,7 +1163,8 @@
           name: '',
           authType: 'guest',
           provider: 'guest',
-          email: ''
+          email: '',
+          photo: ''
         };
         myUid = userProfile.uid;
         try {
@@ -2970,7 +3140,13 @@
 
           nameEl.textContent = cleanDisplayName(p.name) || 'Player';
           countEl.textContent = handLen;
-          if (avatarEl) avatarEl.textContent = '🧑';
+          if (avatarEl) {
+            if (p.uid === myUid && userProfile.photo) {
+              renderAvatarIntoElement(avatarEl, userProfile.photo);
+            } else {
+              avatarEl.textContent = '🧑';
+            }
+          }
 
           if (gameState.status === 'playing' && Number(gameState.turnSeat) === Number(p.seat) && !dealing) {
             box.classList.add('turn-active', 'bg-amber-950/75');

@@ -9,6 +9,73 @@
   <title>In Bawk — Mizo Card Game</title>
   <link rel="manifest" href="manifest.json">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      updateProfile,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA3uxB4fTpXyDM-E1fCp09xuz7mN6DS3sw",
+      authDomain: "inbawk.firebaseapp.com",
+      databaseURL: "https://inbawk-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "inbawk",
+      storageBucket: "inbawk.firebasestorage.app",
+      messagingSenderId: "294430010748",
+      appId: "1:294430010748:web:4d6e6ce76c550b0151c8f9",
+      measurementId: "G-YHZHNXZVNN"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const googleProvider = new GoogleAuthProvider();
+
+    window.InBawkAuth = {
+      async loginGoogle() {
+        try {
+          const res = await signInWithPopup(auth, googleProvider);
+          return res.user;
+        } catch (err) {
+          if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+            await signInWithRedirect(auth, googleProvider);
+            return null;
+          }
+          throw err;
+        }
+      },
+      async loginEmail(email, password) {
+        const res = await signInWithEmailAndPassword(auth, email, password);
+        return res.user;
+      },
+      async registerEmail(email, password, displayName) {
+        const res = await createUserWithEmailAndPassword(auth, email, password);
+        if (displayName && res.user) {
+          try {
+            await updateProfile(res.user, { displayName });
+          } catch (e) {}
+        }
+        return res.user;
+      },
+      async logout() {
+        await signOut(auth);
+      },
+      onAuthChange(cb) {
+        getRedirectResult(auth).catch(() => {});
+        return onAuthStateChanged(auth, cb);
+      }
+    };
+
+    window.dispatchEvent(new Event('inbawk-auth-ready'));
+  </script>
   <style>
     :root {
       --felt-light: #18644a;
@@ -310,12 +377,22 @@
   <main id="view-menu" class="flex-1 min-h-0 flex px-4 py-2 overflow-y-auto z-20">
     <div class="my-auto mx-auto w-full max-w-4xl bg-slate-950/80 backdrop-blur-xl border border-amber-400/30 rounded-3xl p-4 sm:p-5 shadow-2xl grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
       <div>
-        <div class="text-center mb-3">
+        <div class="text-center mb-2.5">
           <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">♠♥InBawk♣♦</h2>
+          <div id="auth-status-bar" class="mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-emerald-200">
+            <span id="auth-badge-dot">👤</span>
+            <span id="auth-status-text">Guest Account</span>
+            <button id="btn-open-auth-modal" type="button" class="ml-1 underline text-amber-300 hover:text-amber-200 font-black cursor-pointer">
+              Google / Email Login
+            </button>
+            <button id="btn-auth-logout" type="button" class="hidden ml-1 px-1.5 py-0.2 rounded bg-rose-600/80 text-white text-[10px] font-black cursor-pointer">
+              Logout
+            </button>
+          </div>
         </div>
 
         <div class="mb-3">
-          <label for="player-name-input" class="block text-xs font-bold text-emerald-200 mb-1">I Hming (Player Name)</label>
+          <label for="player-name-input" class="block text-xs font-bold text-emerald-200 mb-1">I Hming (Player Name — Login lo pawn a hman nghal theih)</label>
           <input id="player-name-input" type="text" maxlength="14" placeholder="Enter your name"
             class="w-full px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-amber-400 text-sm font-semibold" />
         </div>
@@ -361,6 +438,49 @@
       </div>
     </div>
   </main>
+
+  <!-- MODAL: GOOGLE & EMAIL ACCOUNT LOGIN -->
+  <div id="modal-auth" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-slate-900 border-2 border-amber-400/50 rounded-3xl max-w-sm w-full p-4 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-base font-black text-amber-300">Account Login (Google / Email)</h3>
+        <button id="btn-close-auth-modal" type="button" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">✕</button>
+      </div>
+      <p class="text-[11px] text-slate-300 mb-3">
+        Login lo pawhin "Enter your name" hmangin i khel nghal thei a; i login chuan he account/hming hi Offline Solo-ah pawh a awm zui zel ang.
+      </p>
+
+      <button id="btn-google-signin" type="button"
+        class="w-full py-2.5 px-3 mb-3 rounded-xl bg-white text-slate-950 font-black text-xs shadow flex items-center justify-center gap-2 hover:bg-slate-100 transition cursor-pointer">
+        <span>G</span>
+        <span>Continue with Google</span>
+      </button>
+
+      <div class="relative flex py-1 items-center mb-2">
+        <div class="flex-grow border-t border-white/15"></div>
+        <span class="flex-shrink mx-2 text-[10px] uppercase text-slate-400 font-bold">Email / Password</span>
+        <div class="flex-grow border-t border-white/15"></div>
+      </div>
+
+      <div class="space-y-2 mb-3">
+        <input id="auth-email-input" type="email" placeholder="Email address" autocomplete="email"
+          class="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-amber-400 text-xs font-semibold" />
+        <input id="auth-password-input" type="password" placeholder="Password (min 6 chars)" autocomplete="current-password"
+          class="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-amber-400 text-xs font-semibold" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-email-signin" type="button"
+          class="py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition cursor-pointer">
+          Sign In
+        </button>
+        <button id="btn-email-signup" type="button"
+          class="py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs transition cursor-pointer">
+          Create Account
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- VIEW 1B: QUICK MATCH SEARCHING -->
   <section id="view-quickmatch" class="hidden flex-1 min-h-0 flex-col items-center justify-center px-4 py-2 z-20">
@@ -428,7 +548,7 @@
       <div id="deal-label" class="absolute left-0 right-0 text-center text-xs font-black text-amber-300 drop-shadow" style="top:66%;"></div>
     </div>
 
-    <!-- SURRENDER BUTTON (VEI LAM SIR AH, CHHUAK HNUAI AH) -->
+    <!-- SURRENDER BUTTON -->
     <button id="btn-surrender" type="button"
       class="hidden fixed top-10 left-2.5 z-40 items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/50 text-white text-[11px] font-black shadow-lg backdrop-blur-md transition active:scale-95 cursor-pointer"
       title="Surrender">
@@ -468,7 +588,6 @@
           <div id="trick-top" class="absolute top-0 left-1/2 -translate-x-1/2"></div>
           <div id="trick-left" class="absolute left-[2%] top-1/2 -translate-y-1/2"></div>
           <div id="trick-right" class="absolute right-[2%] top-1/2 -translate-y-1/2"></div>
-          <!-- I CARD DENG CHHUAK: I LAM (HAND) HNAIH DEUH ZAWKAH DAH A NI -->
           <div id="trick-bottom" class="absolute -bottom-3.5 left-1/2 -translate-x-1/2 z-20"></div>
         </div>
       </div>
@@ -486,7 +605,7 @@
       </div>
     </div>
 
-    <!-- MY HAND: TAP = POP UP / POP DOWN, SWIPE = PLAY CARD -->
+    <!-- MY HAND -->
     <div class="w-full bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-transparent pt-4 pb-2.5 px-2 flex flex-col items-center shrink-0 z-20">
       <div class="w-full max-w-5xl flex items-center justify-between gap-2 px-1 mb-1 min-h-[26px]">
         <div id="box-seat-bottom" class="relative flex items-center gap-1.5 px-2.5 py-0.5 rounded-xl bg-slate-900/90 border-2 border-white/15 transition-all shrink-0">
@@ -539,7 +658,7 @@
   <!-- TOAST CONTAINER -->
   <div id="toast-area" class="fixed top-10 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-[92%] max-w-sm"></div>
 
-  <!-- MODAL: SURRENDER CONFIRMATION (YES / NO) -->
+  <!-- MODAL: SURRENDER CONFIRMATION -->
   <div id="modal-surrender" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
     <div class="bg-slate-900 border-2 border-rose-500/50 rounded-3xl max-w-xs w-full p-4 shadow-2xl text-center">
       <div class="text-3xl leading-none mb-1.5">🏳️</div>
@@ -586,6 +705,8 @@
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const RTDB_URL = 'https://inbawk-default-rtdb.asia-southeast1.firebasedatabase.app';
+      const PROFILE_STORAGE_KEY = 'inbawk_user_profile';
+      const GUEST_ID_KEY = 'inbawk_guest_id';
       const BOT_NAMES = ['Thangtea', 'Mawii', 'Rema', 'Sanga'];
       const ALLCARD_MAX_GIVE = 5;
       const BOT_ALLCARD_MAX_GIVE = 4;
@@ -608,6 +729,145 @@
         { val: 11, lbl: 'J' }, { val: 12, lbl: 'Q' }, { val: 13, lbl: 'K' },
         { val: 14, lbl: 'A' }
       ];
+
+      // ============================================================
+      // UNIFIED ACCOUNT + GUEST PROFILE & KODULAR BRIDGE
+      // ============================================================
+      function getOrCreateGuestUid() {
+        let gid = localStorage.getItem(GUEST_ID_KEY);
+        if (!gid) {
+          gid = 'guest_' + Math.random().toString(36).slice(2, 11);
+          localStorage.setItem(GUEST_ID_KEY, gid);
+        }
+        return gid;
+      }
+
+      function syncProfileToKodular(profile) {
+        try {
+          if (window.AppInventor && typeof window.AppInventor.setWebViewString === 'function') {
+            window.AppInventor.setWebViewString(JSON.stringify({
+              type: 'inbawk_profile',
+              profile
+            }));
+          }
+        } catch (e) {}
+      }
+
+      function loadSavedProfile() {
+        try {
+          const urlParams = new URLSearchParams(window.location.search);
+          const rawParam = urlParams.get('profile');
+          if (rawParam) {
+            const parsedParam = JSON.parse(decodeURIComponent(rawParam));
+            if (parsedParam && parsedParam.uid && parsedParam.name) {
+              localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(parsedParam));
+            }
+          }
+        } catch (e) {}
+
+        try {
+          const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && p.uid) {
+              return {
+                uid: String(p.uid),
+                name: cleanDisplayName(p.name || 'Guest 1'),
+                authType: p.authType === 'account' ? 'account' : 'guest',
+                provider: p.provider || 'guest',
+                email: p.email || ''
+              };
+            }
+          }
+        } catch (e) {}
+
+        return {
+          uid: getOrCreateGuestUid(),
+          name: 'Guest 1',
+          authType: 'guest',
+          provider: 'guest',
+          email: ''
+        };
+      }
+
+      let userProfile = loadSavedProfile();
+      let myUid = userProfile.uid;
+
+      function saveUserProfile(nextProfile, pushKodular = true) {
+        userProfile = {
+          uid: String(nextProfile.uid || getOrCreateGuestUid()),
+          name: cleanDisplayName(nextProfile.name || 'Guest 1'),
+          authType: nextProfile.authType === 'account' ? 'account' : 'guest',
+          provider: nextProfile.provider || (nextProfile.authType === 'account' ? 'email' : 'guest'),
+          email: nextProfile.email || ''
+        };
+        myUid = userProfile.uid;
+        try {
+          localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(userProfile));
+          localStorage.setItem('inbawk_uid', myUid);
+        } catch (e) {}
+        renderAuthProfileUI();
+        if (pushKodular) syncProfileToKodular(userProfile);
+      }
+
+      function renderAuthProfileUI() {
+        const input = document.getElementById('player-name-input');
+        const statusText = document.getElementById('auth-status-text');
+        const badgeDot = document.getElementById('auth-badge-dot');
+        const openBtn = document.getElementById('btn-open-auth-modal');
+        const logoutBtn = document.getElementById('btn-auth-logout');
+
+        if (input && document.activeElement !== input) {
+          input.value = userProfile.name;
+        }
+
+        if (userProfile.authType === 'account') {
+          if (badgeDot) badgeDot.textContent = '✅';
+          if (statusText) {
+            statusText.textContent = `${userProfile.name} (${userProfile.provider})`;
+          }
+          if (openBtn) openBtn.classList.add('hidden');
+          if (logoutBtn) logoutBtn.classList.remove('hidden');
+        } else {
+          if (badgeDot) badgeDot.textContent = '👤';
+          if (statusText) statusText.textContent = 'Guest Mode';
+          if (openBtn) openBtn.classList.remove('hidden');
+          if (logoutBtn) logoutBtn.classList.add('hidden');
+        }
+      }
+
+      function bindFirebaseAuthListeners() {
+        if (!window.InBawkAuth || window.__inbawkAuthBound) return;
+        window.__inbawkAuthBound = true;
+
+        window.InBawkAuth.onAuthChange((fbUser) => {
+          if (fbUser) {
+            const provId = (fbUser.providerData && fbUser.providerData[0] && fbUser.providerData[0].providerId) || 'email';
+            const provLabel = provId.includes('google') ? 'Google' : 'Email';
+            const inferredName = cleanDisplayName(
+              fbUser.displayName || (fbUser.email ? fbUser.email.split('@')[0] : userProfile.name)
+            );
+            saveUserProfile({
+              uid: `fb_${fbUser.uid}`,
+              name: inferredName,
+              authType: 'account',
+              provider: provLabel,
+              email: fbUser.email || ''
+            });
+          } else if (userProfile.authType === 'account') {
+            saveUserProfile({
+              uid: getOrCreateGuestUid(),
+              name: userProfile.name,
+              authType: 'guest',
+              provider: 'guest',
+              email: ''
+            });
+          }
+        });
+      }
+
+      bindFirebaseAuthListeners();
+      window.addEventListener('inbawk-auth-ready', bindFirebaseAuthListeners);
 
       // ============================================================
       // IMAGE PRELOAD & DECODE CACHE
@@ -784,7 +1044,6 @@
         return null;
       }
 
-      // AI-in All Card a dil theih hun chu nangmah i bawk hun (victim chu nangmah i nih) chiah a ni.
       function getBotBawkAllCardTargetSeat(st = gameState, botSeat = null, victimSeat = null) {
         if (!st || !st.players || isOneVsOnePhase(st)) return null;
         if (botSeat === null || botSeat === undefined || victimSeat === null || victimSeat === undefined) return null;
@@ -953,12 +1212,6 @@
       }
 
       // FIREBASE RTDB HELPERS
-      let myUid = localStorage.getItem('inbawk_uid');
-      if (!myUid) {
-        myUid = 'u_' + Math.random().toString(36).slice(2, 10);
-        localStorage.setItem('inbawk_uid', myUid);
-      }
-
       function rtdbUrl(path) {
         return `${RTDB_URL}/${path}.json`;
       }
@@ -1736,7 +1989,6 @@
             next.statusText = `💥 ${player.name}-in rawng dang a deng! ${victim.name} a BAWK!`;
             next.lastEvent = { type: 'bawk', ts: Date.now(), victim: victim.seat };
 
-            // AI-in All Card a dil hun chu nangmah i bawk hun chiah a ni!
             if (!isOneVsOne && victim && !victim.isBot && !isFinished(victim)) {
               const aiBawker = next.players.find(p => p.isBot && !isFinished(p));
               if (aiBawker) {
@@ -2881,9 +3133,7 @@
         togglePopCard(cardId);
       });
 
-      // ============================================================
       // PICTURE-BASED CARD RENDERER
-      // ============================================================
       function buildFallbackCardDOM(nc, meta) {
         const wrap = document.createElement('div');
         wrap.className = 'card-fallback-inner';
@@ -3013,9 +3263,7 @@
         return div;
       }
 
-      // ============================================================
       // CHAT & ON-SCREEN PROFILE BUBBLES (7 SECONDS)
-      // ============================================================
       const CHAT_BUBBLE_MS = 7000;
       let lastLobbyPlayers = [];
       let chatCode = '';
@@ -3247,9 +3495,130 @@
 
       // MENU, LOBBY & CONTROLS
       function getEnteredName(guestNo = 1) {
-        const val = document.getElementById('player-name-input').value.trim();
-        return cleanDisplayName(val || `Guest ${guestNo}`);
+        const rawInput = document.getElementById('player-name-input').value.trim();
+        const finalName = cleanDisplayName(rawInput || userProfile.name || `Guest ${guestNo}`);
+        saveUserProfile({
+          ...userProfile,
+          name: finalName,
+          uid: userProfile.authType === 'account' ? userProfile.uid : getOrCreateGuestUid()
+        });
+        return finalName;
       }
+
+      const nameInputEl = document.getElementById('player-name-input');
+      nameInputEl.addEventListener('input', () => {
+        const val = cleanDisplayName(nameInputEl.value || userProfile.name || 'Guest 1');
+        saveUserProfile({
+          ...userProfile,
+          name: val,
+          uid: userProfile.authType === 'account' ? userProfile.uid : getOrCreateGuestUid()
+        });
+      });
+
+      // AUTH MODAL HANDLERS
+      document.getElementById('btn-open-auth-modal').addEventListener('click', () => {
+        document.getElementById('modal-auth').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-auth-modal').addEventListener('click', () => {
+        document.getElementById('modal-auth').classList.add('hidden');
+      });
+
+      document.getElementById('btn-google-signin').addEventListener('click', async () => {
+        if (!window.InBawkAuth) {
+          showToast('Auth SDK a la in-load mek — second 2 nghak rawh.');
+          return;
+        }
+        try {
+          const user = await window.InBawkAuth.loginGoogle();
+          if (user) {
+            const nm = cleanDisplayName(user.displayName || (user.email ? user.email.split('@')[0] : 'Player'));
+            saveUserProfile({
+              uid: `fb_${user.uid}`,
+              name: nm,
+              authType: 'account',
+              provider: 'Google',
+              email: user.email || ''
+            });
+            document.getElementById('modal-auth').classList.add('hidden');
+            showToast(`Google account "${nm}"-in i lut ta!`);
+          }
+        } catch (err) {
+          showToast(err && err.message ? err.message : 'Google login a hlawhtling lo.');
+        }
+      });
+
+      document.getElementById('btn-email-signin').addEventListener('click', async () => {
+        const email = document.getElementById('auth-email-input').value.trim();
+        const pass = document.getElementById('auth-password-input').value;
+        if (!email || pass.length < 6) {
+          showToast('Email dik leh password (6+ chars) chhu lut rawh.');
+          return;
+        }
+        if (!window.InBawkAuth) {
+          showToast('Auth SDK a la in-load mek.');
+          return;
+        }
+        try {
+          const user = await window.InBawkAuth.loginEmail(email, pass);
+          const nm = cleanDisplayName(user.displayName || email.split('@')[0]);
+          saveUserProfile({
+            uid: `fb_${user.uid}`,
+            name: nm,
+            authType: 'account',
+            provider: 'Email',
+            email: user.email || email
+          });
+          document.getElementById('modal-auth').classList.add('hidden');
+          showToast(`"${nm}" account-in i lut ta!`);
+        } catch (err) {
+          showToast(err && err.message ? err.message : 'Email login a hlawhtling lo.');
+        }
+      });
+
+      document.getElementById('btn-email-signup').addEventListener('click', async () => {
+        const email = document.getElementById('auth-email-input').value.trim();
+        const pass = document.getElementById('auth-password-input').value;
+        const desiredName = cleanDisplayName(document.getElementById('player-name-input').value.trim() || email.split('@')[0]);
+        if (!email || pass.length < 6) {
+          showToast('Email dik leh password (6+ chars) chhu lut rawh.');
+          return;
+        }
+        if (!window.InBawkAuth) {
+          showToast('Auth SDK a la in-load mek.');
+          return;
+        }
+        try {
+          const user = await window.InBawkAuth.registerEmail(email, pass, desiredName);
+          saveUserProfile({
+            uid: `fb_${user.uid}`,
+            name: desiredName,
+            authType: 'account',
+            provider: 'Email',
+            email: user.email || email
+          });
+          document.getElementById('modal-auth').classList.add('hidden');
+          showToast(`Account "${desiredName}" a in-siam ta!`);
+        } catch (err) {
+          showToast(err && err.message ? err.message : 'Account siam a hlawhtling lo.');
+        }
+      });
+
+      document.getElementById('btn-auth-logout').addEventListener('click', async () => {
+        try {
+          if (window.InBawkAuth) await window.InBawkAuth.logout();
+        } catch (e) {}
+        saveUserProfile({
+          uid: getOrCreateGuestUid(),
+          name: userProfile.name,
+          authType: 'guest',
+          provider: 'guest',
+          email: ''
+        });
+        showToast('Logout a ni — Guest hmingin a hman zawm theih.');
+      });
+
+      renderAuthProfileUI();
+      syncProfileToKodular(userProfile);
 
       function showView(viewId) {
         ['view-menu', 'view-quickmatch', 'view-lobby', 'view-table'].forEach(id => {
@@ -3287,7 +3656,7 @@
 
         const playerName = getEnteredName();
         const roster = [
-          { uid: 'human_0', name: playerName, isBot: false },
+          { uid: myUid, name: playerName, isBot: false },
           { uid: 'bot_1', name: BOT_NAMES[0], isBot: true },
           { uid: 'bot_2', name: BOT_NAMES[1], isBot: true },
           { uid: 'bot_3', name: BOT_NAMES[2], isBot: true }

@@ -616,7 +616,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
       class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer shrink-0">✕</button>
   </div>
 
-  <!-- Search ID + Request bar at top of Friends List -->
   <div class="px-2.5 pt-2 pb-2 border-b border-white/10 shrink-0 space-y-2 bg-white/[0.03]">
     <div class="flex items-center justify-between gap-1.5">
       <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">Search ID</span>
@@ -656,7 +655,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   </div>
 </aside>
 
-<!-- Friend Invite Popup (Shown in Main Menu & Solo Play when invited by online friend) -->
 <div id="modal-friend-invite" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
   <div class="bg-slate-950 border-2 border-amber-400/55 rounded-3xl max-w-xs w-full p-4 shadow-2xl text-center">
     <div class="text-3xl leading-none mb-1.5">🃏</div>
@@ -677,7 +675,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   </div>
 </div>
 
-<!-- Friend Requests Modal (Confirm / Cancel) -->
 <div id="modal-friend-requests" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
   <div class="my-auto bg-slate-950 border-2 border-amber-400/45 rounded-3xl max-w-sm w-full p-4 shadow-2xl">
     <div class="flex items-center justify-between mb-2.5">
@@ -856,6 +853,9 @@ document.addEventListener('DOMContentLoaded', () => {
   let resolveScheduledRev = -1;
   let playInFlight = false;
 
+  // Tracks consecutive missed turns per human seat/uid so 2 consecutive misses switch to 3.5s AI auto-play
+  const humanMissedTurnsMap = new Map();
+
   // Friends & Requests state (Zero AI / dummy friends)
   let roomFriendsOpen = false;
   let friendsPollTimer = null;
@@ -866,6 +866,33 @@ document.addEventListener('DOMContentLoaded', () => {
   const seenInviteKeys = new Set();
   let pendingInvitePayload = null;
   let suppressClickUntil = 0;
+
+  function getHumanMissKey(seatIdx) {
+    const pl = gameState && gameState.players ? getPlayerBySeat(gameState.players, seatIdx) : null;
+    if (pl && pl.uid) return `${gameState.gameId || 'match'}::${pl.uid}`;
+    return `${gameState && gameState.gameId ? gameState.gameId : 'match'}::seat_${Number(seatIdx)}`;
+  }
+
+  function getConsecutiveMissedTurns(seatIdx) {
+    const key = getHumanMissKey(seatIdx);
+    return Number(humanMissedTurnsMap.get(key) || 0);
+  }
+
+  function recordHumanMissedTurn(seatIdx) {
+    const key = getHumanMissKey(seatIdx);
+    const nextCount = Number(humanMissedTurnsMap.get(key) || 0) + 1;
+    humanMissedTurnsMap.set(key, nextCount);
+    return nextCount;
+  }
+
+  function resetHumanMissedTurns(seatIdx) {
+    const key = getHumanMissKey(seatIdx);
+    humanMissedTurnsMap.set(key, 0);
+  }
+
+  function clearMissedTurnsTracking() {
+    humanMissedTurnsMap.clear();
+  }
 
   // ============================================================
   // PROFILE + LOGIN GATE
@@ -1909,7 +1936,6 @@ document.addEventListener('DOMContentLoaded', () => {
   function formatFriendPlayingLabel(friend) {
     if (!friend || !friend.online) return 'Offline';
     const act = String(friend.activity || '').toLowerCase();
-    // Solo is intentionally NOT shown as playing; only Room and Quick Match show playing status
     if (act === 'room') {
       return friend.roomCode ? `🟢 Room (${friend.roomCode})-ah a khel mek` : '🟢 Room-ah a khel mek';
     }
@@ -2368,7 +2394,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-room-friends-close').addEventListener('click', closeRoomFriendsDrawer);
   document.getElementById('room-friends-backdrop').addEventListener('click', closeRoomFriendsDrawer);
 
-  // Initialize local friends/requests & sync profile/gate after all helpers are ready
   loadLocalFriendsAndRequests();
   syncGateAndMenuVisibility();
   syncProfileToKodular(userProfile);
@@ -2924,6 +2949,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const FF_DELAY = () => (mode === 'solo' ? 5 : 55);
 
   function createNewMatchState(playerList) {
+    clearMissedTurnsTracking();
     const deck = buildShuffledDeck();
     const players = playerList.map((p, idx) => ({
       seat: idx,
@@ -3026,15 +3052,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const targetSeat = Number(seatIdx);
     if (Number(gameState.turnSeat) !== targetSeat) return;
 
+    const actorPl = getPlayerBySeat(gameState.players, targetSeat);
+    const isHumanActor = !!actorPl && !actorPl.isBot;
+
     if (!opts.auto && targetSeat === Number(mySeat)) {
       if (playInFlight) return;
       playInFlight = true;
     }
 
     try {
+      const activeTimerSec = getTurnSecondsForSeat(targetSeat);
       if (!opts.auto && mode === 'online' && gameState.hostUid !== myUid
           && targetSeat === Number(mySeat) && turnTimerStart
-          && (Date.now() - turnTimerStart) > TURN_SECONDS * 1000) {
+          && (Date.now() - turnTimerStart) > activeTimerSec * 1000) {
         showToast('⏱ Hun a zo tawh!');
         return;
       }
@@ -3055,6 +3085,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (targetSeat === Number(mySeat)) {
         liftedCardId = null;
+      }
+
+      // If human manually plays a card (!opts.auto), reset consecutive missed turn counter back to normal time
+      if (isHumanActor && !opts.auto) {
+        resetHumanMissedTurns(targetSeat);
       }
 
       const next = JSON.parse(JSON.stringify(gameState));
@@ -3422,17 +3457,31 @@ document.addEventListener('DOMContentLoaded', () => {
     return chooseSmartBotCard(pl, options, hand, trick, ledRawngNorm);
   }
 
-  // TURN TIMER (13 sec)
+  // ============================================================
+  // TURN TIMER (13s normal; 3.5s auto-AI after 2 consecutive human misses)
+  // ============================================================
   const TURN_SECONDS = 13;
+  const AUTO_AI_FAST_SECONDS = 3.5;
   const REMOTE_GRACE_MS = 1500;
   let turnTimerKey = '';
   let turnTimerStart = 0;
+  let turnActiveDurationMs = TURN_SECONDS * 1000;
   let turnTickInterval = null;
   let turnAutoTimeout = null;
 
   const TIMER_GREEN = '#22c55e';
   const TIMER_RED = '#ef4444';
   const timerRings = {};
+
+  function isHumanAutoAiActive(seat) {
+    const pl = gameState && gameState.players ? getPlayerBySeat(gameState.players, seat) : null;
+    if (!pl || pl.isBot) return false;
+    return getConsecutiveMissedTurns(seat) >= 2;
+  }
+
+  function getTurnSecondsForSeat(seat) {
+    return isHumanAutoAiActive(seat) ? AUTO_AI_FAST_SECONDS : TURN_SECONDS;
+  }
 
   function getTimerRing(slot) {
     if (timerRings[slot]) return timerRings[slot];
@@ -3482,9 +3531,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const turn = Number(gameState.turnSeat);
     const p = getPlayerBySeat(gameState.players, turn);
     const active = !!p && !p.isBot && !isFinished(p);
+    const dur = turnActiveDurationMs || (getTurnSecondsForSeat(turn) * 1000);
     const elapsed = Date.now() - turnTimerStart;
-    const left = Math.max(0, TURN_SECONDS * 1000 - elapsed);
-    const progress = Math.min(1, elapsed / (TURN_SECONDS * 1000));
+    const left = Math.max(0, dur - elapsed);
+    const progress = Math.min(1, elapsed / dur);
     ['bottom', 'left', 'top', 'right'].forEach((slot, rel) => {
       const seat = (Number(mySeat) + rel) % 4;
       const ring = getTimerRing(slot);
@@ -3492,7 +3542,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (active && seat === turn) {
         ring.wrap.style.display = 'block';
         ring.rect.setAttribute('stroke-dashoffset', String(Math.round(progress * 1000) / 10));
-        ring.rect.setAttribute('stroke', left <= 5000 ? TIMER_RED : TIMER_GREEN);
+        ring.rect.setAttribute('stroke', left <= Math.min(5000, dur * 0.4) ? TIMER_RED : TIMER_GREEN);
       } else {
         ring.wrap.style.display = 'none';
       }
@@ -3504,8 +3554,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (turnTimerKey !== key || Number(gameState.turnSeat) !== Number(seat)) return;
     const pick = pickCardForSeat(seat);
     if (!pick) return;
-    if (Number(seat) === Number(mySeat)) {
-      showToast('⏱ Hun a zo — card a in-deng!');
+
+    const pl = getPlayerBySeat(gameState.players, seat);
+    const isHuman = !!pl && !pl.isBot;
+    if (isHuman) {
+      const missedCount = recordHumanMissedTurn(seat);
+      if (missedCount >= 2) {
+        showToast('🤖 Vawi 2 a zawnin i deng lo — 3.5s AI auto-play!');
+      } else {
+        showToast('⏱ Hun a zo — card a in-deng!');
+      }
     }
     playCardAction(seat, pick.id, { auto: true });
   }
@@ -3523,12 +3581,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const seat = Number(gameState.turnSeat);
     const p = getPlayerBySeat(gameState.players, seat);
     const isHumanTurn = !!p && !p.isBot && !isFinished(p);
+    const secForSeat = getTurnSecondsForSeat(seat);
+    turnActiveDurationMs = secForSeat * 1000;
+
     const iAmHost = mode === 'solo' || gameState.hostUid === myUid;
     if (isHumanTurn && iAmHost) {
       const remote = mode === 'online' && p.uid !== myUid;
       turnAutoTimeout = setTimeout(
         () => autoPlayForSeat(seat, key),
-        TURN_SECONDS * 1000 + (remote ? REMOTE_GRACE_MS : 0)
+        turnActiveDurationMs + (remote ? REMOTE_GRACE_MS : 0)
       );
     }
     if (!turnTickInterval) turnTickInterval = setInterval(tickTurnTimer, 100);
@@ -4970,6 +5031,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function exitToMenu() {
     closeRoomFriendsDrawer();
     closeFriendRequestsModal();
+    clearMissedTurnsTracking();
     qmActive = false;
     stopQuickMatchTimers();
     cancelDeal();

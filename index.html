@@ -679,26 +679,14 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   <div class="my-auto bg-slate-950 border-2 border-amber-400/45 rounded-3xl max-w-sm w-full p-4 shadow-2xl">
     <div class="flex items-center justify-between mb-2.5">
       <div class="flex items-center gap-2">
-        <span class="text-sm font-black text-amber-300">📩 Requests (7 Days Auto-Delete)</span>
+        <span class="text-sm font-black text-amber-300">📩 Friend Requests</span>
         <span id="modal-request-count-pill" class="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black">0</span>
       </div>
       <button id="btn-requests-close" type="button"
         class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">✕</button>
     </div>
 
-    <div class="mb-3">
-      <div class="text-[10px] font-black uppercase tracking-wider text-emerald-300 mb-1.5 px-1">
-        📥 I Lam Request Rawn Lut (<span id="incoming-req-count">0</span>)
-      </div>
-      <div id="friend-requests-list" class="space-y-2 max-h-[28dvh] overflow-y-auto pr-0.5"></div>
-    </div>
-
-    <div class="pt-2.5 border-t border-white/10">
-      <div class="text-[10px] font-black uppercase tracking-wider text-amber-300 mb-1.5 px-1">
-        📤 Kan Add Te — Confirm Nghah Mek (<span id="outgoing-req-count">0</span>)
-      </div>
-      <div id="outgoing-requests-list" class="space-y-2 max-h-[26dvh] overflow-y-auto pr-0.5"></div>
-    </div>
+    <div id="friend-requests-list" class="space-y-2 max-h-[62dvh] overflow-y-auto pr-0.5"></div>
   </div>
 </div>
 
@@ -807,9 +795,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const GUEST_ID_KEY = 'inbawk_guest_id';
   const FRIENDS_STORAGE_PREFIX = 'inbawk_friends_v1_';
   const REQUESTS_STORAGE_PREFIX = 'inbawk_requests_v1_';
-  const OUTGOING_STORAGE_PREFIX = 'inbawk_outgoing_v1_';
   const MAX_FRIENDS = 50;
-  const REQUEST_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
   const INVITE_COOLDOWN_MS = 5000;
   const INVITE_POPUP_MS = 7000;
   const BOT_NAMES = ['Thangtea', 'Mawii', 'Rema', 'Sanga'];
@@ -877,7 +863,6 @@ document.addEventListener('DOMContentLoaded', () => {
   let presenceHeartbeatTimer = null;
   let currentFriendsList = [];
   let incomingRequestsList = [];
-  let outgoingRequestsList = [];
   const inviteCooldownUntilByUid = new Map();
   let inviteCooldownTickTimer = null;
   const seenInviteKeys = new Set();
@@ -1023,8 +1008,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function updateRequestBadges() {
-    const totalPending = incomingRequestsList.length + outgoingRequestsList.length;
-    const text = formatRequestBadgeText(totalPending);
+    const count = incomingRequestsList.length;
+    const text = formatRequestBadgeText(count);
 
     const menuBadge = document.getElementById('menu-request-badge');
     const drawerBadge = document.getElementById('drawer-request-badge');
@@ -1139,7 +1124,6 @@ document.addEventListener('DOMContentLoaded', () => {
         publishAccountDirectory(userProfile, false);
         pollIncomingRoomInvites();
         fetchIncomingFriendRequests();
-        fetchOutgoingFriendRequests();
         if (roomFriendsOpen) fetchRoomFriends();
       }
     }, 3500);
@@ -1808,8 +1792,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ============================================================
-  // FRIENDS LIST, REQUESTS (INCOMING + OUTGOING), 7d AUTO-DELETE,
-  // 5s RE-INVITE COOLDOWN & 7s INVITE POPUP
+  // FRIENDS LIST, 5s RE-INVITE COOLDOWN & 7s INVITE POPUP
   // ============================================================
   function getFriendsStorageKey() {
     return `${FRIENDS_STORAGE_PREFIX}${myUid}`;
@@ -1817,24 +1800,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function getRequestsStorageKey() {
     return `${REQUESTS_STORAGE_PREFIX}${myUid}`;
-  }
-
-  function getOutgoingStorageKey() {
-    return `${OUTGOING_STORAGE_PREFIX}${myUid}`;
-  }
-
-  function isExpiredAfter7Days(ts) {
-    const t = Number(ts || 0);
-    if (!t) return false;
-    return (Date.now() - t) >= REQUEST_EXPIRY_MS;
-  }
-
-  function formatDaysLeftLabel(ts) {
-    const t = Number(ts || 0);
-    if (!t) return '7d left';
-    const remMs = Math.max(0, REQUEST_EXPIRY_MS - (Date.now() - t));
-    const remDays = Math.max(1, Math.ceil(remMs / (24 * 60 * 60 * 1000)));
-    return `${remDays}d left`;
   }
 
   function loadLocalFriendsAndRequests() {
@@ -1848,21 +1813,10 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const rawR = localStorage.getItem(getRequestsStorageKey());
       incomingRequestsList = rawR
-        ? normalizeArray(JSON.parse(rawR))
-            .filter(r => r && r.fromUid && r.fromUid !== myUid && !isExpiredAfter7Days(r.ts))
+        ? normalizeArray(JSON.parse(rawR)).filter(r => r && r.fromUid && r.fromUid !== myUid)
         : [];
     } catch (e) {
       incomingRequestsList = [];
-    }
-
-    try {
-      const rawO = localStorage.getItem(getOutgoingStorageKey());
-      outgoingRequestsList = rawO
-        ? normalizeArray(JSON.parse(rawO))
-            .filter(r => r && r.toUid && r.toUid !== myUid && !isExpiredAfter7Days(r.ts))
-        : [];
-    } catch (e) {
-      outgoingRequestsList = [];
     }
 
     updateCornerProfileWidget();
@@ -1872,7 +1826,6 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       localStorage.setItem(getFriendsStorageKey(), JSON.stringify(currentFriendsList.slice(0, MAX_FRIENDS)));
       localStorage.setItem(getRequestsStorageKey(), JSON.stringify(incomingRequestsList));
-      localStorage.setItem(getOutgoingStorageKey(), JSON.stringify(outgoingRequestsList));
     } catch (e) {}
     updateCornerProfileWidget();
   }
@@ -2154,105 +2107,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function fetchIncomingFriendRequests() {
     if (!myUid) return;
-    const existingFriendIds = new Set(currentFriendsList.map(f => f.uid));
-
-    // Remove expired (> 7 days) or already-friended incoming requests
-    const keptLocal = [];
-    for (const r of incomingRequestsList) {
-      if (!r || !r.fromUid || r.fromUid === myUid || existingFriendIds.has(r.fromUid)) continue;
-      if (isExpiredAfter7Days(r.ts)) {
-        await rtdbDeletePath(`friend_requests/${encodeURIComponent(myUid)}/${encodeURIComponent(r.fromUid)}`);
-        continue;
-      }
-      keptLocal.push(r);
-    }
-    incomingRequestsList = keptLocal;
-
     try {
       const rawReqs = await rtdbReadPath(`friend_requests/${encodeURIComponent(myUid)}`);
       if (rawReqs && typeof rawReqs === 'object') {
-        const byId = new Map();
-        incomingRequestsList.forEach(r => byId.set(r.fromUid, r));
-
-        for (const [fromUid, val] of Object.entries(rawReqs)) {
-          const targetUid = String((val && val.fromUid) || fromUid);
-          const reqTs = Number((val && val.ts) || Date.now());
-          if (!targetUid || targetUid === myUid || existingFriendIds.has(targetUid)) continue;
-          if (isExpiredAfter7Days(reqTs)) {
-            await rtdbDeletePath(`friend_requests/${encodeURIComponent(myUid)}/${encodeURIComponent(fromUid)}`);
-            continue;
-          }
-          byId.set(targetUid, {
-            fromUid: targetUid,
-            fromShortId: sanitizeShortId((val && val.fromShortId) || '') || generateShortAccountId(targetUid),
+        const existingFriendIds = new Set(currentFriendsList.map(f => f.uid));
+        const remoteList = Object.entries(rawReqs)
+          .map(([fromUid, val]) => ({
+            fromUid: String((val && val.fromUid) || fromUid),
+            fromShortId: sanitizeShortId((val && val.fromShortId) || '') || generateShortAccountId(fromUid),
             fromName: cleanDisplayName((val && val.fromName) || 'Player') || 'Player',
-            ts: reqTs
-          });
-        }
+            ts: Number((val && val.ts) || Date.now())
+          }))
+          .filter(r => r.fromUid && r.fromUid !== myUid && !existingFriendIds.has(r.fromUid));
+
+        const byId = new Map();
+        incomingRequestsList.forEach(r => {
+          if (!existingFriendIds.has(r.fromUid)) byId.set(r.fromUid, r);
+        });
+        remoteList.forEach(r => byId.set(r.fromUid, r));
         incomingRequestsList = Array.from(byId.values());
+        persistLocalFriendsAndRequests();
       }
     } catch (e) {}
-
-    persistLocalFriendsAndRequests();
     updateCornerProfileWidget();
-    if (!document.getElementById('modal-friend-requests').classList.contains('hidden')) {
-      renderFriendRequestsModal();
-    }
-  }
-
-  async function fetchOutgoingFriendRequests() {
-    if (!myUid) return;
-    const existingFriendIds = new Set(currentFriendsList.map(f => f.uid));
-    const nextOutgoing = [];
-
-    for (const outItem of outgoingRequestsList) {
-      if (!outItem || !outItem.toUid || outItem.toUid === myUid) continue;
-      if (existingFriendIds.has(outItem.toUid)) {
-        await rtdbDeletePath(`friend_requests/${encodeURIComponent(outItem.toUid)}/${encodeURIComponent(myUid)}`);
-        continue;
-      }
-      if (isExpiredAfter7Days(outItem.ts)) {
-        await rtdbDeletePath(`friend_requests/${encodeURIComponent(outItem.toUid)}/${encodeURIComponent(myUid)}`);
-        continue;
-      }
-
-      // Check if target user already accepted / added us to their friends list
-      let acceptedByTarget = false;
-      try {
-        const theirFriends = await rtdbReadPath(`accounts/${encodeURIComponent(outItem.toUid)}/friends/${encodeURIComponent(myUid)}`);
-        if (theirFriends && typeof theirFriends === 'object') {
-          acceptedByTarget = true;
-        }
-      } catch (e) {}
-
-      if (acceptedByTarget) {
-        if (currentFriendsList.length < MAX_FRIENDS && !currentFriendsList.some(f => f.uid === outItem.toUid)) {
-          currentFriendsList = [
-            ...currentFriendsList,
-            {
-              uid: outItem.toUid,
-              shortId: sanitizeShortId(outItem.toShortId) || generateShortAccountId(outItem.toUid),
-              name: cleanDisplayName(outItem.toName) || 'Friend',
-              online: true,
-              activity: 'online',
-              roomCode: '',
-              addedAt: Date.now()
-            }
-          ].slice(0, MAX_FRIENDS);
-          await syncFriendsToRtdb();
-        }
-        showToast(`✅ ${outItem.toName}-in i friend request a confirm ta! Friends List-ah a awm e.`);
-        continue;
-      }
-
-      nextOutgoing.push(outItem);
-    }
-
-    outgoingRequestsList = nextOutgoing;
-    persistLocalFriendsAndRequests();
-    if (roomFriendsOpen && canOpenFriendsDrawer()) {
-      renderRoomFriendsList();
-    }
     if (!document.getElementById('modal-friend-requests').classList.contains('hidden')) {
       renderFriendRequestsModal();
     }
@@ -2285,7 +2162,8 @@ document.addEventListener('DOMContentLoaded', () => {
         found = {
           uid: String(lookup.uid),
           shortId: targetShortId,
-          name: cleanDisplayName(lookup.name) || `Player (${targetShortId})`
+          name: cleanDisplayName(lookup.name) || `Player (${targetShortId})`,
+          online: true
         };
       }
     } catch (e) {}
@@ -2300,23 +2178,22 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    if (outgoingRequestsList.some(o => o.toUid === found.uid && !isExpiredAfter7Days(o.ts))) {
-      showToast(`${found.name} hi i add tawh — a confirm hun nghah mek a ni.`);
-      return;
-    }
-
-    const nowTs = Date.now();
-    // Do NOT add to currentFriendsList yet — wait until they confirm!
-    outgoingRequestsList = [
-      ...outgoingRequestsList.filter(o => o.toUid !== found.uid),
+    currentFriendsList = [
+      ...currentFriendsList,
       {
-        toUid: found.uid,
-        toShortId: found.shortId,
-        toName: found.name,
-        ts: nowTs
+        uid: found.uid,
+        shortId: found.shortId,
+        name: found.name,
+        online: !!found.online,
+        activity: 'online',
+        roomCode: '',
+        addedAt: Date.now()
       }
-    ];
+    ].slice(0, MAX_FRIENDS);
+
+    incomingRequestsList = incomingRequestsList.filter(r => r.fromUid !== found.uid);
     persistLocalFriendsAndRequests();
+    await syncFriendsToRtdb();
 
     try {
       await rtdbWritePath(
@@ -2325,31 +2202,18 @@ document.addEventListener('DOMContentLoaded', () => {
           fromUid: myUid,
           fromShortId: myShortId,
           fromName: getMyName(),
-          ts: nowTs
+          ts: Date.now()
         }
       );
     } catch (e) {}
 
     input.value = '';
-    if (roomFriendsOpen) renderRoomFriendsList();
-    if (!document.getElementById('modal-friend-requests').classList.contains('hidden')) {
-      renderFriendRequestsModal();
-    }
-    showToast(`📤 ${found.name} (${found.shortId}) request thawn a ni — a confirm hma chu Friends List-ah a lut lo ang (7 days).`);
-  }
-
-  async function cancelOutgoingRequest(outItem) {
-    if (!outItem || !outItem.toUid) return;
-    outgoingRequestsList = outgoingRequestsList.filter(o => o.toUid !== outItem.toUid);
-    persistLocalFriendsAndRequests();
-    await rtdbDeletePath(`friend_requests/${encodeURIComponent(outItem.toUid)}/${encodeURIComponent(myUid)}`);
-    renderFriendRequestsModal();
-    showToast(`${outItem.toName} add request cancel a ni.`);
+    renderRoomFriendsList();
+    showToast(`✅ ${found.name} (${found.shortId}) friend-ah add a ni!`);
   }
 
   function openFriendRequestsModal() {
     fetchIncomingFriendRequests();
-    fetchOutgoingFriendRequests();
     renderFriendRequestsModal();
     document.getElementById('modal-friend-requests').classList.remove('hidden');
   }
@@ -2360,15 +2224,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function confirmFriendRequest(reqItem) {
     if (!reqItem || !reqItem.fromUid) return;
-    if (isExpiredAfter7Days(reqItem.ts)) {
-      incomingRequestsList = incomingRequestsList.filter(r => r.fromUid !== reqItem.fromUid);
-      persistLocalFriendsAndRequests();
-      await rtdbDeletePath(`friend_requests/${encodeURIComponent(myUid)}/${encodeURIComponent(reqItem.fromUid)}`);
-      renderFriendRequestsModal();
-      showToast('He request hi ni 7 a ral tawh avangin auto-in a delete.');
-      return;
-    }
-
     if (currentFriendsList.length >= MAX_FRIENDS) {
       showToast(`Friends maximum ${MAX_FRIENDS} a tling tawh!`);
       return;
@@ -2390,7 +2245,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     incomingRequestsList = incomingRequestsList.filter(r => r.fromUid !== reqItem.fromUid);
-    outgoingRequestsList = outgoingRequestsList.filter(o => o.toUid !== reqItem.fromUid);
     persistLocalFriendsAndRequests();
     await syncFriendsToRtdb();
     await rtdbDeletePath(`friend_requests/${encodeURIComponent(myUid)}/${encodeURIComponent(reqItem.fromUid)}`);
@@ -2411,70 +2265,39 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderFriendRequestsModal() {
     const listEl = document.getElementById('friend-requests-list');
-    const outEl = document.getElementById('outgoing-requests-list');
-    const inCntEl = document.getElementById('incoming-req-count');
-    const outCntEl = document.getElementById('outgoing-req-count');
-    if (!listEl || !outEl) return;
-
+    if (!listEl) return;
     updateRequestBadges();
-    if (inCntEl) inCntEl.textContent = String(incomingRequestsList.length);
-    if (outCntEl) outCntEl.textContent = String(outgoingRequestsList.length);
-
     listEl.innerHTML = '';
-    if (!incomingRequestsList.length) {
-      listEl.innerHTML = `<div class="text-center py-3 text-xs text-slate-400">Leh lam request rawn lut a awm rih lo.</div>`;
-    } else {
-      incomingRequestsList.forEach(reqItem => {
-        const row = document.createElement('div');
-        row.className = 'p-2.5 rounded-2xl bg-white/5 border border-white/15 flex items-center justify-between gap-2';
-        row.innerHTML = `
-          <div class="min-w-0">
-            <div class="text-xs font-extrabold text-white truncate">${escapeStr(cleanDisplayName(reqItem.fromName) || 'Player')}</div>
-            <div class="text-[10px] font-mono text-amber-300">ID: ${escapeStr(sanitizeShortId(reqItem.fromShortId) || generateShortAccountId(reqItem.fromUid))} • <span class="text-emerald-300">${escapeStr(formatDaysLeftLabel(reqItem.ts))}</span></div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" data-action="confirm"
-              class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-black cursor-pointer">
-              Confirm
-            </button>
-            <button type="button" data-action="cancel"
-              class="px-2.5 py-1 rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white text-[11px] font-black cursor-pointer">
-              Cancel
-            </button>
-          </div>
-        `;
 
-        row.querySelector('[data-action="confirm"]').addEventListener('click', () => confirmFriendRequest(reqItem));
-        row.querySelector('[data-action="cancel"]').addEventListener('click', () => cancelFriendRequest(reqItem));
-        listEl.appendChild(row);
-      });
+    if (!incomingRequestsList.length) {
+      listEl.innerHTML = `<div class="text-center py-5 text-xs text-slate-400">Friend request thar a awm rih lo.</div>`;
+      return;
     }
 
-    outEl.innerHTML = '';
-    if (!outgoingRequestsList.length) {
-      outEl.innerHTML = `<div class="text-center py-3 text-xs text-slate-400">I add te confirm nghah mek a awm lo.</div>`;
-    } else {
-      outgoingRequestsList.forEach(outItem => {
-        const row = document.createElement('div');
-        row.className = 'p-2.5 rounded-2xl bg-amber-400/[0.06] border border-amber-400/25 flex items-center justify-between gap-2';
-        row.innerHTML = `
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="text-xs font-extrabold text-white truncate">${escapeStr(cleanDisplayName(outItem.toName) || 'Player')}</span>
-              <span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[9px] font-black shrink-0">KAN ADD (PENDING)</span>
-            </div>
-            <div class="text-[10px] font-mono text-slate-300">ID: ${escapeStr(sanitizeShortId(outItem.toShortId) || generateShortAccountId(outItem.toUid))} • <span class="text-amber-200">${escapeStr(formatDaysLeftLabel(outItem.ts))}</span></div>
-          </div>
-          <button type="button" data-action="withdraw"
-            class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-rose-600/80 text-slate-200 hover:text-white text-[11px] font-black cursor-pointer shrink-0">
+    incomingRequestsList.forEach(reqItem => {
+      const row = document.createElement('div');
+      row.className = 'p-2.5 rounded-2xl bg-white/5 border border-white/15 flex items-center justify-between gap-2';
+      row.innerHTML = `
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold text-white truncate">${escapeStr(cleanDisplayName(reqItem.fromName) || 'Player')}</div>
+          <div class="text-[10px] font-mono text-amber-300">ID: ${escapeStr(sanitizeShortId(reqItem.fromShortId) || generateShortAccountId(reqItem.fromUid))}</div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" data-action="confirm"
+            class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-black cursor-pointer">
+            Confirm
+          </button>
+          <button type="button" data-action="cancel"
+            class="px-2.5 py-1 rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white text-[11px] font-black cursor-pointer">
             Cancel
           </button>
-        `;
+        </div>
+      `;
 
-        row.querySelector('[data-action="withdraw"]').addEventListener('click', () => cancelOutgoingRequest(outItem));
-        outEl.appendChild(row);
-      });
-    }
+      row.querySelector('[data-action="confirm"]').addEventListener('click', () => confirmFriendRequest(reqItem));
+      row.querySelector('[data-action="cancel"]').addEventListener('click', () => cancelFriendRequest(reqItem));
+      listEl.appendChild(row);
+    });
   }
 
   async function pollIncomingRoomInvites() {
@@ -2488,6 +2311,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const invCode = String(inv.roomCode).trim().toUpperCase();
         const invTs = Number(inv.ts || 0);
         if (!invCode || invCode === roomCode) continue;
+        // Ignore stale invites older than 12s
         if (invTs > 0 && (now - invTs) > 12000) continue;
         const key = `${fromUid}_${invTs || invCode}`;
         if (seenInviteKeys.has(key)) continue;
@@ -2505,16 +2329,8 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) {}
   }
 
-  function isConfirmedFriend(friendUid) {
-    return currentFriendsList.some(f => f.uid === friendUid);
-  }
-
   async function inviteFriendToCurrentRoom(friend) {
     if (!friend || !friend.uid || !canInviteInCurrentContext()) return;
-    if (!isConfirmedFriend(friend.uid)) {
-      showToast(`${friend.name}-in min confirm hma chuan game-ah i sawm thei lo!`);
-      return;
-    }
     const remSec = getInviteRemainingSec(friend.uid);
     if (remSec > 0) {
       showToast(`⏳ ${remSec}s hnuah i invite nawn leh thei ang.`);
@@ -2552,7 +2368,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const remSec = getInviteRemainingSec(friend.uid);
     const inCooldown = remSec > 0;
-    const showInvite = canInviteInCurrentContext() && isConfirmedFriend(friend.uid);
+    const showInvite = canInviteInCurrentContext();
     const isMenuOpen = openFriendMenuUid === friend.uid;
     const initial = friend.name.charAt(0).toUpperCase() || 'F';
     const fShortId = sanitizeShortId(friend.shortId) || generateShortAccountId(friend.uid);
@@ -2681,7 +2497,6 @@ document.addEventListener('DOMContentLoaded', () => {
     renderRoomFriendsList();
     fetchRoomFriends();
     fetchIncomingFriendRequests();
-    fetchOutgoingFriendRequests();
     document.getElementById('room-friends-backdrop').classList.remove('hidden');
     document.getElementById('room-friends-drawer').classList.remove('hidden');
     if (!friendsPollTimer) {
@@ -2692,7 +2507,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         fetchRoomFriends();
         fetchIncomingFriendRequests();
-        fetchOutgoingFriendRequests();
         pollIncomingRoomInvites();
       }, 3500);
     }
@@ -2750,7 +2564,6 @@ document.addEventListener('DOMContentLoaded', () => {
     publishAccountDirectory(userProfile, false);
     fetchRoomFriends();
     fetchIncomingFriendRequests();
-    fetchOutgoingFriendRequests();
     pollIncomingRoomInvites();
   }
 
@@ -3092,7 +2905,7 @@ document.addEventListener('DOMContentLoaded', () => {
         g.gain.value = vol * (0.7 + Math.random() * 0.3);
         src.connect(f);
         f.connect(g);
-        g.connect(ctx.destination);
+        f.connect(ctx.destination);
         src.start(t0 + ms / 1000);
       });
     } catch (e) {}
@@ -5277,126 +5090,112 @@ document.addEventListener('DOMContentLoaded', () => {
         box.innerHTML = `
           <span class="text-lg">🧑</span>
           <div class="overflow-hidden">
-            <div class="text-sm font-extrabold text-white truncate">${escapeStr(displayPlayerName)} ${isMe ? '(Nang)' : ''}</div>
-            <div class="text-[11px] text-emerald-300 font-bold">${i === 0 ? 'Host' : 'Ready'}</div>
+            <div class="text-xs font-extrabold text-white truncate">${escapeStr(displayPlayerName)} ${isMe ? '(Nang)' : ''}</div>
+            <div class="text-[10px] text-emerald-300 font-bold">${i === 0 ? 'Host' : 'Player'}</div>
           </div>
         `;
       } else {
         box.className = 'p-3 rounded-2xl bg-white/5 border border-dashed border-white/15 flex items-center gap-2 opacity-75';
         box.innerHTML = `
-          <span class="text-lg">🤖</span>
+          <span class="text-lg">🧑</span>
           <div class="overflow-hidden">
-            <div class="text-sm font-bold text-slate-300 truncate">${BOT_NAMES[i]}</div>
-            <div class="text-[11px] text-slate-400">AI (A khat loh chuan)</div>
+            <div class="text-xs font-bold text-amber-200/80 truncate">${BOT_NAMES[i]}</div>
+            <div class="text-[10px] text-white/50">Hmun ruak</div>
           </div>
         `;
       }
       grid.appendChild(box);
     }
 
-    const amIHost = data.hostUid === myUid;
-    document.getElementById('lobby-host-box').classList.toggle('hidden', !amIHost);
-    document.getElementById('lobby-guest-box').classList.toggle('hidden', amIHost);
+    const isHost = data.hostUid === myUid;
+    document.getElementById('lobby-host-box').classList.toggle('hidden', !isHost);
+    document.getElementById('lobby-guest-box').classList.toggle('hidden', isHost);
   }
 
-  async function hostStartMatch() {
+  async function hostStartOnline() {
     if (!roomCode) return;
-    const latest = await rtdbRead(roomCode);
-    if (!latest || latest.hostUid !== myUid) return;
+    try {
+      const data = await rtdbRead(roomCode);
+      if (!data) return;
+      const lobbyPlayers = normalizeArray(data.lobbyPlayers);
 
-    const lobbyPlayers = normalizeArray(latest.lobbyPlayers);
-    const roster = [];
-    for (let i = 0; i < 4; i++) {
-      if (lobbyPlayers[i]) {
-        const isMe = lobbyPlayers[i].uid === myUid;
-        roster.push({
-          uid: lobbyPlayers[i].uid,
-          name: isMe ? getEnteredName(i + 1) : (cleanDisplayName(lobbyPlayers[i].name) || 'Player'),
-          isBot: false
-        });
-      } else {
-        roster.push({ uid: `bot_${i}`, name: BOT_NAMES[i], isBot: true });
+      const fullRoster = [];
+      for (let i = 0; i < 4; i++) {
+        if (lobbyPlayers[i]) {
+          const isMe = lobbyPlayers[i].uid === myUid;
+          const pName = isMe ? getEnteredName(i + 1) : (cleanDisplayName(lobbyPlayers[i].name) || 'Player');
+          fullRoster.push({ uid: lobbyPlayers[i].uid, name: pName, isBot: false });
+        } else {
+          fullRoster.push({ uid: `bot_${i}`, name: BOT_NAMES[i], isBot: true });
+        }
       }
+      const initial = createNewMatchState(fullRoster);
+      initial.roomCode = roomCode;
+      mySeat = 0;
+      lastSyncedRev = initial.rev || 1;
+      gameState = initial;
+      showView('view-table');
+      handleStateRender();
+      await rtdbWrite(roomCode, initial);
+    } catch (err) {
+      showToast('Game tan laiin buaina a awm.');
     }
-
-    const matchState = createNewMatchState(roster);
-    matchState.roomCode = roomCode;
-    matchState.rev = (latest.rev || 0) + 1;
-    lastSyncedRev = matchState.rev;
-    await rtdbWrite(roomCode, matchState);
-    applyRemoteDoc(matchState, true);
   }
 
   function openPodiumModal() {
-    if (!gameState) return;
-    const modal = document.getElementById('modal-gameover');
-    const container = document.getElementById('podium-container');
-    const subtitle = document.getElementById('gameover-subtitle');
-    container.innerHTML = '';
-
-    const players = normalizeArray(gameState.players).map(normalizePlayer);
-    if (gameState.surrenderedBy) {
-      subtitle.textContent = `🏳️ ${gameState.surrenderedBy} a surrender — Game a tawp ta!`;
-    } else {
-      subtitle.textContent = 'A hmasa pahnih himin a tawp ber a Bawk!';
+    const sub = document.getElementById('gameover-subtitle');
+    if (sub) {
+      sub.textContent = gameState.surrenderedBy
+        ? `🏳️ ${gameState.surrenderedBy} a surrender avangin game a tawp!`
+        : 'In Bawk Result & Din Hmun';
     }
 
-    const sorted = [...players].sort((a, b) => (a.finishedOrder || 99) - (b.finishedOrder || 99));
-    const medals = ['🥇 #1 HIM', '🥈 #2 HIM', '🥉 #3 HIM', '🤡 A BAWK'];
+    const list = document.getElementById('podium-container');
+    list.innerHTML = '';
+    const ranked = [...normalizeArray(gameState.players)].sort((a, b) => (a.finishedOrder || 4) - (b.finishedOrder || 4));
+    const styles = {
+      1: { label: '1st — CHAK BER 🥇', cls: 'bg-amber-400/20 border-amber-400/50 text-amber-300' },
+      2: { label: '2nd — A HIM 🥈', cls: 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200' },
+      3: { label: '3rd — A HIM 🥉', cls: 'bg-sky-500/20 border-sky-400/40 text-sky-200' },
+      4: { label: '4th — A BAWK! 😭', cls: 'bg-rose-600/25 border-rose-500/50 text-rose-300' }
+    };
 
-    sorted.forEach((p, idx) => {
-      const isBawk = idx === sorted.length - 1;
-      const card = document.createElement('div');
-      card.className = isBawk
-        ? 'p-2.5 rounded-2xl bg-rose-950/60 border border-rose-500/40 flex items-center justify-between gap-2'
-        : 'p-2.5 rounded-2xl bg-white/10 border border-amber-400/30 flex items-center justify-between gap-2';
-
-      card.innerHTML = `
-        <div class="min-w-0">
-          <div class="text-[11px] font-black ${isBawk ? 'text-rose-400' : 'text-amber-300'}">${medals[idx] || `#${idx + 1}`}</div>
-          <div class="text-sm font-extrabold text-white truncate">${escapeStr(cleanDisplayName(p.name) || 'Player')}</div>
+    ranked.forEach((p, idx) => {
+      const r = p.finishedOrder || (idx + 1);
+      const st = styles[r] || styles[4];
+      const isMe = (p.uid === myUid) || (!p.isBot && Number(p.seat) === Number(mySeat));
+      const pName = isMe ? getEnteredName(idx + 1) : (cleanDisplayName(p.name) || 'Player');
+      const item = document.createElement('div');
+      item.className = `p-3 rounded-2xl border flex items-center justify-between ${st.cls}`;
+      item.innerHTML = `
+        <div class="flex items-center gap-2.5">
+          <span class="text-lg">🧑</span>
+          <div>
+            <div class="text-sm font-extrabold text-white">${escapeStr(pName)}</div>
+            <div class="text-[11px] font-bold">${st.label}</div>
+          </div>
         </div>
-        <div class="text-xl shrink-0">${isBawk ? '🤡' : '🏅'}</div>
+        <span class="text-xs font-mono font-bold opacity-80">${normalizeHand(p.hand).length} cards</span>
       `;
-      container.appendChild(card);
+      list.appendChild(item);
     });
 
-    const canReplay = mode === 'solo' || (mode === 'online' && gameState.hostUid === myUid);
     const replayBtn = document.getElementById('btn-gameover-replay');
-    replayBtn.classList.toggle('hidden', !canReplay);
-    modal.classList.remove('hidden');
-  }
-
-  async function replayMatch() {
-    document.getElementById('modal-gameover').classList.add('hidden');
-    clearMissedTurnsTracking();
-    if (mode === 'solo') {
-      startSoloMatch();
-    } else if (mode === 'online' && roomCode && gameState && gameState.hostUid === myUid) {
-      const roster = normalizeArray(gameState.players).map((p, idx) => ({
-        uid: p.uid,
-        name: (!p.isBot && p.uid === myUid) ? getEnteredName(idx + 1) : (cleanDisplayName(p.name) || 'Player'),
-        isBot: !!p.isBot
-      }));
-      const fresh = createNewMatchState(roster);
-      fresh.roomCode = roomCode;
-      fresh.isQuickMatch = !!gameState.isQuickMatch;
-      await saveState(fresh);
+    if (mode === 'online' && gameState.hostUid !== myUid) {
+      replayBtn.classList.add('hidden');
+    } else {
+      replayBtn.classList.remove('hidden');
     }
+
+    document.getElementById('modal-gameover').classList.remove('hidden');
   }
 
   function exitToMenu() {
-    const wasQuickMatch = qmActive;
-    const tid = qmTicketId;
-    qmActive = false;
-    qmTicketId = '';
-    stopQuickMatchTimers();
-    if (wasQuickMatch) {
-      if (tid) rtdbDeletePath(`quickqueue/${encodeURIComponent(tid)}`);
-      rtdbDeletePath(`quickassign/${encodeURIComponent(myUid)}`);
-    }
-
+    closeRoomFriendsDrawer();
+    closeFriendRequestsModal();
     clearMissedTurnsTracking();
+    qmActive = false;
+    stopQuickMatchTimers();
     cancelDeal();
     stopTurnTimer();
     stopAllCard();
@@ -5404,81 +5203,100 @@ document.addEventListener('DOMContentLoaded', () => {
     clearTimeout(resolveTimeout);
     stopPolling();
     stopComms();
-    closeRoomFriendsDrawer();
-    document.getElementById('modal-gameover').classList.add('hidden');
-    document.getElementById('modal-surrender').classList.add('hidden');
-    document.getElementById('btn-surrender').classList.add('hidden');
-    document.getElementById('btn-surrender').classList.remove('flex');
-    document.getElementById('btn-exit-game').classList.add('hidden');
-    document.getElementById('btn-room-pill').classList.add('hidden');
+    pendingWrite = null;
     gameState = null;
     roomCode = null;
-    mode = 'solo';
     lastSyncedRev = 0;
     resolveScheduledRev = -1;
+    playInFlight = false;
     liftedCardId = null;
     cardDrag = null;
+    document.getElementById('modal-surrender').classList.add('hidden');
+    document.getElementById('btn-surrender').classList.add('hidden');
+    document.getElementById('modal-gameover').classList.add('hidden');
+    document.getElementById('btn-exit-game').classList.add('hidden');
+    document.getElementById('btn-room-pill').classList.add('hidden');
     syncGateAndMenuVisibility();
-    exitLandscapeFullscreen();
+  }
+
+  function copyCodeToClipboard() {
+    if (!roomCode) return;
+    const ta = document.createElement('textarea');
+    ta.value = roomCode;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    showToast(`Room Code "${roomCode}" copy a ni!`);
+  }
+
+  function applyOrientationLayout() {
+    const root = document.getElementById('app-root');
+    if (!root) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    if (touch && h > w) {
+      root.classList.add('rotated');
+      root.style.width = `${h}px`;
+      root.style.height = `${w}px`;
+      root.style.transform = `translateX(${w}px) rotate(90deg)`;
+    } else {
+      root.classList.remove('rotated');
+      root.style.width = '';
+      root.style.height = '';
+      root.style.transform = '';
+    }
+  }
+
+  function enterLandscapeFullscreen() {
+    try {
+      const el = document.documentElement;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+      const p = (!isFs && req) ? req.call(el) : null;
+      const lock = () => {
+        try {
+          if (window.screen && screen.orientation && screen.orientation.lock) {
+            const r = screen.orientation.lock('landscape');
+            if (r && r.catch) r.catch(() => {});
+          }
+        } catch (e) {}
+      };
+      if (p && p.then) { p.then(lock).catch(lock); } else { lock(); }
+    } catch (e) {}
   }
 
   function showToast(msg) {
     const area = document.getElementById('toast-area');
     const el = document.createElement('div');
-    el.className = 'px-4 py-2 rounded-2xl bg-slate-950/95 border border-amber-400/50 text-amber-200 text-xs font-bold shadow-2xl text-center';
+    el.className = 'px-4 py-2 rounded-full bg-slate-950/95 border border-amber-400/50 text-amber-200 text-xs font-bold shadow-xl transition-opacity duration-300 text-center';
     el.textContent = msg;
     area.appendChild(el);
     setTimeout(() => {
       el.style.opacity = '0';
-      el.style.transition = 'opacity 0.25s ease';
-      setTimeout(() => el.remove(), 250);
+      setTimeout(() => el.remove(), 300);
     }, 2200);
   }
 
-  function escapeStr(str) {
-    return String(str).replace(/[&<>"']/g, m => ({
+  function escapeStr(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[m]));
+    }[c]));
   }
 
-  document.getElementById('btn-start-solo').addEventListener('click', () => {
-    enterLandscapeFullscreen();
-    startSoloMatch();
+  ['btn-start-solo', 'btn-start-quick', 'btn-create-online', 'btn-join-online'].forEach(id => {
+    document.getElementById(id).addEventListener('click', enterLandscapeFullscreen);
   });
-  document.getElementById('btn-start-quick').addEventListener('click', () => {
-    enterLandscapeFullscreen();
-    startQuickMatch();
-  });
-  document.getElementById('btn-cancel-quickmatch').addEventListener('click', () => {
-    cancelQuickMatch();
-    exitLandscapeFullscreen();
-  });
-  document.getElementById('btn-create-online').addEventListener('click', () => {
-    enterLandscapeFullscreen();
-    createMultiplayerRoom();
-  });
-  document.getElementById('btn-join-online').addEventListener('click', () => {
-    enterLandscapeFullscreen();
-    joinMultiplayerRoom();
-  });
-  document.getElementById('room-code-input').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      enterLandscapeFullscreen();
-      joinMultiplayerRoom();
-    }
-  });
-  document.getElementById('btn-host-start').addEventListener('click', hostStartMatch);
-  document.getElementById('btn-copy-lobby-code').addEventListener('click', () => {
-    const code = document.getElementById('lobby-room-code').textContent;
-    const ta = document.createElement('textarea');
-    ta.value = code;
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); } catch (e) {}
-    document.body.removeChild(ta);
-    showToast(`Room Code "${code}" copy a ni!`);
-  });
+  document.getElementById('btn-start-solo').addEventListener('click', startSoloMatch);
+  document.getElementById('btn-start-quick').addEventListener('click', startQuickMatch);
+  document.getElementById('btn-cancel-quickmatch').addEventListener('click', cancelQuickMatch);
+  document.getElementById('btn-create-online').addEventListener('click', createMultiplayerRoom);
+  document.getElementById('btn-join-online').addEventListener('click', joinMultiplayerRoom);
+  document.getElementById('btn-host-start').addEventListener('click', hostStartOnline);
+  document.getElementById('btn-copy-lobby-code').addEventListener('click', copyCodeToClipboard);
   document.getElementById('btn-exit-game').addEventListener('click', exitToMenu);
+
   document.getElementById('btn-surrender').addEventListener('click', () => {
     if (!canISurrender()) return;
     document.getElementById('modal-surrender').classList.remove('hidden');
@@ -5487,80 +5305,55 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('modal-surrender').classList.add('hidden');
   });
   document.getElementById('btn-surrender-yes').addEventListener('click', confirmSurrenderAction);
-  document.getElementById('btn-gameover-menu').addEventListener('click', exitToMenu);
-  document.getElementById('btn-gameover-replay').addEventListener('click', replayMatch);
+
   document.getElementById('btn-allcard-accept').addEventListener('click', () => respondAllCard(true));
   document.getElementById('btn-allcard-decline').addEventListener('click', () => respondAllCard(false));
 
-  const soundBtn = document.getElementById('btn-sound-toggle');
-  soundBtn.addEventListener('click', () => {
-    soundOn = !soundOn;
-    soundBtn.textContent = soundOn ? '🎵' : '🔇';
-    showToast(soundOn ? 'Sound ON' : 'Sound OFF');
+  document.getElementById('btn-gameover-menu').addEventListener('click', exitToMenu);
+  document.getElementById('btn-gameover-replay').addEventListener('click', async () => {
+    document.getElementById('modal-gameover').classList.add('hidden');
+    if (mode === 'solo') {
+      startSoloMatch();
+    } else if (mode === 'online' && gameState && gameState.hostUid === myUid) {
+      const roster = normalizeArray(gameState.players).map((p, idx) => ({
+        uid: p.uid,
+        name: p.isBot ? p.name : getEnteredName(idx + 1),
+        isBot: !!p.isBot
+      }));
+      const fresh = createNewMatchState(roster);
+      fresh.roomCode = roomCode;
+      await saveState(fresh);
+    }
   });
 
-  // ============================================================
-  // LANDSCAPE + FULLSCREEN
-  // ============================================================
-  const appRoot = document.getElementById('app-root');
-  let gameActive = false;
+  document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+    soundOn = !soundOn;
+    document.getElementById('btn-sound-toggle').textContent = soundOn ? '🎵' : '🔇';
+    showToast(soundOn ? 'Game Sound ON' : 'Game Sound OFF');
+  });
 
-  function applyLayout() {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const portrait = gameActive && vw < vh;
-    appRoot.classList.toggle('rotated', portrait);
-    if (portrait) {
-      appRoot.style.width = vh + 'px';
-      appRoot.style.height = vw + 'px';
-      appRoot.style.transform = `translate(${vw}px, 0px) rotate(90deg)`;
-    } else {
-      appRoot.style.width = '100%';
-      appRoot.style.height = '100dvh';
-      appRoot.style.transform = '';
-    }
-    if (gameState && gameState.status !== 'lobby') renderTableUI();
+  applyOrientationLayout();
+  window.addEventListener('resize', () => {
+    applyOrientationLayout();
+    if (gameState && gameState.players) renderTableUI();
+  });
+  window.addEventListener('orientationchange', () => {
+    setTimeout(() => {
+      applyOrientationLayout();
+      if (gameState && gameState.players) renderTableUI();
+    }, 120);
+  });
+  window.addEventListener('beforeunload', () => {
+    publishAccountDirectory(userProfile, true);
+  });
+  if (window.screen && screen.orientation) {
+    screen.orientation.addEventListener('change', () => {
+      setTimeout(() => {
+        applyOrientationLayout();
+        if (gameState && gameState.players) renderTableUI();
+      }, 120);
+    });
   }
-
-  function enterLandscapeFullscreen() {
-    gameActive = true;
-    applyLayout();
-    try {
-      const docEl = document.documentElement;
-      const fs = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
-      if (fs && !document.fullscreenElement && !document.webkitFullscreenElement) {
-        const p = fs.call(docEl);
-        if (p && typeof p.catch === 'function') p.catch(() => {});
-      }
-    } catch (e) {}
-    try {
-      if (screen.orientation && typeof screen.orientation.lock === 'function') {
-        const p = screen.orientation.lock('landscape');
-        if (p && typeof p.catch === 'function') p.catch(() => {});
-      }
-    } catch (e) {}
-  }
-
-  function exitLandscapeFullscreen() {
-    gameActive = false;
-    applyLayout();
-    try {
-      if (screen.orientation && typeof screen.orientation.unlock === 'function') {
-        screen.orientation.unlock();
-      }
-    } catch (e) {}
-    try {
-      const ex = document.exitFullscreen || document.webkitExitFullscreen;
-      if (ex && (document.fullscreenElement || document.webkitFullscreenElement)) {
-        const p = ex.call(document);
-        if (p && typeof p.catch === 'function') p.catch(() => {});
-      }
-    } catch (e) {}
-  }
-
-  window.addEventListener('resize', applyLayout);
-  window.addEventListener('orientationchange', () => setTimeout(applyLayout, 150));
-  applyLayout();
 });
 </script>
 </body>

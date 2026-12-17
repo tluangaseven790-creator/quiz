@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#07241a" />
   <title>In Bawk — Mizo Card Game</title>
   <link rel="manifest" href="manifest.json">
@@ -28,8 +27,7 @@
     html, body {
       margin: 0;
       padding: 0;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
       height: 100dvh;
       overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -120,16 +118,20 @@
 
     #app-root {
       position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
+      left: 0;
+      top: 0;
+      width: 100%;
       height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
       transform-origin: 0 0;
-      padding: 0;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
     }
+    #app-root.rotated { padding: 0; }
 
     .timer-ring-wrap {
       position: absolute;
@@ -283,12 +285,12 @@
 
   <!-- LEFT CORNER: CHHUAK BUTTON -->
   <button id="btn-exit-game" type="button"
-    class="hidden fixed top-2 left-3 z-40 px-3 py-1 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/40 text-xs font-bold text-white shadow-lg transition cursor-pointer">
+    class="hidden fixed top-2 left-2.5 z-40 px-3 py-1 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/40 text-xs font-bold text-white shadow-lg transition cursor-pointer">
     Chhuak
   </button>
 
   <!-- RIGHT CORNER: ROOM PILL, CHAT & MUSIC ON/OFF -->
-  <div id="top-right-controls" class="fixed top-2 right-3 z-40 flex items-center gap-1.5">
+  <div id="top-right-controls" class="fixed top-2 right-2.5 z-40 flex items-center gap-1.5">
     <button id="btn-room-pill" type="button" class="hidden items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-200 text-xs font-bold shadow-lg cursor-pointer">
       <span>Room:</span>
       <span id="header-room-code" class="font-mono tracking-wider text-amber-300">----</span>
@@ -305,7 +307,7 @@
   </div>
 
   <!-- VIEW 1: MAIN MENU -->
-  <main id="view-menu" class="flex-1 min-h-0 flex px-3 py-2 overflow-y-auto z-20">
+  <main id="view-menu" class="flex-1 min-h-0 flex px-4 py-2 overflow-y-auto z-20">
     <div class="my-auto mx-auto w-full max-w-4xl bg-slate-950/80 backdrop-blur-xl border border-amber-400/30 rounded-3xl p-4 sm:p-5 shadow-2xl grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
       <div>
         <div class="text-center mb-3">
@@ -361,7 +363,7 @@
   </main>
 
   <!-- VIEW 1B: QUICK MATCH SEARCHING -->
-  <section id="view-quickmatch" class="hidden flex-1 min-h-0 flex-col items-center justify-center px-3 py-2 z-20">
+  <section id="view-quickmatch" class="hidden flex-1 min-h-0 flex-col items-center justify-center px-4 py-2 z-20">
     <div class="w-full max-w-md bg-slate-950/90 backdrop-blur-xl border-2 border-cyan-400/40 rounded-3xl p-5 shadow-2xl text-center">
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-400/15 border border-cyan-400/30 text-cyan-300 text-xs font-black mb-2">
         <span>⚡</span>
@@ -387,7 +389,7 @@
   </section>
 
   <!-- VIEW 2: ONLINE WAITING ROOM -->
-  <section id="view-lobby" class="hidden flex-1 min-h-0 flex-col items-center px-3 py-2 z-20 overflow-y-auto">
+  <section id="view-lobby" class="hidden flex-1 min-h-0 flex-col items-center px-4 py-2 z-20 overflow-y-auto">
     <div class="my-auto w-full max-w-lg bg-slate-950/85 backdrop-blur-xl border border-amber-400/30 rounded-3xl p-4 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
         <div>
@@ -428,7 +430,7 @@
 
     <!-- SURRENDER BUTTON (VEI LAM SIR AH, CHHUAK HNUAI AH) -->
     <button id="btn-surrender" type="button"
-      class="hidden fixed top-10 left-3 z-40 items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/50 text-white text-[11px] font-black shadow-lg backdrop-blur-md transition active:scale-95 cursor-pointer"
+      class="hidden fixed top-10 left-2.5 z-40 items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-600/90 hover:bg-rose-500 border border-rose-300/50 text-white text-[11px] font-black shadow-lg backdrop-blur-md transition active:scale-95 cursor-pointer"
       title="Surrender">
       <span>🏳️</span>
       <span>Surrender</span>
@@ -3594,17 +3596,28 @@
       function applyOrientationLayout() {
         const root = document.getElementById('app-root');
         if (!root) return;
-        root.style.width = '100vw';
-        root.style.height = '100dvh';
-        root.style.transform = '';
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        if (touch && h > w) {
+          root.classList.add('rotated');
+          root.style.width = `${h}px`;
+          root.style.height = `${w}px`;
+          root.style.transform = `translateX(${w}px) rotate(90deg)`;
+        } else {
+          root.classList.remove('rotated');
+          root.style.width = '';
+          root.style.height = '';
+          root.style.transform = '';
+        }
       }
 
       function enterLandscapeFullscreen() {
         try {
           const el = document.documentElement;
-          const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
-          const isFs = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
-          const p = (!isFs && req) ? req.call(el, { navigationUI: 'hide' }) : null;
+          const req = el.requestFullscreen || el.webkitRequestFullscreen;
+          const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+          const p = (!isFs && req) ? req.call(el) : null;
           const lock = () => {
             try {
               if (window.screen && screen.orientation && screen.orientation.lock) {
@@ -3635,8 +3648,6 @@
         }[c]));
       }
 
-      // First touch/click anywhere enters Full Screen automatically
-      window.addEventListener('pointerdown', enterLandscapeFullscreen, { passive: true });
       ['btn-start-solo', 'btn-start-quick', 'btn-create-online', 'btn-join-online'].forEach(id => {
         document.getElementById(id).addEventListener('click', enterLandscapeFullscreen);
       });

@@ -373,28 +373,73 @@
     </button>
   </div>
 
-  <!-- VIEW 1: MAIN MENU -->
-  <main id="view-menu" class="flex-1 min-h-0 flex px-4 py-2 overflow-y-auto z-20">
+  <!-- VIEW 0: LOGIN GATE (1. Enter your name -> 2. Google -> 3. Email/Password) -->
+  <section id="view-login" class="flex-1 min-h-0 flex px-4 py-2 overflow-y-auto z-20">
+    <div class="my-auto mx-auto w-full max-w-md bg-slate-950/85 backdrop-blur-xl border border-amber-400/35 rounded-3xl p-4 shadow-2xl">
+      <div class="text-center mb-3">
+        <h2 class="text-2xl font-black text-white tracking-tight">♠♥InBawk♣♦</h2>
+        <p class="text-[11px] text-emerald-200/80">I login fel chuan Solo, Quick Match &amp; Room-ah a lut nghal ang</p>
+      </div>
+
+      <!-- 1. ENTER YOUR NAME (GUEST) -->
+      <div class="mb-2.5 p-2.5 rounded-2xl bg-white/5 border border-white/15">
+        <label for="gate-name-input" class="block text-[11px] font-extrabold text-amber-300 mb-1">1. Enter your name</label>
+        <div class="flex gap-2">
+          <input id="gate-name-input" type="text" maxlength="14" placeholder="Enter your name"
+            class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-amber-400 text-xs font-bold" />
+          <button id="btn-gate-guest-enter" type="button"
+            class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow transition cursor-pointer shrink-0">
+            Lut Rawh →
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. GOOGLE LOGIN -->
+      <div class="mb-2.5">
+        <button id="btn-gate-google" type="button"
+          class="w-full py-2.5 px-3 rounded-xl bg-white hover:bg-slate-100 text-slate-950 font-black text-xs shadow flex items-center justify-center gap-2 transition cursor-pointer">
+          <span class="font-black text-sm">G</span>
+          <span>2. Continue with Google</span>
+        </button>
+      </div>
+
+      <!-- 3. EMAIL / PASSWORD LOGIN -->
+      <div class="p-2.5 rounded-2xl bg-white/5 border border-white/15">
+        <div class="text-[11px] font-extrabold text-emerald-200 mb-1.5">3. Email / Password</div>
+        <div class="space-y-1.5 mb-2">
+          <input id="gate-email-input" type="email" placeholder="Email address" autocomplete="email"
+            class="w-full px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-amber-400 text-xs font-semibold" />
+          <input id="gate-password-input" type="password" placeholder="Password (min 6 chars)" autocomplete="current-password"
+            class="w-full px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-amber-400 text-xs font-semibold" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-gate-email-signin" type="button"
+            class="py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition cursor-pointer">
+            Sign In
+          </button>
+          <button id="btn-gate-email-signup" type="button"
+            class="py-2 rounded-xl bg-amber-400/90 hover:bg-amber-300 text-slate-950 font-black text-xs transition cursor-pointer">
+            Create Account
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 1: MAIN MENU (LOGGED-IN / ENTERED PLAYER) -->
+  <main id="view-menu" class="hidden flex-1 min-h-0 flex px-4 py-2 overflow-y-auto z-20">
     <div class="my-auto mx-auto w-full max-w-4xl bg-slate-950/80 backdrop-blur-xl border border-amber-400/30 rounded-3xl p-4 sm:p-5 shadow-2xl grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
       <div>
-        <div class="text-center mb-2.5">
+        <div class="text-center mb-3">
           <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">♠♥InBawk♣♦</h2>
-          <div id="auth-status-bar" class="mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-emerald-200">
-            <span id="auth-badge-dot">👤</span>
-            <span id="auth-status-text">Guest Account</span>
-            <button id="btn-open-auth-modal" type="button" class="ml-1 underline text-amber-300 hover:text-amber-200 font-black cursor-pointer">
-              Google / Email Login
-            </button>
-            <button id="btn-auth-logout" type="button" class="hidden ml-1 px-1.5 py-0.2 rounded bg-rose-600/80 text-white text-[10px] font-black cursor-pointer">
-              Logout
+          <div class="mt-1.5 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-emerald-200">
+            <span>✅</span>
+            <span id="menu-logged-name">Player</span>
+            <span id="menu-logged-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 font-black">Guest</span>
+            <button id="btn-switch-account" type="button" class="ml-1 underline text-amber-300 hover:text-amber-200 text-[11px] font-black cursor-pointer">
+              Switch / Logout
             </button>
           </div>
-        </div>
-
-        <div class="mb-3">
-          <label for="player-name-input" class="block text-xs font-bold text-emerald-200 mb-1">I Hming (Player Name — Login lo pawn a hman nghal theih)</label>
-          <input id="player-name-input" type="text" maxlength="14" placeholder="Enter your name"
-            class="w-full px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-amber-400 text-sm font-semibold" />
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
@@ -438,49 +483,6 @@
       </div>
     </div>
   </main>
-
-  <!-- MODAL: GOOGLE & EMAIL ACCOUNT LOGIN -->
-  <div id="modal-auth" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
-    <div class="bg-slate-900 border-2 border-amber-400/50 rounded-3xl max-w-sm w-full p-4 shadow-2xl">
-      <div class="flex items-center justify-between mb-2">
-        <h3 class="text-base font-black text-amber-300">Account Login (Google / Email)</h3>
-        <button id="btn-close-auth-modal" type="button" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">✕</button>
-      </div>
-      <p class="text-[11px] text-slate-300 mb-3">
-        Login lo pawhin "Enter your name" hmangin i khel nghal thei a; i login chuan he account/hming hi Offline Solo-ah pawh a awm zui zel ang.
-      </p>
-
-      <button id="btn-google-signin" type="button"
-        class="w-full py-2.5 px-3 mb-3 rounded-xl bg-white text-slate-950 font-black text-xs shadow flex items-center justify-center gap-2 hover:bg-slate-100 transition cursor-pointer">
-        <span>G</span>
-        <span>Continue with Google</span>
-      </button>
-
-      <div class="relative flex py-1 items-center mb-2">
-        <div class="flex-grow border-t border-white/15"></div>
-        <span class="flex-shrink mx-2 text-[10px] uppercase text-slate-400 font-bold">Email / Password</span>
-        <div class="flex-grow border-t border-white/15"></div>
-      </div>
-
-      <div class="space-y-2 mb-3">
-        <input id="auth-email-input" type="email" placeholder="Email address" autocomplete="email"
-          class="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-amber-400 text-xs font-semibold" />
-        <input id="auth-password-input" type="password" placeholder="Password (min 6 chars)" autocomplete="current-password"
-          class="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-amber-400 text-xs font-semibold" />
-      </div>
-
-      <div class="grid grid-cols-2 gap-2">
-        <button id="btn-email-signin" type="button"
-          class="py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition cursor-pointer">
-          Sign In
-        </button>
-        <button id="btn-email-signup" type="button"
-          class="py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs transition cursor-pointer">
-          Create Account
-        </button>
-      </div>
-    </div>
-  </div>
 
   <!-- VIEW 1B: QUICK MATCH SEARCHING -->
   <section id="view-quickmatch" class="hidden flex-1 min-h-0 flex-col items-center justify-center px-4 py-2 z-20">
@@ -706,6 +708,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       const RTDB_URL = 'https://inbawk-default-rtdb.asia-southeast1.firebasedatabase.app';
       const PROFILE_STORAGE_KEY = 'inbawk_user_profile';
+      const SESSION_ACTIVE_KEY = 'inbawk_session_logged_in';
       const GUEST_ID_KEY = 'inbawk_guest_id';
       const BOT_NAMES = ['Thangtea', 'Mawii', 'Rema', 'Sanga'];
       const ALLCARD_MAX_GIVE = 5;
@@ -731,7 +734,7 @@
       ];
 
       // ============================================================
-      // UNIFIED ACCOUNT + GUEST PROFILE & KODULAR BRIDGE
+      // LOGIN GATE -> MAIN MENU (SOLO / QUICK MATCH / ROOM)
       // ============================================================
       function getOrCreateGuestUid() {
         let gid = localStorage.getItem(GUEST_ID_KEY);
@@ -753,6 +756,17 @@
         } catch (e) {}
       }
 
+      function hasCompletedLogin() {
+        return localStorage.getItem(SESSION_ACTIVE_KEY) === '1';
+      }
+
+      function setCompletedLogin(val) {
+        try {
+          if (val) localStorage.setItem(SESSION_ACTIVE_KEY, '1');
+          else localStorage.removeItem(SESSION_ACTIVE_KEY);
+        } catch (e) {}
+      }
+
       function loadSavedProfile() {
         try {
           const urlParams = new URLSearchParams(window.location.search);
@@ -761,6 +775,7 @@
             const parsedParam = JSON.parse(decodeURIComponent(rawParam));
             if (parsedParam && parsedParam.uid && parsedParam.name) {
               localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(parsedParam));
+              setCompletedLogin(true);
             }
           }
         } catch (e) {}
@@ -772,7 +787,7 @@
             if (p && p.uid) {
               return {
                 uid: String(p.uid),
-                name: cleanDisplayName(p.name || 'Guest 1'),
+                name: cleanDisplayName(p.name || ''),
                 authType: p.authType === 'account' ? 'account' : 'guest',
                 provider: p.provider || 'guest',
                 email: p.email || ''
@@ -783,7 +798,7 @@
 
         return {
           uid: getOrCreateGuestUid(),
-          name: 'Guest 1',
+          name: '',
           authType: 'guest',
           provider: 'guest',
           email: ''
@@ -793,10 +808,40 @@
       let userProfile = loadSavedProfile();
       let myUid = userProfile.uid;
 
-      function saveUserProfile(nextProfile, pushKodular = true) {
+      function syncGateAndMenuVisibility() {
+        const logged = hasCompletedLogin() && !!cleanDisplayName(userProfile.name || '');
+        const gateEl = document.getElementById('view-login');
+        const menuEl = document.getElementById('view-menu');
+        const nameEl = document.getElementById('menu-logged-name');
+        const badgeEl = document.getElementById('menu-logged-badge');
+        const gateInput = document.getElementById('gate-name-input');
+
+        if (nameEl) nameEl.textContent = cleanDisplayName(userProfile.name || 'Player');
+        if (badgeEl) {
+          badgeEl.textContent = userProfile.authType === 'account' ? userProfile.provider : 'Guest';
+        }
+        if (gateInput && document.activeElement !== gateInput && userProfile.name) {
+          gateInput.value = userProfile.name;
+        }
+
+        if (logged) {
+          gateEl.classList.add('hidden');
+          gateEl.classList.remove('flex');
+          menuEl.classList.remove('hidden');
+          menuEl.classList.add('flex');
+        } else {
+          menuEl.classList.add('hidden');
+          menuEl.classList.remove('flex');
+          gateEl.classList.remove('hidden');
+          gateEl.classList.add('flex');
+        }
+      }
+
+      function saveUserProfile(nextProfile, enterMenu = false, pushKodular = true) {
+        const cleaned = cleanDisplayName(nextProfile.name || '');
         userProfile = {
           uid: String(nextProfile.uid || getOrCreateGuestUid()),
-          name: cleanDisplayName(nextProfile.name || 'Guest 1'),
+          name: cleaned,
           authType: nextProfile.authType === 'account' ? 'account' : 'guest',
           provider: nextProfile.provider || (nextProfile.authType === 'account' ? 'email' : 'guest'),
           email: nextProfile.email || ''
@@ -806,34 +851,12 @@
           localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(userProfile));
           localStorage.setItem('inbawk_uid', myUid);
         } catch (e) {}
-        renderAuthProfileUI();
+
+        if (enterMenu && userProfile.name) {
+          setCompletedLogin(true);
+        }
+        syncGateAndMenuVisibility();
         if (pushKodular) syncProfileToKodular(userProfile);
-      }
-
-      function renderAuthProfileUI() {
-        const input = document.getElementById('player-name-input');
-        const statusText = document.getElementById('auth-status-text');
-        const badgeDot = document.getElementById('auth-badge-dot');
-        const openBtn = document.getElementById('btn-open-auth-modal');
-        const logoutBtn = document.getElementById('btn-auth-logout');
-
-        if (input && document.activeElement !== input) {
-          input.value = userProfile.name;
-        }
-
-        if (userProfile.authType === 'account') {
-          if (badgeDot) badgeDot.textContent = '✅';
-          if (statusText) {
-            statusText.textContent = `${userProfile.name} (${userProfile.provider})`;
-          }
-          if (openBtn) openBtn.classList.add('hidden');
-          if (logoutBtn) logoutBtn.classList.remove('hidden');
-        } else {
-          if (badgeDot) badgeDot.textContent = '👤';
-          if (statusText) statusText.textContent = 'Guest Mode';
-          if (openBtn) openBtn.classList.remove('hidden');
-          if (logoutBtn) logoutBtn.classList.add('hidden');
-        }
       }
 
       function bindFirebaseAuthListeners() {
@@ -845,7 +868,7 @@
             const provId = (fbUser.providerData && fbUser.providerData[0] && fbUser.providerData[0].providerId) || 'email';
             const provLabel = provId.includes('google') ? 'Google' : 'Email';
             const inferredName = cleanDisplayName(
-              fbUser.displayName || (fbUser.email ? fbUser.email.split('@')[0] : userProfile.name)
+              fbUser.displayName || (fbUser.email ? fbUser.email.split('@')[0] : 'Player')
             );
             saveUserProfile({
               uid: `fb_${fbUser.uid}`,
@@ -853,21 +876,137 @@
               authType: 'account',
               provider: provLabel,
               email: fbUser.email || ''
-            });
-          } else if (userProfile.authType === 'account') {
-            saveUserProfile({
-              uid: getOrCreateGuestUid(),
-              name: userProfile.name,
-              authType: 'guest',
-              provider: 'guest',
-              email: ''
-            });
+            }, true);
           }
         });
       }
 
       bindFirebaseAuthListeners();
       window.addEventListener('inbawk-auth-ready', bindFirebaseAuthListeners);
+
+      // 1. Enter your name -> Main Menu
+      document.getElementById('btn-gate-guest-enter').addEventListener('click', () => {
+        const raw = document.getElementById('gate-name-input').value.trim();
+        if (!raw) {
+          showToast('Enter your name box-ah i hming chhu lut rawh!');
+          return;
+        }
+        saveUserProfile({
+          uid: getOrCreateGuestUid(),
+          name: cleanDisplayName(raw),
+          authType: 'guest',
+          provider: 'guest',
+          email: ''
+        }, true);
+      });
+
+      document.getElementById('gate-name-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          document.getElementById('btn-gate-guest-enter').click();
+        }
+      });
+
+      // 2. Google Login -> Main Menu
+      document.getElementById('btn-gate-google').addEventListener('click', async () => {
+        if (!window.InBawkAuth) {
+          showToast('Auth SDK a la in-load mek — second 2 nghak rawh.');
+          return;
+        }
+        try {
+          const user = await window.InBawkAuth.loginGoogle();
+          if (user) {
+            const nm = cleanDisplayName(user.displayName || (user.email ? user.email.split('@')[0] : 'Player'));
+            saveUserProfile({
+              uid: `fb_${user.uid}`,
+              name: nm,
+              authType: 'account',
+              provider: 'Google',
+              email: user.email || ''
+            }, true);
+          }
+        } catch (err) {
+          showToast(err && err.message ? err.message : 'Google login a hlawhtling lo.');
+        }
+      });
+
+      // 3. Email / Password Login & Create Account -> Main Menu
+      document.getElementById('btn-gate-email-signin').addEventListener('click', async () => {
+        const email = document.getElementById('gate-email-input').value.trim();
+        const pass = document.getElementById('gate-password-input').value;
+        if (!email || pass.length < 6) {
+          showToast('Email dik leh password (6+ chars) chhu lut rawh.');
+          return;
+        }
+        if (!window.InBawkAuth) {
+          showToast('Auth SDK a la in-load mek.');
+          return;
+        }
+        try {
+          const user = await window.InBawkAuth.loginEmail(email, pass);
+          const nm = cleanDisplayName(user.displayName || email.split('@')[0]);
+          saveUserProfile({
+            uid: `fb_${user.uid}`,
+            name: nm,
+            authType: 'account',
+            provider: 'Email',
+            email: user.email || email
+          }, true);
+        } catch (err) {
+          showToast(err && err.message ? err.message : 'Email login a hlawhtling lo.');
+        }
+      });
+
+      document.getElementById('btn-gate-email-signup').addEventListener('click', async () => {
+        const email = document.getElementById('gate-email-input').value.trim();
+        const pass = document.getElementById('gate-password-input').value;
+        const rawName = cleanDisplayName(document.getElementById('gate-name-input').value.trim() || email.split('@')[0]);
+        if (!email || pass.length < 6) {
+          showToast('Email dik leh password (6+ chars) chhu lut rawh.');
+          return;
+        }
+        if (!window.InBawkAuth) {
+          showToast('Auth SDK a la in-load mek.');
+          return;
+        }
+        try {
+          const user = await window.InBawkAuth.registerEmail(email, pass, rawName);
+          saveUserProfile({
+            uid: `fb_${user.uid}`,
+            name: rawName,
+            authType: 'account',
+            provider: 'Email',
+            email: user.email || email
+          }, true);
+        } catch (err) {
+          showToast(err && err.message ? err.message : 'Account siam a hlawhtling lo.');
+        }
+      });
+
+      // Switch / Logout back to Login Gate
+      document.getElementById('btn-switch-account').addEventListener('click', async () => {
+        try {
+          if (window.InBawkAuth) await window.InBawkAuth.logout();
+        } catch (e) {}
+        setCompletedLogin(false);
+        userProfile = {
+          uid: getOrCreateGuestUid(),
+          name: '',
+          authType: 'guest',
+          provider: 'guest',
+          email: ''
+        };
+        myUid = userProfile.uid;
+        try {
+          localStorage.removeItem(PROFILE_STORAGE_KEY);
+          localStorage.setItem('inbawk_uid', myUid);
+        } catch (e) {}
+        syncGateAndMenuVisibility();
+        syncProfileToKodular(userProfile);
+      });
+
+      syncGateAndMenuVisibility();
+      syncProfileToKodular(userProfile);
 
       // ============================================================
       // IMAGE PRELOAD & DECODE CACHE
@@ -923,7 +1062,7 @@
       preloadAllCardImages();
 
       function cleanDisplayName(name) {
-        return String(name || 'Player').replace(/\s*\(AI\)\s*/gi, '').trim() || 'Player';
+        return String(name || '').replace(/\s*\(AI\)\s*/gi, '').trim();
       }
 
       function normalizeArray(val) {
@@ -982,7 +1121,7 @@
       function normalizePlayer(pl, idx) {
         return {
           ...pl,
-          name: cleanDisplayName(pl.name),
+          name: cleanDisplayName(pl.name) || 'Player',
           seat: typeof pl.seat === 'number' ? pl.seat : idx,
           hand: normalizeHand(pl.hand),
           bawkedSuits: normalizeBawkedSuits(pl.bawkedSuits),
@@ -1275,7 +1414,7 @@
         await rtdbDeletePath(`quickassign/${encodeURIComponent(myUid)}`);
         document.getElementById('btn-exit-game').classList.add('hidden');
         document.getElementById('btn-room-pill').classList.add('hidden');
-        showView('view-menu');
+        syncGateAndMenuVisibility();
         showToast('Quick Match cancel a ni.');
       }
 
@@ -1296,7 +1435,7 @@
             card.innerHTML = `
               <span class="text-base">🧑</span>
               <div class="overflow-hidden">
-                <div class="text-xs font-extrabold text-white truncate">${escapeStr(cleanDisplayName(pl.name))} ${isMe ? '(Nang)' : ''}</div>
+                <div class="text-xs font-extrabold text-white truncate">${escapeStr(cleanDisplayName(pl.name) || 'Player')} ${isMe ? '(Nang)' : ''}</div>
                 <div class="text-[10px] text-cyan-300 font-bold">Online Ready</div>
               </div>
             `;
@@ -1323,7 +1462,7 @@
           seen.add(h.uid);
           humans.push({
             uid: h.uid,
-            name: cleanDisplayName(h.name || 'Player'),
+            name: cleanDisplayName(h.name) || 'Player',
             isBot: false,
             key: h.key || (h.uid === myUid ? qmTicketId : '')
           });
@@ -1397,7 +1536,7 @@
         } else {
           document.getElementById('btn-exit-game').classList.add('hidden');
           document.getElementById('btn-room-pill').classList.add('hidden');
-          showView('view-menu');
+          syncGateAndMenuVisibility();
           showToast('Quick Match room a hmuh theih loh. Tan leh rawh.');
         }
       }
@@ -1442,7 +1581,7 @@
           });
         } catch (err) {
           qmActive = false;
-          showView('view-menu');
+          syncGateAndMenuVisibility();
           showToast('Quick Match tan laiin net/database buaina a awm.');
           return;
         }
@@ -1809,7 +1948,7 @@
         const players = playerList.map((p, idx) => ({
           seat: idx,
           uid: p.uid,
-          name: cleanDisplayName(p.name),
+          name: cleanDisplayName(p.name) || 'Player',
           isBot: !!p.isBot,
           hand: sortCards(deck.slice(idx * 13, (idx + 1) * 13)),
           bawkedSuits: [],
@@ -2829,7 +2968,7 @@
           const badgeEl = document.getElementById(`badge-seat-${slot}`);
           const avatarEl = document.getElementById(`avatar-seat-${slot}`);
 
-          nameEl.textContent = cleanDisplayName(p.name);
+          nameEl.textContent = cleanDisplayName(p.name) || 'Player';
           countEl.textContent = handLen;
           if (avatarEl) avatarEl.textContent = '🧑';
 
@@ -3280,10 +3419,10 @@
       function getMyName() {
         if (gameState) {
           const p = normalizeArray(gameState.players).find(x => x.uid === myUid);
-          if (p) return cleanDisplayName(p.name);
+          if (p) return cleanDisplayName(p.name) || 'Player';
         }
         const l = lastLobbyPlayers.find(x => x.uid === myUid);
-        if (l) return cleanDisplayName(l.name);
+        if (l) return cleanDisplayName(l.name) || 'Player';
         return getEnteredName(1);
       }
 
@@ -3339,7 +3478,7 @@
 
             const bubble = document.createElement('div');
             bubble.className = `seat-chat-bubble pos-${slot}`;
-            const labelName = senderUid === myUid ? 'Nang' : cleanDisplayName(senderName);
+            const labelName = senderUid === myUid ? 'Nang' : (cleanDisplayName(senderName) || 'Player');
             bubble.innerHTML = `<span class="bubble-sender">${escapeStr(labelName)}</span>${escapeStr(text.slice(0, 65))}`;
             box.appendChild(bubble);
 
@@ -3353,14 +3492,14 @@
           }
         }
 
-        const labelName = senderUid === myUid ? 'Nang' : cleanDisplayName(senderName);
+        const labelName = senderUid === myUid ? 'Nang' : (cleanDisplayName(senderName) || 'Player');
         showToast(`💬 ${labelName}: ${text.slice(0, 50)}`);
       }
 
       function addChatMessage(key, msg, notify) {
         if (!msg || typeof msg !== 'object' || typeof msg.text !== 'string') return;
         const mine = msg.uid === myUid;
-        const name = cleanDisplayName(msg.name || 'Player');
+        const name = cleanDisplayName(msg.name) || 'Player';
         const cleanText = msg.text.slice(0, 100);
 
         const list = document.getElementById('chat-list');
@@ -3495,133 +3634,13 @@
 
       // MENU, LOBBY & CONTROLS
       function getEnteredName(guestNo = 1) {
-        const rawInput = document.getElementById('player-name-input').value.trim();
-        const finalName = cleanDisplayName(rawInput || userProfile.name || `Guest ${guestNo}`);
-        saveUserProfile({
-          ...userProfile,
-          name: finalName,
-          uid: userProfile.authType === 'account' ? userProfile.uid : getOrCreateGuestUid()
-        });
-        return finalName;
+        const cleaned = cleanDisplayName(userProfile.name);
+        if (cleaned) return cleaned;
+        return `Guest ${guestNo}`;
       }
 
-      const nameInputEl = document.getElementById('player-name-input');
-      nameInputEl.addEventListener('input', () => {
-        const val = cleanDisplayName(nameInputEl.value || userProfile.name || 'Guest 1');
-        saveUserProfile({
-          ...userProfile,
-          name: val,
-          uid: userProfile.authType === 'account' ? userProfile.uid : getOrCreateGuestUid()
-        });
-      });
-
-      // AUTH MODAL HANDLERS
-      document.getElementById('btn-open-auth-modal').addEventListener('click', () => {
-        document.getElementById('modal-auth').classList.remove('hidden');
-      });
-      document.getElementById('btn-close-auth-modal').addEventListener('click', () => {
-        document.getElementById('modal-auth').classList.add('hidden');
-      });
-
-      document.getElementById('btn-google-signin').addEventListener('click', async () => {
-        if (!window.InBawkAuth) {
-          showToast('Auth SDK a la in-load mek — second 2 nghak rawh.');
-          return;
-        }
-        try {
-          const user = await window.InBawkAuth.loginGoogle();
-          if (user) {
-            const nm = cleanDisplayName(user.displayName || (user.email ? user.email.split('@')[0] : 'Player'));
-            saveUserProfile({
-              uid: `fb_${user.uid}`,
-              name: nm,
-              authType: 'account',
-              provider: 'Google',
-              email: user.email || ''
-            });
-            document.getElementById('modal-auth').classList.add('hidden');
-            showToast(`Google account "${nm}"-in i lut ta!`);
-          }
-        } catch (err) {
-          showToast(err && err.message ? err.message : 'Google login a hlawhtling lo.');
-        }
-      });
-
-      document.getElementById('btn-email-signin').addEventListener('click', async () => {
-        const email = document.getElementById('auth-email-input').value.trim();
-        const pass = document.getElementById('auth-password-input').value;
-        if (!email || pass.length < 6) {
-          showToast('Email dik leh password (6+ chars) chhu lut rawh.');
-          return;
-        }
-        if (!window.InBawkAuth) {
-          showToast('Auth SDK a la in-load mek.');
-          return;
-        }
-        try {
-          const user = await window.InBawkAuth.loginEmail(email, pass);
-          const nm = cleanDisplayName(user.displayName || email.split('@')[0]);
-          saveUserProfile({
-            uid: `fb_${user.uid}`,
-            name: nm,
-            authType: 'account',
-            provider: 'Email',
-            email: user.email || email
-          });
-          document.getElementById('modal-auth').classList.add('hidden');
-          showToast(`"${nm}" account-in i lut ta!`);
-        } catch (err) {
-          showToast(err && err.message ? err.message : 'Email login a hlawhtling lo.');
-        }
-      });
-
-      document.getElementById('btn-email-signup').addEventListener('click', async () => {
-        const email = document.getElementById('auth-email-input').value.trim();
-        const pass = document.getElementById('auth-password-input').value;
-        const desiredName = cleanDisplayName(document.getElementById('player-name-input').value.trim() || email.split('@')[0]);
-        if (!email || pass.length < 6) {
-          showToast('Email dik leh password (6+ chars) chhu lut rawh.');
-          return;
-        }
-        if (!window.InBawkAuth) {
-          showToast('Auth SDK a la in-load mek.');
-          return;
-        }
-        try {
-          const user = await window.InBawkAuth.registerEmail(email, pass, desiredName);
-          saveUserProfile({
-            uid: `fb_${user.uid}`,
-            name: desiredName,
-            authType: 'account',
-            provider: 'Email',
-            email: user.email || email
-          });
-          document.getElementById('modal-auth').classList.add('hidden');
-          showToast(`Account "${desiredName}" a in-siam ta!`);
-        } catch (err) {
-          showToast(err && err.message ? err.message : 'Account siam a hlawhtling lo.');
-        }
-      });
-
-      document.getElementById('btn-auth-logout').addEventListener('click', async () => {
-        try {
-          if (window.InBawkAuth) await window.InBawkAuth.logout();
-        } catch (e) {}
-        saveUserProfile({
-          uid: getOrCreateGuestUid(),
-          name: userProfile.name,
-          authType: 'guest',
-          provider: 'guest',
-          email: ''
-        });
-        showToast('Logout a ni — Guest hmingin a hman zawm theih.');
-      });
-
-      renderAuthProfileUI();
-      syncProfileToKodular(userProfile);
-
       function showView(viewId) {
-        ['view-menu', 'view-quickmatch', 'view-lobby', 'view-table'].forEach(id => {
+        ['view-login', 'view-menu', 'view-quickmatch', 'view-lobby', 'view-table'].forEach(id => {
           const el = document.getElementById(id);
           if (id === viewId) {
             el.classList.remove('hidden');
@@ -3839,7 +3858,7 @@
             box.innerHTML = `
               <span class="text-lg">🧑</span>
               <div class="overflow-hidden">
-                <div class="text-xs font-extrabold text-white truncate">${escapeStr(cleanDisplayName(human.name))} ${isMe ? '(Nang)' : ''}</div>
+                <div class="text-xs font-extrabold text-white truncate">${escapeStr(cleanDisplayName(human.name) || 'Player')} ${isMe ? '(Nang)' : ''}</div>
                 <div class="text-[10px] text-emerald-300 font-bold">${i === 0 ? 'Host' : 'Player'}</div>
               </div>
             `;
@@ -3871,7 +3890,7 @@
           const fullRoster = [];
           for (let i = 0; i < 4; i++) {
             if (lobbyPlayers[i]) {
-              fullRoster.push({ uid: lobbyPlayers[i].uid, name: cleanDisplayName(lobbyPlayers[i].name), isBot: false });
+              fullRoster.push({ uid: lobbyPlayers[i].uid, name: cleanDisplayName(lobbyPlayers[i].name) || 'Player', isBot: false });
             } else {
               fullRoster.push({ uid: `bot_${i}`, name: BOT_NAMES[i], isBot: true });
             }
@@ -3916,7 +3935,7 @@
             <div class="flex items-center gap-2.5">
               <span class="text-lg">🧑</span>
               <div>
-                <div class="text-sm font-extrabold text-white">${escapeStr(cleanDisplayName(p.name))}</div>
+                <div class="text-sm font-extrabold text-white">${escapeStr(cleanDisplayName(p.name) || 'Player')}</div>
                 <div class="text-[11px] font-bold">${st.label}</div>
               </div>
             </div>
@@ -3958,7 +3977,7 @@
         document.getElementById('modal-gameover').classList.add('hidden');
         document.getElementById('btn-exit-game').classList.add('hidden');
         document.getElementById('btn-room-pill').classList.add('hidden');
-        showView('view-menu');
+        syncGateAndMenuVisibility();
       }
 
       function copyCodeToClipboard() {

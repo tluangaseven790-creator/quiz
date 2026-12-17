@@ -656,6 +656,27 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   </div>
 </aside>
 
+<!-- Friend Invite Popup (Shown in Main Menu & Solo Play when invited by online friend) -->
+<div id="modal-friend-invite" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+  <div class="bg-slate-950 border-2 border-amber-400/55 rounded-3xl max-w-xs w-full p-4 shadow-2xl text-center">
+    <div class="text-3xl leading-none mb-1.5">🃏</div>
+    <h3 class="text-base font-black text-amber-300">Room Sawmna</h3>
+    <p id="invite-popup-text" class="text-xs text-white mt-1 mb-4">
+      Thian pakhat-in Room-ah khel turin a sawm che.
+    </p>
+    <div class="flex gap-2.5">
+      <button id="btn-invite-cancel" type="button"
+        class="w-1/2 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs transition cursor-pointer">
+        Cancel
+      </button>
+      <button id="btn-invite-play" type="button"
+        class="w-1/2 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-slate-950 font-black text-xs shadow-lg transition cursor-pointer">
+        Play with friend
+      </button>
+    </div>
+  </div>
+</div>
+
 <!-- Friend Requests Modal (Confirm / Cancel) -->
 <div id="modal-friend-requests" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
   <div class="my-auto bg-slate-950 border-2 border-amber-400/45 rounded-3xl max-w-sm w-full p-4 shadow-2xl">
@@ -801,18 +822,6 @@ document.addEventListener('DOMContentLoaded', () => {
     { val: 14, lbl: 'A' }
   ];
 
-  // Sample directory entries with short 6-char IDs so Search ID also works cleanly
-  const DIRECTORY_SEEDS = [
-    { uid: 'friend_zuali', shortId: 'ZL102A', name: 'Zuali', online: true },
-    { uid: 'friend_rema', shortId: 'RM204B', name: 'Rema', online: true },
-    { uid: 'friend_tluanga', shortId: 'TL309C', name: 'Tluanga', online: true },
-    { uid: 'friend_mapuia', shortId: 'MP412D', name: 'Mapuia', online: false },
-    { uid: 'friend_andrew', shortId: 'AW518E', name: 'Andrew', online: false },
-    { uid: 'friend_biaka', shortId: 'BK621F', name: 'Biaka', online: false },
-    { uid: 'friend_david', shortId: 'DV734G', name: 'David', online: false },
-    { uid: 'friend_kima', shortId: 'KM845H', name: 'Kima', online: false }
-  ];
-
   function generateShortAccountId(seedStr) {
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let h = 2166136261;
@@ -847,13 +856,15 @@ document.addEventListener('DOMContentLoaded', () => {
   let resolveScheduledRev = -1;
   let playInFlight = false;
 
-  // Friends & Requests state
+  // Friends & Requests state (Zero AI / dummy friends)
   let roomFriendsOpen = false;
   let friendsPollTimer = null;
+  let presenceHeartbeatTimer = null;
   let currentFriendsList = [];
   let incomingRequestsList = [];
   const invitedFriendUids = new Set();
   const seenInviteKeys = new Set();
+  let pendingInvitePayload = null;
   let suppressClickUntil = 0;
 
   // ============================================================
@@ -1038,23 +1049,21 @@ document.addEventListener('DOMContentLoaded', () => {
     updateRequestBadges();
   }
 
-  function syncGateAndMenuVisibility() {
-    const logged = hasCompletedLogin() && !!cleanDisplayName(userProfile.name || '');
-    const gateInput = document.getElementById('gate-name-input');
-
-    if (gateInput && document.activeElement !== gateInput && userProfile.name) {
-      gateInput.value = userProfile.name;
+  function getCurrentActivityMode() {
+    if (currentActiveView === 'view-quickmatch') return 'quickmatch';
+    if (currentActiveView === 'view-lobby' && mode === 'online' && roomCode) return 'room';
+    if (currentActiveView === 'view-table' && mode === 'online' && roomCode) {
+      return (gameState && gameState.isQuickMatch) ? 'quickmatch' : 'room';
     }
-
-    if (logged) showView('view-menu');
-    else showView('view-login');
-    updateCornerProfileWidget();
+    if (currentActiveView === 'view-table' && mode === 'solo') return 'solo';
+    return 'online';
   }
 
-  async function publishAccountDirectory(profile) {
+  async function publishAccountDirectory(profile, forceOffline = false) {
     if (!profile || !profile.uid || !profile.shortId) return;
     const cleanedName = cleanDisplayName(profile.name) || 'Player';
     const shortId = sanitizeShortId(profile.shortId);
+    const activity = forceOffline ? 'offline' : getCurrentActivityMode();
     try {
       await rtdbWritePath(`users_by_short_id/${encodeURIComponent(shortId)}`, {
         uid: profile.uid,
@@ -1072,10 +1081,43 @@ document.addEventListener('DOMContentLoaded', () => {
         uid: profile.uid,
         shortId,
         name: cleanedName,
-        online: true,
+        online: !forceOffline,
+        activity,
+        roomCode: (activity === 'room' || activity === 'quickmatch') ? (roomCode || '') : '',
         updatedAt: Date.now()
       });
     } catch (e) {}
+  }
+
+  function startPresenceLoop() {
+    if (presenceHeartbeatTimer) clearInterval(presenceHeartbeatTimer);
+    presenceHeartbeatTimer = setInterval(() => {
+      if (hasCompletedLogin() && cleanDisplayName(userProfile.name || '')) {
+        publishAccountDirectory(userProfile, false);
+        pollIncomingRoomInvites();
+        fetchIncomingFriendRequests();
+        if (roomFriendsOpen) fetchRoomFriends();
+      }
+    }, 3500);
+  }
+
+  function syncGateAndMenuVisibility() {
+    const logged = hasCompletedLogin() && !!cleanDisplayName(userProfile.name || '');
+    const gateInput = document.getElementById('gate-name-input');
+
+    if (gateInput && document.activeElement !== gateInput && userProfile.name) {
+      gateInput.value = userProfile.name;
+    }
+
+    if (logged) {
+      showView('view-menu');
+      publishAccountDirectory(userProfile, false);
+      startPresenceLoop();
+    } else {
+      showView('view-login');
+    }
+    updateCornerProfileWidget();
+    maybeShowInvitePopup();
   }
 
   function saveUserProfile(nextProfile, enterMenu = false, pushKodular = true) {
@@ -1098,7 +1140,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) {}
 
     loadLocalFriendsAndRequests();
-    publishAccountDirectory(userProfile);
+    publishAccountDirectory(userProfile, false);
 
     if (enterMenu && userProfile.name) setCompletedLogin(true);
     if (currentActiveView === 'view-login' || currentActiveView === 'view-menu') {
@@ -1327,6 +1369,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btn-switch-account').addEventListener('click', async () => {
     document.getElementById('modal-profile').classList.add('hidden');
+    await publishAccountDirectory(userProfile, true);
     try {
       if (window.InBawkAuth) await window.InBawkAuth.logout();
     } catch (e) {}
@@ -1721,7 +1764,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ============================================================
-  // FRIENDS LIST, SHORT ID, SEARCH ID & REQUESTS (MAX 50)
+  // FRIENDS LIST, SHORT ID, SEARCH ID, REQUESTS & INVITE POPUP (MAX 50, NO AI)
   // ============================================================
   function getFriendsStorageKey() {
     return `${FRIENDS_STORAGE_PREFIX}${myUid}`;
@@ -1734,32 +1777,16 @@ document.addEventListener('DOMContentLoaded', () => {
   function loadLocalFriendsAndRequests() {
     try {
       const rawF = localStorage.getItem(getFriendsStorageKey());
-      if (rawF) {
-        const parsedF = JSON.parse(rawF);
-        currentFriendsList = normalizeFriendsList(parsedF).slice(0, MAX_FRIENDS);
-      } else {
-        currentFriendsList = DIRECTORY_SEEDS.slice(0, 6).map(d => ({
-          uid: d.uid,
-          shortId: d.shortId,
-          name: d.name,
-          online: d.online
-        }));
-      }
+      currentFriendsList = rawF ? normalizeFriendsList(JSON.parse(rawF)).slice(0, MAX_FRIENDS) : [];
     } catch (e) {
       currentFriendsList = [];
     }
 
     try {
       const rawR = localStorage.getItem(getRequestsStorageKey());
-      if (rawR) {
-        const parsedR = JSON.parse(rawR);
-        incomingRequestsList = normalizeArray(parsedR).filter(r => r && r.fromUid);
-      } else {
-        incomingRequestsList = [
-          { fromUid: 'req_zothana', fromShortId: 'ZT901K', fromName: 'Zothana', ts: Date.now() - 60000 },
-          { fromUid: 'req_lawma', fromShortId: 'LM902M', fromName: 'Lawma', ts: Date.now() - 30000 }
-        ];
-      }
+      incomingRequestsList = rawR
+        ? normalizeArray(JSON.parse(rawR)).filter(r => r && r.fromUid && r.fromUid !== myUid)
+        : [];
     } catch (e) {
       incomingRequestsList = [];
     }
@@ -1803,6 +1830,46 @@ document.addEventListener('DOMContentLoaded', () => {
     return currentActiveView === 'view-lobby' && mode === 'online' && !!roomCode;
   }
 
+  function canShowInvitePopupNow() {
+    if (!hasCompletedLogin() || !cleanDisplayName(userProfile.name || '')) return false;
+    if (currentActiveView === 'view-menu') return true;
+    if (currentActiveView === 'view-table' && mode === 'solo') return true;
+    return false;
+  }
+
+  function maybeShowInvitePopup() {
+    const modal = document.getElementById('modal-friend-invite');
+    if (!modal) return;
+    if (!pendingInvitePayload || !canShowInvitePopupNow()) {
+      modal.classList.add('hidden');
+      return;
+    }
+    const textEl = document.getElementById('invite-popup-text');
+    const senderName = cleanDisplayName(pendingInvitePayload.fromName) || 'Thian';
+    const invCode = String(pendingInvitePayload.roomCode || '').trim().toUpperCase();
+    if (textEl) {
+      textEl.textContent = `${senderName}-in Room [${invCode}]-ah khel turin a sawm che!`;
+    }
+    modal.classList.remove('hidden');
+  }
+
+  function dismissInvitePopup() {
+    pendingInvitePayload = null;
+    const modal = document.getElementById('modal-friend-invite');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  async function acceptInviteAndJoinRoom() {
+    const inv = pendingInvitePayload;
+    dismissInvitePopup();
+    if (!inv || !inv.roomCode) return;
+    const targetCode = String(inv.roomCode).trim().toUpperCase();
+    const codeInput = document.getElementById('room-code-input');
+    if (codeInput) codeInput.value = targetCode;
+    enterLandscapeFullscreen();
+    await joinMultiplayerRoomByCode(targetCode);
+  }
+
   function syncRoomFriendsVisibility() {
     const triggerBtn = document.getElementById('btn-room-friends-toggle');
     if (!triggerBtn) return;
@@ -1814,6 +1881,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!canOpenFriendsDrawer()) {
       closeRoomFriendsDrawer();
     }
+    maybeShowInvitePopup();
   }
 
   function normalizeFriendsList(rawFriends) {
@@ -1829,11 +1897,26 @@ document.addEventListener('DOMContentLoaded', () => {
         shortId: sanitizeShortId(f.shortId) || generateShortAccountId(f.uid),
         name: cleanDisplayName(f.name) || 'Friend',
         online: !!f.online,
+        activity: f.activity || 'online',
+        roomCode: f.roomCode || '',
         addedAt: Number(f.addedAt || 0)
       });
       if (out.length >= MAX_FRIENDS) break;
     }
     return out;
+  }
+
+  function formatFriendPlayingLabel(friend) {
+    if (!friend || !friend.online) return 'Offline';
+    const act = String(friend.activity || '').toLowerCase();
+    // Solo is intentionally NOT shown as playing; only Room and Quick Match show playing status
+    if (act === 'room') {
+      return friend.roomCode ? `🟢 Room (${friend.roomCode})-ah a khel mek` : '🟢 Room-ah a khel mek';
+    }
+    if (act === 'quickmatch') {
+      return '🟢 Quick Match-ah a khel mek';
+    }
+    return '🟢 Online';
   }
 
   async function fetchRoomFriends() {
@@ -1845,8 +1928,11 @@ document.addEventListener('DOMContentLoaded', () => {
         for (const [uid, info] of Object.entries(rawPresence)) {
           if (!uid || uid === myUid || !info || typeof info !== 'object') continue;
           const isRecent = (now - Number(info.updatedAt || info.ts || 0)) < 45000;
+          const isOnline = !!(info.online && isRecent);
           presenceMap[uid] = {
-            online: !!(info.online && isRecent),
+            online: isOnline,
+            activity: isOnline ? (info.activity || 'online') : 'offline',
+            roomCode: isOnline ? (info.roomCode || '') : '',
             name: cleanDisplayName(info.name || '') || undefined,
             shortId: sanitizeShortId(info.shortId || '') || undefined
           };
@@ -1863,26 +1949,25 @@ document.addEventListener('DOMContentLoaded', () => {
           name: (val && val.name) || 'Friend',
           addedAt: (val && val.addedAt) || 0
         }));
-        if (remoteArr.length > 0) {
-          const mergedByUid = new Map();
-          currentFriendsList.forEach(f => mergedByUid.set(f.uid, { ...f }));
-          remoteArr.forEach(f => {
-            const prev = mergedByUid.get(f.uid) || {};
-            mergedByUid.set(f.uid, { ...prev, ...f });
-          });
-          currentFriendsList = normalizeFriendsList(Array.from(mergedByUid.values()));
-        }
+        const mergedByUid = new Map();
+        currentFriendsList.forEach(f => mergedByUid.set(f.uid, { ...f }));
+        remoteArr.forEach(f => {
+          const prev = mergedByUid.get(f.uid) || {};
+          mergedByUid.set(f.uid, { ...prev, ...f });
+        });
+        currentFriendsList = normalizeFriendsList(Array.from(mergedByUid.values()));
       }
     } catch (e) {}
 
     currentFriendsList = currentFriendsList.slice(0, MAX_FRIENDS).map(f => {
-      const seedMatch = DIRECTORY_SEEDS.find(s => s.uid === f.uid);
       const live = presenceMap[f.uid];
       return {
         ...f,
-        shortId: sanitizeShortId(f.shortId) || (live && live.shortId) || (seedMatch && seedMatch.shortId) || generateShortAccountId(f.uid),
-        name: cleanDisplayName((live && live.name) || f.name || (seedMatch && seedMatch.name) || 'Friend'),
-        online: live ? !!live.online : !!(seedMatch && seedMatch.online)
+        shortId: sanitizeShortId(f.shortId) || (live && live.shortId) || generateShortAccountId(f.uid),
+        name: cleanDisplayName((live && live.name) || f.name || 'Friend'),
+        online: live ? !!live.online : false,
+        activity: live ? (live.activity || 'online') : 'offline',
+        roomCode: live ? (live.roomCode || '') : ''
       };
     });
 
@@ -1907,15 +1992,13 @@ document.addEventListener('DOMContentLoaded', () => {
           }))
           .filter(r => r.fromUid && r.fromUid !== myUid && !existingFriendIds.has(r.fromUid));
 
-        if (remoteList.length > 0) {
-          const byId = new Map();
-          incomingRequestsList.forEach(r => {
-            if (!existingFriendIds.has(r.fromUid)) byId.set(r.fromUid, r);
-          });
-          remoteList.forEach(r => byId.set(r.fromUid, r));
-          incomingRequestsList = Array.from(byId.values());
-          persistLocalFriendsAndRequests();
-        }
+        const byId = new Map();
+        incomingRequestsList.forEach(r => {
+          if (!existingFriendIds.has(r.fromUid)) byId.set(r.fromUid, r);
+        });
+        remoteList.forEach(r => byId.set(r.fromUid, r));
+        incomingRequestsList = Array.from(byId.values());
+        persistLocalFriendsAndRequests();
       }
     } catch (e) {}
     updateCornerProfileWidget();
@@ -1958,18 +2041,6 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) {}
 
     if (!found) {
-      const seed = DIRECTORY_SEEDS.find(s => sanitizeShortId(s.shortId) === targetShortId);
-      if (seed) {
-        found = {
-          uid: seed.uid,
-          shortId: seed.shortId,
-          name: seed.name,
-          online: !!seed.online
-        };
-      }
-    }
-
-    if (!found) {
       showToast(`ID "${targetShortId}" hmuh a ni lo.`);
       return;
     }
@@ -1986,6 +2057,8 @@ document.addEventListener('DOMContentLoaded', () => {
         shortId: found.shortId,
         name: found.name,
         online: !!found.online,
+        activity: 'online',
+        roomCode: '',
         addedAt: Date.now()
       }
     ].slice(0, MAX_FRIENDS);
@@ -2036,6 +2109,8 @@ document.addEventListener('DOMContentLoaded', () => {
           shortId: sanitizeShortId(reqItem.fromShortId) || generateShortAccountId(reqItem.fromUid),
           name: cleanDisplayName(reqItem.fromName) || 'Player',
           online: true,
+          activity: 'online',
+          roomCode: '',
           addedAt: Date.now()
         }
       ].slice(0, MAX_FRIENDS);
@@ -2103,13 +2178,21 @@ document.addEventListener('DOMContentLoaded', () => {
       const invMap = await rtdbReadPath(`invites/${encodeURIComponent(myUid)}`);
       if (!invMap || typeof invMap !== 'object') return;
       for (const [fromUid, inv] of Object.entries(invMap)) {
-        if (!inv || typeof inv !== 'object') continue;
-        const key = `${fromUid}_${inv.ts || inv.roomCode || ''}`;
+        if (!inv || typeof inv !== 'object' || !inv.roomCode) continue;
+        const invCode = String(inv.roomCode).trim().toUpperCase();
+        if (!invCode || invCode === roomCode) continue;
+        const key = `${fromUid}_${inv.ts || invCode}`;
         if (seenInviteKeys.has(key)) continue;
         seenInviteKeys.add(key);
-        if (inv.roomCode && inv.roomCode !== roomCode) {
-          showToast(`📩 ${cleanDisplayName(inv.fromName) || 'Thian'} a Room [${inv.roomCode}] lut turin a sawm che!`);
-        }
+
+        pendingInvitePayload = {
+          fromUid,
+          fromName: cleanDisplayName(inv.fromName) || 'Thian',
+          roomCode: invCode,
+          ts: Number(inv.ts || Date.now())
+        };
+        maybeShowInvitePopup();
+        break;
       }
     } catch (e) {}
   }
@@ -2152,6 +2235,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const showInvite = canInviteInCurrentContext();
     const initial = friend.name.charAt(0).toUpperCase() || 'F';
     const fShortId = sanitizeShortId(friend.shortId) || generateShortAccountId(friend.uid);
+    const statusLabel = formatFriendPlayingLabel(friend);
+    const isPlayingRoomOrQm = friend.online && (friend.activity === 'room' || friend.activity === 'quickmatch');
 
     row.innerHTML = `
       <div class="flex items-center gap-2 min-w-0">
@@ -2161,7 +2246,8 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
         <div class="min-w-0">
           <div class="text-xs font-extrabold text-white truncate">${escapeStr(friend.name)}</div>
-          <div class="text-[10px] font-mono ${friend.online ? 'text-emerald-300' : 'text-slate-400'}">ID: ${escapeStr(fShortId)} • ${friend.online ? 'Online' : 'Offline'}</div>
+          <div class="text-[10px] ${isPlayingRoomOrQm ? 'text-amber-300 font-bold' : (friend.online ? 'text-emerald-300' : 'text-slate-400')} truncate">${escapeStr(statusLabel)}</div>
+          <div class="text-[9px] font-mono text-slate-400">ID: ${escapeStr(fShortId)}</div>
         </div>
       </div>
       ${showInvite
@@ -2242,7 +2328,7 @@ document.addEventListener('DOMContentLoaded', () => {
         fetchRoomFriends();
         fetchIncomingFriendRequests();
         pollIncomingRoomInvites();
-      }, 4000);
+      }, 3500);
     }
   }
 
@@ -2268,6 +2354,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  document.getElementById('btn-invite-cancel').addEventListener('click', dismissInvitePopup);
+  document.getElementById('btn-invite-play').addEventListener('click', acceptInviteAndJoinRoom);
+
   document.getElementById('btn-room-friends-toggle').addEventListener('click', () => {
     if (!canOpenFriendsDrawer()) {
       closeRoomFriendsDrawer();
@@ -2284,9 +2373,10 @@ document.addEventListener('DOMContentLoaded', () => {
   syncGateAndMenuVisibility();
   syncProfileToKodular(userProfile);
   if (hasCompletedLogin() && cleanDisplayName(userProfile.name || '')) {
-    publishAccountDirectory(userProfile);
+    publishAccountDirectory(userProfile, false);
     fetchRoomFriends();
     fetchIncomingFriendRequests();
+    pollIncomingRoomInvites();
   }
 
   // ============================================================
@@ -2468,6 +2558,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-exit-game').classList.add('hidden');
     document.getElementById('btn-room-pill').classList.add('hidden');
     showView('view-quickmatch');
+    publishAccountDirectory(userProfile, false);
 
     const myName = getEnteredName(1);
     renderQuickMatchSearchUI([{ uid: myUid, name: myName }]);
@@ -4550,6 +4641,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     updateCornerProfileWidget();
     syncRoomFriendsVisibility();
+    if (hasCompletedLogin() && cleanDisplayName(userProfile.name || '')) {
+      publishAccountDirectory(userProfile, false);
+    }
   }
 
   function startSoloMatch() {
@@ -4603,6 +4697,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       await rtdbDeletePath(`chat/${encodeURIComponent(code)}`);
       await rtdbWrite(code, lobbyDoc);
+      roomCode = code;
       startOnlineSession(code, lobbyDoc);
       showToast(`Room "${code}" siam a ni!`);
     } catch (err) {
@@ -4610,8 +4705,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  async function joinMultiplayerRoom() {
-    const code = document.getElementById('room-code-input').value.trim().toUpperCase();
+  async function joinMultiplayerRoomByCode(rawCode) {
+    const code = String(rawCode || '').trim().toUpperCase();
     if (code.length < 4) {
       showToast('Room Code dik tak chhu lut rawh.');
       return;
@@ -4637,11 +4732,13 @@ document.addEventListener('DOMContentLoaded', () => {
           data.updatedAt = Date.now();
           await rtdbWrite(code, data);
         }
+        roomCode = code;
         startOnlineSession(code, data);
       } else {
         const players = normalizeArray(data.players).map(normalizePlayer);
         const existingSeat = players.findIndex(p => p.uid === myUid);
         if (existingSeat !== -1) {
+          roomCode = code;
           startOnlineSession(code, data);
         } else {
           const botIdx = players.findIndex(p => p.isBot);
@@ -4653,6 +4750,7 @@ document.addEventListener('DOMContentLoaded', () => {
             data.rev = (data.rev || 0) + 1;
             data.updatedAt = Date.now();
             await rtdbWrite(code, data);
+            roomCode = code;
             startOnlineSession(code, data);
           } else {
             showToast('He room-ah hmun ruak a awm tawh lo.');
@@ -4662,6 +4760,11 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (err) {
       showToast('Room luh laiin net/database buaina a awm.');
     }
+  }
+
+  async function joinMultiplayerRoom() {
+    const code = document.getElementById('room-code-input').value.trim().toUpperCase();
+    await joinMultiplayerRoomByCode(code);
   }
 
   function startOnlineSession(code, initialData) {
@@ -4696,6 +4799,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     applyRemoteDoc(initialData, true);
+    publishAccountDirectory(userProfile, false);
     startPolling();
   }
 
@@ -5005,6 +5109,10 @@ document.addEventListener('DOMContentLoaded', () => {
     soundOn = !soundOn;
     document.getElementById('btn-sound-toggle').textContent = soundOn ? '🎵' : '🔕';
     showToast(soundOn ? 'Game Sound On' : 'Game Sound Off');
+  });
+
+  window.addEventListener('pagehide', () => {
+    publishAccountDirectory(userProfile, true);
   });
 
   function rerenderOnResize() {

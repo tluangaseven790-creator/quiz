@@ -858,6 +858,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Friends & Requests state (Zero AI / dummy friends)
   let roomFriendsOpen = false;
+  let openFriendMenuUid = null;
   let friendsPollTimer = null;
   let presenceHeartbeatTimer = null;
   let currentFriendsList = [];
@@ -1847,6 +1848,24 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) {}
   }
 
+  async function deleteFriendByUid(friendUid) {
+    if (!friendUid) return;
+    const target = currentFriendsList.find(f => f.uid === friendUid);
+    const targetName = target ? cleanDisplayName(target.name) : 'Friend';
+    openFriendMenuUid = null;
+    invitedFriendUids.delete(friendUid);
+    currentFriendsList = currentFriendsList.filter(f => f.uid !== friendUid);
+    persistLocalFriendsAndRequests();
+    await syncFriendsToRtdb();
+    // Intentionally only removes friendUid from current user's own friends map;
+    // target friend's own account/friends list remains untouched unless they delete us themselves.
+    try {
+      await rtdbDeletePath(`accounts/${encodeURIComponent(myUid)}/friends/${encodeURIComponent(friendUid)}`);
+    } catch (e) {}
+    renderRoomFriendsList();
+    showToast(`🗑️ ${targetName} friend list atangin delete a ni.`);
+  }
+
   function canOpenFriendsDrawer() {
     if (currentActiveView === 'view-menu') return true;
     if (currentActiveView === 'view-lobby' && mode === 'online' && !!roomCode) return true;
@@ -2255,10 +2274,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function createFriendRowElement(friend) {
     const row = document.createElement('div');
-    row.className = 'flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white/5 border border-white/10';
+    row.className = 'relative flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white/5 border border-white/10';
 
     const isInvited = invitedFriendUids.has(friend.uid);
     const showInvite = canInviteInCurrentContext();
+    const isMenuOpen = openFriendMenuUid === friend.uid;
     const initial = friend.name.charAt(0).toUpperCase() || 'F';
     const fShortId = sanitizeShortId(friend.shortId) || generateShortAccountId(friend.uid);
     const statusLabel = formatFriendPlayingLabel(friend);
@@ -2276,24 +2296,62 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="text-[9px] font-mono text-slate-400">ID: ${escapeStr(fShortId)}</div>
         </div>
       </div>
-      ${showInvite
-        ? `<button type="button"
-            class="px-2.5 py-1 rounded-lg text-[11px] font-black shrink-0 transition cursor-pointer ${
-              isInvited
-                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 cursor-default'
-                : 'bg-amber-400 hover:bg-amber-300 text-slate-950 active:scale-95'
-            }"
-            ${isInvited ? 'disabled' : ''}>
-            ${isInvited ? 'Invited' : 'Invite'}
-          </button>`
-        : `<span class="px-2 py-0.5 rounded-md bg-white/5 text-[10px] font-bold text-emerald-300/80 shrink-0">Friend</span>`
+      <div class="flex items-center gap-1 shrink-0">
+        ${showInvite
+          ? `<button type="button" data-role="invite"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-black shrink-0 transition cursor-pointer ${
+                isInvited
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 cursor-default'
+                  : 'bg-amber-400 hover:bg-amber-300 text-slate-950 active:scale-95'
+              }"
+              ${isInvited ? 'disabled' : ''}>
+              ${isInvited ? 'Invited' : 'Invite'}
+            </button>`
+          : `<span class="px-2 py-0.5 rounded-md bg-white/5 text-[10px] font-bold text-emerald-300/80 shrink-0">Friend</span>`
+        }
+        <button type="button" data-role="more-dots" title="More" aria-label="More"
+          class="w-6 h-7 rounded-lg hover:bg-white/15 text-slate-300 hover:text-white flex items-center justify-center text-sm font-black cursor-pointer">
+          ⋮
+        </button>
+      </div>
+      ${isMenuOpen
+        ? `<div data-role="friend-menu-pop"
+            class="absolute right-2 top-9 z-30 min-w-[126px] rounded-xl bg-slate-900 border border-rose-400/45 shadow-2xl py-1">
+            <button type="button" data-role="delete-friend"
+              class="w-full px-3 py-1.5 text-left text-[11px] font-black text-rose-300 hover:bg-rose-500/20 flex items-center gap-1.5 cursor-pointer">
+              <span>🗑️</span>
+              <span>Delete Friend</span>
+            </button>
+          </div>`
+        : ''
       }
     `;
 
-    if (showInvite && !isInvited) {
-      const btn = row.querySelector('button');
-      if (btn) btn.addEventListener('click', () => inviteFriendToCurrentRoom(friend));
+    const inviteBtn = row.querySelector('[data-role="invite"]');
+    if (inviteBtn && showInvite && !isInvited) {
+      inviteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        inviteFriendToCurrentRoom(friend);
+      });
     }
+
+    const dotsBtn = row.querySelector('[data-role="more-dots"]');
+    if (dotsBtn) {
+      dotsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openFriendMenuUid = (openFriendMenuUid === friend.uid) ? null : friend.uid;
+        renderRoomFriendsList();
+      });
+    }
+
+    const delBtn = row.querySelector('[data-role="delete-friend"]');
+    if (delBtn) {
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        deleteFriendByUid(friend.uid);
+      });
+    }
+
     return row;
   }
 
@@ -2307,6 +2365,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!onlineEl || !offlineEl) return;
 
     const capped = currentFriendsList.slice(0, MAX_FRIENDS);
+    if (openFriendMenuUid && !capped.some(f => f.uid === openFriendMenuUid)) {
+      openFriendMenuUid = null;
+    }
     if (totalEl) totalEl.textContent = String(capped.length);
     if (myShortIdEl) myShortIdEl.textContent = sanitizeShortId(userProfile.shortId) || generateShortAccountId(myUid);
 
@@ -2339,6 +2400,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function openRoomFriendsDrawer() {
     if (!canOpenFriendsDrawer()) return;
+    openFriendMenuUid = null;
     roomFriendsOpen = true;
     renderRoomFriendsList();
     fetchRoomFriends();
@@ -2359,6 +2421,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function closeRoomFriendsDrawer() {
+    openFriendMenuUid = null;
     roomFriendsOpen = false;
     document.getElementById('room-friends-backdrop').classList.add('hidden');
     document.getElementById('room-friends-drawer').classList.add('hidden');
@@ -2367,6 +2430,14 @@ document.addEventListener('DOMContentLoaded', () => {
       friendsPollTimer = null;
     }
   }
+
+  document.addEventListener('click', (e) => {
+    if (!openFriendMenuUid) return;
+    if (!e.target.closest('[data-role="more-dots"]') && !e.target.closest('[data-role="friend-menu-pop"]')) {
+      openFriendMenuUid = null;
+      if (roomFriendsOpen) renderRoomFriendsList();
+    }
+  });
 
   document.getElementById('btn-menu-friends').addEventListener('click', openRoomFriendsDrawer);
   document.getElementById('btn-menu-requests').addEventListener('click', openFriendRequestsModal);

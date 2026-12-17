@@ -658,7 +658,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 <div id="modal-friend-invite" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
   <div class="bg-slate-950 border-2 border-amber-400/55 rounded-3xl max-w-xs w-full p-4 shadow-2xl text-center">
     <div class="text-3xl leading-none mb-1.5">🃏</div>
-    <h3 class="text-base font-black text-amber-300">Room Sawmna</h3>
+    <h3 class="text-base font-black text-amber-300">Room Sawmna (<span id="invite-popup-sec">7</span>s)</h3>
     <p id="invite-popup-text" class="text-xs text-white mt-1 mb-4">
       Thian pakhat-in Room-ah khel turin a sawm che.
     </p>
@@ -796,6 +796,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const FRIENDS_STORAGE_PREFIX = 'inbawk_friends_v1_';
   const REQUESTS_STORAGE_PREFIX = 'inbawk_requests_v1_';
   const MAX_FRIENDS = 50;
+  const INVITE_COOLDOWN_MS = 5000;
+  const INVITE_POPUP_MS = 7000;
   const BOT_NAMES = ['Thangtea', 'Mawii', 'Rema', 'Sanga'];
   const ALLCARD_MAX_GIVE = 5;
   const BOT_ALLCARD_MAX_GIVE = 4;
@@ -853,19 +855,20 @@ document.addEventListener('DOMContentLoaded', () => {
   let resolveScheduledRev = -1;
   let playInFlight = false;
 
-  // Tracks consecutive missed turns per human seat/uid so 2 consecutive misses switch to 3.5s AI auto-play
   const humanMissedTurnsMap = new Map();
 
-  // Friends & Requests state (Zero AI / dummy friends)
   let roomFriendsOpen = false;
   let openFriendMenuUid = null;
   let friendsPollTimer = null;
   let presenceHeartbeatTimer = null;
   let currentFriendsList = [];
   let incomingRequestsList = [];
-  const invitedFriendUids = new Set();
+  const inviteCooldownUntilByUid = new Map();
+  let inviteCooldownTickTimer = null;
   const seenInviteKeys = new Set();
   let pendingInvitePayload = null;
+  let invitePopupAutoCloseTimer = null;
+  let invitePopupCountdownInterval = null;
   let suppressClickUntil = 0;
 
   function getHumanMissKey(seatIdx) {
@@ -895,9 +898,6 @@ document.addEventListener('DOMContentLoaded', () => {
     humanMissedTurnsMap.clear();
   }
 
-  // ============================================================
-  // PROFILE + LOGIN GATE
-  // ============================================================
   function getOrCreateGuestUid() {
     let gid = localStorage.getItem(GUEST_ID_KEY);
     if (!gid) {
@@ -1792,7 +1792,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ============================================================
-  // FRIENDS LIST, SHORT ID, SEARCH ID, REQUESTS & INVITE POPUP (MAX 50, NO AI)
+  // FRIENDS LIST, 5s RE-INVITE COOLDOWN & 7s INVITE POPUP
   // ============================================================
   function getFriendsStorageKey() {
     return `${FRIENDS_STORAGE_PREFIX}${myUid}`;
@@ -1853,17 +1853,46 @@ document.addEventListener('DOMContentLoaded', () => {
     const target = currentFriendsList.find(f => f.uid === friendUid);
     const targetName = target ? cleanDisplayName(target.name) : 'Friend';
     openFriendMenuUid = null;
-    invitedFriendUids.delete(friendUid);
+    inviteCooldownUntilByUid.delete(friendUid);
     currentFriendsList = currentFriendsList.filter(f => f.uid !== friendUid);
     persistLocalFriendsAndRequests();
     await syncFriendsToRtdb();
-    // Intentionally only removes friendUid from current user's own friends map;
-    // target friend's own account/friends list remains untouched unless they delete us themselves.
     try {
       await rtdbDeletePath(`accounts/${encodeURIComponent(myUid)}/friends/${encodeURIComponent(friendUid)}`);
     } catch (e) {}
     renderRoomFriendsList();
     showToast(`🗑️ ${targetName} friend list atangin delete a ni.`);
+  }
+
+  function getInviteRemainingSec(friendUid) {
+    const until = Number(inviteCooldownUntilByUid.get(friendUid) || 0);
+    const leftMs = until - Date.now();
+    return leftMs > 0 ? Math.max(1, Math.ceil(leftMs / 1000)) : 0;
+  }
+
+  function pruneExpiredInviteCooldowns() {
+    const now = Date.now();
+    for (const [uid, until] of inviteCooldownUntilByUid.entries()) {
+      if (Number(until) <= now) {
+        inviteCooldownUntilByUid.delete(uid);
+      }
+    }
+    if (inviteCooldownUntilByUid.size === 0 && inviteCooldownTickTimer) {
+      clearInterval(inviteCooldownTickTimer);
+      inviteCooldownTickTimer = null;
+    }
+  }
+
+  function ensureInviteCooldownTicker() {
+    pruneExpiredInviteCooldowns();
+    if (inviteCooldownUntilByUid.size > 0 && !inviteCooldownTickTimer) {
+      inviteCooldownTickTimer = setInterval(() => {
+        pruneExpiredInviteCooldowns();
+        if (roomFriendsOpen && canOpenFriendsDrawer()) {
+          renderRoomFriendsList();
+        }
+      }, 250);
+    }
   }
 
   function canOpenFriendsDrawer() {
@@ -1883,9 +1912,68 @@ document.addEventListener('DOMContentLoaded', () => {
     return false;
   }
 
+  function clearInvitePopupTimers() {
+    if (invitePopupAutoCloseTimer) {
+      clearTimeout(invitePopupAutoCloseTimer);
+      invitePopupAutoCloseTimer = null;
+    }
+    if (invitePopupCountdownInterval) {
+      clearInterval(invitePopupCountdownInterval);
+      invitePopupCountdownInterval = null;
+    }
+  }
+
+  function updateInvitePopupSecText() {
+    const secEl = document.getElementById('invite-popup-sec');
+    if (!secEl) return;
+    if (!pendingInvitePayload || !pendingInvitePayload.expiresAt) {
+      secEl.textContent = '7';
+      return;
+    }
+    const left = Math.max(0, Math.ceil((pendingInvitePayload.expiresAt - Date.now()) / 1000));
+    secEl.textContent = String(left);
+  }
+
+  function dismissInvitePopup() {
+    clearInvitePopupTimers();
+    pendingInvitePayload = null;
+    const modal = document.getElementById('modal-friend-invite');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function armInvitePopupFor7Seconds(payload) {
+    clearInvitePopupTimers();
+    const now = Date.now();
+    const expiresAt = now + INVITE_POPUP_MS;
+    pendingInvitePayload = {
+      ...payload,
+      expiresAt
+    };
+    updateInvitePopupSecText();
+    invitePopupCountdownInterval = setInterval(() => {
+      if (!pendingInvitePayload) {
+        clearInvitePopupTimers();
+        return;
+      }
+      if (Date.now() >= pendingInvitePayload.expiresAt) {
+        dismissInvitePopup();
+        return;
+      }
+      updateInvitePopupSecText();
+    }, 200);
+
+    invitePopupAutoCloseTimer = setTimeout(() => {
+      dismissInvitePopup();
+    }, INVITE_POPUP_MS);
+  }
+
   function maybeShowInvitePopup() {
     const modal = document.getElementById('modal-friend-invite');
     if (!modal) return;
+    if (pendingInvitePayload && Date.now() >= Number(pendingInvitePayload.expiresAt || 0)) {
+      dismissInvitePopup();
+      return;
+    }
     if (!pendingInvitePayload || !canShowInvitePopupNow()) {
       modal.classList.add('hidden');
       return;
@@ -1896,13 +1984,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (textEl) {
       textEl.textContent = `${senderName}-in Room [${invCode}]-ah khel turin a sawm che!`;
     }
+    updateInvitePopupSecText();
     modal.classList.remove('hidden');
-  }
-
-  function dismissInvitePopup() {
-    pendingInvitePayload = null;
-    const modal = document.getElementById('modal-friend-invite');
-    if (modal) modal.classList.add('hidden');
   }
 
   async function acceptInviteAndJoinRoom() {
@@ -2222,20 +2305,24 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const invMap = await rtdbReadPath(`invites/${encodeURIComponent(myUid)}`);
       if (!invMap || typeof invMap !== 'object') return;
+      const now = Date.now();
       for (const [fromUid, inv] of Object.entries(invMap)) {
         if (!inv || typeof inv !== 'object' || !inv.roomCode) continue;
         const invCode = String(inv.roomCode).trim().toUpperCase();
+        const invTs = Number(inv.ts || 0);
         if (!invCode || invCode === roomCode) continue;
-        const key = `${fromUid}_${inv.ts || invCode}`;
+        // Ignore stale invites older than 12s
+        if (invTs > 0 && (now - invTs) > 12000) continue;
+        const key = `${fromUid}_${invTs || invCode}`;
         if (seenInviteKeys.has(key)) continue;
         seenInviteKeys.add(key);
 
-        pendingInvitePayload = {
+        armInvitePopupFor7Seconds({
           fromUid,
           fromName: cleanDisplayName(inv.fromName) || 'Thian',
           roomCode: invCode,
-          ts: Number(inv.ts || Date.now())
-        };
+          ts: invTs || now
+        });
         maybeShowInvitePopup();
         break;
       }
@@ -2244,21 +2331,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function inviteFriendToCurrentRoom(friend) {
     if (!friend || !friend.uid || !canInviteInCurrentContext()) return;
-    if (invitedFriendUids.has(friend.uid)) {
-      showToast(`${friend.name} sawm tawh a ni.`);
+    const remSec = getInviteRemainingSec(friend.uid);
+    if (remSec > 0) {
+      showToast(`⏳ ${remSec}s hnuah i invite nawn leh thei ang.`);
       return;
     }
 
     const activeCode = roomCode;
+    const nowTs = Date.now();
     const payload = {
       roomCode: activeCode,
       fromUid: myUid,
       fromName: getMyName(),
       mode: mode || 'online',
-      ts: Date.now()
+      ts: nowTs
     };
 
-    invitedFriendUids.add(friend.uid);
+    inviteCooldownUntilByUid.set(friend.uid, nowTs + INVITE_COOLDOWN_MS);
+    ensureInviteCooldownTicker();
     renderRoomFriendsList();
 
     try {
@@ -2266,7 +2356,7 @@ document.addEventListener('DOMContentLoaded', () => {
         `invites/${encodeURIComponent(friend.uid)}/${encodeURIComponent(myUid)}`,
         payload
       );
-      showToast(`✅ ${friend.name} sawmna thawn a ni (${activeCode})!`);
+      showToast(`✅ ${friend.name} sawmna thawn a ni (${activeCode}) — 5s hnuah invite nawn leh theih!`);
     } catch (e) {
       showToast(`Invite thawn a ni (${friend.name}) — offline mode.`);
     }
@@ -2276,7 +2366,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const row = document.createElement('div');
     row.className = 'relative flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white/5 border border-white/10';
 
-    const isInvited = invitedFriendUids.has(friend.uid);
+    const remSec = getInviteRemainingSec(friend.uid);
+    const inCooldown = remSec > 0;
     const showInvite = canInviteInCurrentContext();
     const isMenuOpen = openFriendMenuUid === friend.uid;
     const initial = friend.name.charAt(0).toUpperCase() || 'F';
@@ -2300,12 +2391,12 @@ document.addEventListener('DOMContentLoaded', () => {
         ${showInvite
           ? `<button type="button" data-role="invite"
               class="px-2.5 py-1 rounded-lg text-[11px] font-black shrink-0 transition cursor-pointer ${
-                isInvited
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 cursor-default'
+                inCooldown
+                  ? 'bg-amber-400/20 text-amber-200 border border-amber-400/35 cursor-default'
                   : 'bg-amber-400 hover:bg-amber-300 text-slate-950 active:scale-95'
               }"
-              ${isInvited ? 'disabled' : ''}>
-              ${isInvited ? 'Invited' : 'Invite'}
+              ${inCooldown ? 'disabled' : ''}>
+              ${inCooldown ? `${remSec}s` : 'Invite'}
             </button>`
           : `<span class="px-2 py-0.5 rounded-md bg-white/5 text-[10px] font-bold text-emerald-300/80 shrink-0">Friend</span>`
         }
@@ -2328,7 +2419,7 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
 
     const inviteBtn = row.querySelector('[data-role="invite"]');
-    if (inviteBtn && showInvite && !isInvited) {
+    if (inviteBtn && showInvite && !inCooldown) {
       inviteBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         inviteFriendToCurrentRoom(friend);
@@ -2356,6 +2447,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderRoomFriendsList() {
+    pruneExpiredInviteCooldowns();
     const onlineEl = document.getElementById('friends-online-list');
     const offlineEl = document.getElementById('friends-offline-list');
     const onlineCnt = document.getElementById('friends-online-count');
@@ -2813,7 +2905,7 @@ document.addEventListener('DOMContentLoaded', () => {
         g.gain.value = vol * (0.7 + Math.random() * 0.3);
         src.connect(f);
         f.connect(g);
-        g.connect(ctx.destination);
+        f.connect(ctx.destination);
         src.start(t0 + ms / 1000);
       });
     } catch (e) {}
@@ -3158,7 +3250,6 @@ document.addEventListener('DOMContentLoaded', () => {
         liftedCardId = null;
       }
 
-      // If human manually plays a card (!opts.auto), reset consecutive missed turn counter back to normal time
       if (isHumanActor && !opts.auto) {
         resetHumanMissedTurns(targetSeat);
       }
@@ -3529,7 +3620,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ============================================================
-  // TURN TIMER (13s normal; 3.5s auto-AI after 2 consecutive human misses)
+  // TURN TIMER
   // ============================================================
   const TURN_SECONDS = 13;
   const AUTO_AI_FAST_SECONDS = 3.5;
@@ -5204,12 +5295,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-join-online').addEventListener('click', joinMultiplayerRoom);
   document.getElementById('btn-host-start').addEventListener('click', hostStartOnline);
   document.getElementById('btn-copy-lobby-code').addEventListener('click', copyCodeToClipboard);
-  document.getElementById('btn-room-pill').addEventListener('click', copyCodeToClipboard);
   document.getElementById('btn-exit-game').addEventListener('click', exitToMenu);
-  document.getElementById('btn-gameover-menu').addEventListener('click', exitToMenu);
-
-  document.getElementById('btn-allcard-accept').addEventListener('click', () => respondAllCard(true));
-  document.getElementById('btn-allcard-decline').addEventListener('click', () => respondAllCard(false));
 
   document.getElementById('btn-surrender').addEventListener('click', () => {
     if (!canISurrender()) return;
@@ -5220,6 +5306,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('btn-surrender-yes').addEventListener('click', confirmSurrenderAction);
 
+  document.getElementById('btn-allcard-accept').addEventListener('click', () => respondAllCard(true));
+  document.getElementById('btn-allcard-decline').addEventListener('click', () => respondAllCard(false));
+
+  document.getElementById('btn-gameover-menu').addEventListener('click', exitToMenu);
   document.getElementById('btn-gameover-replay').addEventListener('click', async () => {
     document.getElementById('modal-gameover').classList.add('hidden');
     if (mode === 'solo') {
@@ -5227,10 +5317,8 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (mode === 'online' && gameState && gameState.hostUid === myUid) {
       const roster = normalizeArray(gameState.players).map((p, idx) => ({
         uid: p.uid,
-        name: (p.uid === myUid || (!p.isBot && Number(p.seat) === Number(mySeat)))
-          ? getEnteredName(idx + 1)
-          : (cleanDisplayName(p.name) || 'Player'),
-        isBot: p.isBot
+        name: p.isBot ? p.name : getEnteredName(idx + 1),
+        isBot: !!p.isBot
       }));
       const fresh = createNewMatchState(roster);
       fresh.roomCode = roomCode;
@@ -5240,32 +5328,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btn-sound-toggle').addEventListener('click', () => {
     soundOn = !soundOn;
-    document.getElementById('btn-sound-toggle').textContent = soundOn ? '🎵' : '🔕';
-    showToast(soundOn ? 'Game Sound On' : 'Game Sound Off');
+    document.getElementById('btn-sound-toggle').textContent = soundOn ? '🎵' : '🔇';
+    showToast(soundOn ? 'Game Sound ON' : 'Game Sound OFF');
   });
 
-  window.addEventListener('pagehide', () => {
+  applyOrientationLayout();
+  window.addEventListener('resize', () => {
+    applyOrientationLayout();
+    if (gameState && gameState.players) renderTableUI();
+  });
+  window.addEventListener('orientationchange', () => {
+    setTimeout(() => {
+      applyOrientationLayout();
+      if (gameState && gameState.players) renderTableUI();
+    }, 120);
+  });
+  window.addEventListener('beforeunload', () => {
     publishAccountDirectory(userProfile, true);
   });
-
-  function rerenderOnResize() {
-    applyOrientationLayout();
-    if (gameState && gameState.status !== 'lobby' && gameState.players) {
-      renderTableUI();
-    }
+  if (window.screen && screen.orientation) {
+    screen.orientation.addEventListener('change', () => {
+      setTimeout(() => {
+        applyOrientationLayout();
+        if (gameState && gameState.players) renderTableUI();
+      }, 120);
+    });
   }
-  applyOrientationLayout();
-  window.addEventListener('resize', rerenderOnResize);
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', rerenderOnResize);
-  window.addEventListener('orientationchange', () => setTimeout(rerenderOnResize, 250));
-  document.addEventListener('fullscreenchange', () => setTimeout(rerenderOnResize, 150));
 });
-
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
-  });
-}
 </script>
 </body>
 </html>

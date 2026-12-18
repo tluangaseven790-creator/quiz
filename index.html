@@ -321,6 +321,37 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   font-weight: 900;
   line-height: 1;
 }
+#app-root.rotated #view-menu {
+  padding: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+#app-root.rotated #view-menu > div {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  border-width: 0 !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 1.75rem !important;
+  padding: 1.75rem 2.5rem !important;
+  align-content: center !important;
+}
+#app-root.rotated #view-menu h2 {
+  font-size: 2rem !important;
+  margin-bottom: 0.75rem !important;
+}
+#app-root.rotated #view-menu button,
+#app-root.rotated #view-menu input {
+  font-size: 0.95rem !important;
+}
+#app-root.rotated #view-menu .py-3,
+#app-root.rotated #view-menu .py-2\.5 {
+  padding-top: 0.8rem !important;
+  padding-bottom: 0.8rem !important;
+}
 </style>
 </head>
 <body class="felt-dots">
@@ -2252,7 +2283,6 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    // Do NOT add to Friends List until confirmed; send 7-day Friend Request
     const nowTs = Date.now();
     try {
       await rtdbWritePath(
@@ -2979,7 +3009,7 @@ document.addEventListener('DOMContentLoaded', () => {
         g.gain.value = vol * (0.7 + Math.random() * 0.3);
         src.connect(f);
         f.connect(g);
-        f.connect(ctx.destination);
+        g.connect(ctx.destination);
         src.start(t0 + ms / 1000);
       });
     } catch (e) {}
@@ -3207,9 +3237,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const nowTs = Date.now();
+    const newGameId = `g_${nowTs}_${Math.random().toString(36).slice(2, 8)}`;
+    resetAiMemory(newGameId);
     return {
       status: 'playing',
-      gameId: `g_${nowTs}_${Math.random().toString(36).slice(2, 8)}`,
+      gameId: newGameId,
       hostUid: players[0].uid,
       players,
       turnSeat: starterSeat,
@@ -3599,66 +3631,126 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // SMART AI BOT LOGIC
+  // ============================================================
+  // SMART AI BOT LOGIC (Void Tracking + Card Counting + Safe Lead)
+  // ============================================================
   const botLastLead = {};
+  let aiMemoryGameId = '';
+  let aiVoidSuitsBySeat = { 0: new Set(), 1: new Set(), 2: new Set(), 3: new Set() };
+  let aiPlayedCardsBySuit = { Ak: new Set(), Tawka: new Set(), Tial: new Set(), Zum: new Set() };
+
+  function resetAiMemory(gameId = '') {
+    aiMemoryGameId = gameId;
+    aiVoidSuitsBySeat = { 0: new Set(), 1: new Set(), 2: new Set(), 3: new Set() };
+    aiPlayedCardsBySuit = { Ak: new Set(), Tawka: new Set(), Tial: new Set(), Zum: new Set() };
+    Object.keys(botLastLead).forEach(k => delete botLastLead[k]);
+  }
+
+  function recordPlayedTrickMemory(st) {
+    if (!st || !st.players) return;
+    if (st.gameId && st.gameId !== aiMemoryGameId) {
+      resetAiMemory(st.gameId);
+    }
+
+    const trick = normalizeTrick(st.trick);
+    if (!trick.length) return;
+
+    const ledRawng = getEffectiveLedRawng(st);
+    for (const entry of trick) {
+      if (!entry || !entry.card) continue;
+      const card = entry.card;
+      const suit = normalizeRawng(card.rawng);
+      const seat = Number(entry.seat);
+
+      if (suit && aiPlayedCardsBySuit[suit]) {
+        aiPlayedCardsBySuit[suit].add(card.id);
+      }
+
+      if (ledRawng && suit && suit !== ledRawng) {
+        if (!aiVoidSuitsBySeat[seat]) aiVoidSuitsBySeat[seat] = new Set();
+        aiVoidSuitsBySeat[seat].add(ledRawng);
+      }
+    }
+  }
+
+  function getActiveOtherSeats(mySeatIdx) {
+    if (!gameState || !gameState.players) return [];
+    return normalizeArray(gameState.players)
+      .filter(p => Number(p.seat) !== Number(mySeatIdx) && !isFinished(p) && normalizeHand(p.hand).length > 0)
+      .map(p => Number(p.seat));
+  }
+
+  function countVoidOpponentsForSuit(suit, otherSeats) {
+    let voidCount = 0;
+    for (const s of otherSeats) {
+      if (aiVoidSuitsBySeat[s] && aiVoidSuitsBySeat[s].has(suit)) {
+        voidCount += 1;
+      }
+    }
+    return voidCount;
+  }
+
+  function countUnseenCardsInSuit(suit, botHand) {
+    const seenIds = new Set(aiPlayedCardsBySuit[suit] || []);
+    botHand.forEach(c => {
+      if (c.rawng === suit) seenIds.add(c.id);
+    });
+    return Math.max(0, 13 - seenIds.size);
+  }
 
   function chooseSmartBotCard(bot, options, botHand, trick, ledRawngNorm) {
     if (!options || options.length === 0) return null;
     if (options.length === 1) return options[0];
+
+    recordPlayedTrickMemory(gameState);
 
     const akpui = options.find(c => isAkpui(c));
     if (akpui && gameState.isFirstTurnOfGame && trick.length === 0) {
       return akpui;
     }
 
-    const suitCounts = { Ak: 0, Tawka: 0, Tial: 0, Zum: 0 };
-    botHand.forEach(c => {
-      suitCounts[c.rawng] = (suitCounts[c.rawng] || 0) + 1;
-    });
-
+    const otherSeats = getActiveOtherSeats(bot.seat);
     const myBawkedSuits = new Set(normalizeBawkedSuits(bot.bawkedSuits));
 
     if (!ledRawngNorm || trick.length === 0) {
       const leadableSuits = [...new Set(options.map(c => c.rawng))];
-      const safeSuits = leadableSuits.filter(r => !myBawkedSuits.has(r));
-      let candidates = safeSuits.length > 0 ? safeSuits : leadableSuits;
 
-      const withoutLastLead = candidates.filter(r => r !== botLastLead[bot.seat]);
-      if (withoutLastLead.length > 0) candidates = withoutLastLead;
+      const noVoidSuits = leadableSuits.filter(r =>
+        countVoidOpponentsForSuit(r, otherSeats) === 0
+        && countUnseenCardsInSuit(r, botHand) > 0
+      );
+
+      let candidates = noVoidSuits.length > 0 ? noVoidSuits : leadableSuits;
+
+      const safeSuits = candidates.filter(r => !myBawkedSuits.has(r));
+      if (safeSuits.length > 0) candidates = safeSuits;
+
+      const withoutLast = candidates.filter(r => r !== botLastLead[bot.seat]);
+      if (withoutLast.length > 0) candidates = withoutLast;
 
       const scoreSuit = (r) => {
         const inSuit = options.filter(c => c.rawng === r).sort((a, b) => a.rank - b.rank);
         const lowest = inSuit[0];
-        const highest = inSuit[inSuit.length - 1];
-        const cnt = suitCounts[r] || 0;
+        const voidCount = countVoidOpponentsForSuit(r, otherSeats);
+        const unseenOthers = countUnseenCardsInSuit(r, botHand);
 
-        let s = 0;
-        if (cnt === 1) s -= 6;
-        else if (cnt === 2) s -= 3.5;
-        else s += cnt * 1.4;
-
-        s += lowest.rank * 0.9;
-        if (highest.rank >= 13 && cnt >= 3) s += 3.5;
-        if (botHand.length <= 3) s -= (15 - lowest.rank) * 0.6;
-        return s;
+        let penalty = 0;
+        penalty += voidCount * 100;
+        if (unseenOthers === 0) penalty += 250;
+        penalty += lowest.rank * 4;
+        penalty -= Math.min(unseenOthers, 6) * 2.5;
+        if (myBawkedSuits.has(r)) penalty += 30;
+        return penalty;
       };
 
-      let bestSuit = candidates[0];
-      let bestScore = scoreSuit(bestSuit);
-      for (const r of candidates.slice(1)) {
-        const sc = scoreSuit(r);
-        if (sc < bestScore) {
-          bestScore = sc;
-          bestSuit = r;
-        }
-      }
-
-      const inBestSuit = options
+      candidates.sort((a, b) => scoreSuit(a) - scoreSuit(b));
+      const bestSuit = candidates[0];
+      const lowestInBestSuit = options
         .filter(c => c.rawng === bestSuit)
-        .sort((a, b) => a.rank - b.rank);
+        .sort((a, b) => a.rank - b.rank)[0];
 
       botLastLead[bot.seat] = bestSuit;
-      return inBestSuit[0];
+      return lowestInBestSuit;
     }
 
     if (options[0].rawng === ledRawngNorm) {
@@ -3672,7 +3764,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return lowerThanTable[0];
       }
 
-      return sortedDesc[0];
+      return sortedDesc[sortedDesc.length - 1];
     }
 
     const offSuitOptions = options.filter(c => normalizeRawng(c.rawng) !== ledRawngNorm);
@@ -4161,6 +4253,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!gameState) return;
     gameState.trick = normalizeTrick(gameState.trick);
     gameState.players = normalizeArray(gameState.players).map(normalizePlayer);
+    recordPlayedTrickMemory(gameState);
 
     const me = getCurrentHumanPlayer();
     if (me) mySeat = Number(me.seat);
@@ -4888,7 +4981,6 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) {}
   }
 
-  // Messages are ephemeral per active match only (never saved permanently in DB)
   async function sendChat(text) {
     const code = chatCode;
     const clean = String(text || '').trim().slice(0, 100);
@@ -5221,114 +5313,115 @@ document.addEventListener('DOMContentLoaded', () => {
     lastLobbyPlayers = normalizeArray(data.lobbyPlayers);
     const grid = document.getElementById('lobby-seats-grid');
     grid.innerHTML = '';
-    const lobbyPlayers = normalizeArray(data.lobbyPlayers);
 
     for (let i = 0; i < 4; i++) {
-      const human = lobbyPlayers[i];
+      const lp = lastLobbyPlayers[i];
       const box = document.createElement('div');
-      if (human) {
-        const isMe = human.uid === myUid;
-        const displayPlayerName = isMe ? getEnteredName(i + 1) : (cleanDisplayName(human.name) || 'Player');
-        box.className = 'p-3 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center gap-2';
+      if (lp) {
+        const isHostSeat = lp.uid === data.hostUid;
+        const lpName = (lp.uid === myUid && cleanDisplayName(userProfile.name))
+          ? cleanDisplayName(userProfile.name)
+          : (cleanDisplayName(lp.name) || `Player ${i + 1}`);
+        box.className = 'p-2.5 rounded-2xl bg-emerald-950/70 border border-emerald-400/35 flex items-center gap-2.5';
         box.innerHTML = `
-          <span class="text-lg">🧑</span>
+          <span class="text-xl">🧑</span>
           <div class="overflow-hidden">
-            <div class="text-xs font-extrabold text-white truncate">${escapeStr(displayPlayerName)} ${isMe ? '(Nang)' : ''}</div>
-            <div class="text-[10px] text-emerald-300 font-bold">${i === 0 ? 'Host' : 'Player'}</div>
+            <div class="text-xs font-extrabold text-white truncate">${escapeStr(lpName)} ${lp.uid === myUid ? '(Nang)' : ''}</div>
+            <div class="text-[10px] text-amber-300 font-bold">${isHostSeat ? '👑 Host' : 'Online'}</div>
           </div>
         `;
       } else {
-        box.className = 'p-3 rounded-2xl bg-white/5 border border-dashed border-white/15 flex items-center gap-2 opacity-75';
+        box.className = 'p-2.5 rounded-2xl bg-white/5 border border-dashed border-white/15 flex items-center gap-2.5 opacity-70';
         box.innerHTML = `
-          <span class="text-lg">🧑</span>
+          <span class="text-xl">🤖</span>
           <div class="overflow-hidden">
-            <div class="text-xs font-bold text-amber-200/80 truncate">${BOT_NAMES[i]}</div>
-            <div class="text-[10px] text-white/50">Hmun ruak</div>
+            <div class="text-xs font-bold text-slate-300 truncate">${BOT_NAMES[i]}</div>
+            <div class="text-[10px] text-slate-400">AI</div>
           </div>
         `;
       }
       grid.appendChild(box);
     }
 
-    const isHost = data.hostUid === myUid;
-    document.getElementById('lobby-host-box').classList.toggle('hidden', !isHost);
-    document.getElementById('lobby-guest-box').classList.toggle('hidden', isHost);
+    const iAmHost = data.hostUid === myUid;
+    document.getElementById('lobby-host-box').classList.toggle('hidden', !iAmHost);
+    document.getElementById('lobby-guest-box').classList.toggle('hidden', iAmHost);
   }
 
-  async function hostStartOnline() {
-    if (!roomCode) return;
+  async function hostStartGameFromLobby() {
+    if (mode !== 'online' || !roomCode) return;
     try {
-      const data = await rtdbRead(roomCode);
-      if (!data) return;
-      const lobbyPlayers = normalizeArray(data.lobbyPlayers);
+      const latest = await rtdbRead(roomCode);
+      if (!latest || latest.hostUid !== myUid) return;
 
-      const fullRoster = [];
+      const lobbyPlayers = normalizeArray(latest.lobbyPlayers);
+      const roster = [];
       for (let i = 0; i < 4; i++) {
         if (lobbyPlayers[i]) {
-          const isMe = lobbyPlayers[i].uid === myUid;
-          const pName = isMe ? getEnteredName(i + 1) : (cleanDisplayName(lobbyPlayers[i].name) || 'Player');
-          fullRoster.push({ uid: lobbyPlayers[i].uid, name: pName, isBot: false });
+          const pName = (lobbyPlayers[i].uid === myUid && cleanDisplayName(userProfile.name))
+            ? cleanDisplayName(userProfile.name)
+            : (cleanDisplayName(lobbyPlayers[i].name) || `Player ${i + 1}`);
+          roster.push({ uid: lobbyPlayers[i].uid, name: pName, isBot: false });
         } else {
-          fullRoster.push({ uid: `bot_${i}`, name: BOT_NAMES[i], isBot: true });
+          roster.push({ uid: `bot_${i}`, name: BOT_NAMES[i], isBot: true });
         }
       }
-      const initial = createNewMatchState(fullRoster);
-      initial.roomCode = roomCode;
-      await deleteChatPathsForMatch(roomCode, initial.gameId);
-      clearLocalChatDisplay();
-      chatGameId = initial.gameId;
-      matchChatClearedGameId = '';
-      mySeat = 0;
-      lastSyncedRev = initial.rev || 1;
-      gameState = initial;
-      showView('view-table');
-      handleStateRender();
-      await rtdbWrite(roomCode, initial);
+
+      const freshGame = createNewMatchState(roster);
+      freshGame.roomCode = roomCode;
+      freshGame.rev = (latest.rev || 0) + 1;
+      await purgeMatchChatOnFinish({ ...freshGame, status: 'finished' });
+      await rtdbWrite(roomCode, freshGame);
+      applyRemoteDoc(freshGame, true);
     } catch (err) {
       showToast('Game tan laiin buaina a awm.');
     }
   }
 
+  // PODIUM & GAME OVER
   function openPodiumModal() {
-    const sub = document.getElementById('gameover-subtitle');
-    if (sub) {
-      sub.textContent = gameState && gameState.surrenderedBy
-        ? `🏳️ ${gameState.surrenderedBy} a surrender avangin game a tawp ta!`
-        : 'In Bawk Result & Din Hmun';
-    }
-    const container = document.getElementById('podium-container');
-    container.innerHTML = '';
+    const podium = document.getElementById('podium-container');
+    podium.innerHTML = '';
 
-    const list = normalizeArray(gameState.players).map((p, i) => ({
+    const ranked = normalizeArray(gameState.players).map(normalizePlayer).map(p => ({
       ...p,
-      name: cleanDisplayName(p.name) || 'Player',
-      _ord: p.finishedOrder !== null && p.finishedOrder !== undefined ? p.finishedOrder : 99 + i
-    })).sort((a, b) => a._ord - b._ord);
+      order: p.finishedOrder || 4
+    })).sort((a, b) => a.order - b.order);
 
-    const badges = ['🥇 #1', '🥈 #2', '🥉 #3', '😂 A BAWK'];
-    list.forEach((p, idx) => {
-      const isBawk = p.finishedOrder === 4 || (idx === 3 && p.finishedOrder !== 3);
+    const medals = ['🥇', '🥈', '🥉', '💥'];
+    const labels = ['1st Him', '2nd Him', '3rd Him', 'A Bawk'];
+    const borderColors = [
+      'border-amber-400/60 bg-amber-500/15',
+      'border-slate-300/40 bg-white/10',
+      'border-orange-400/40 bg-orange-500/10',
+      'border-rose-500/50 bg-rose-950/40'
+    ];
+
+    const myProfileName = cleanDisplayName(userProfile.name) || 'Player';
+    ranked.forEach((p, idx) => {
+      const isMe = (p.uid === myUid) || (!p.isBot && Number(p.seat) === Number(mySeat));
+      const pName = isMe ? myProfileName : (cleanDisplayName(p.name) || 'Player');
       const card = document.createElement('div');
-      card.className = isBawk
-        ? 'p-2.5 rounded-2xl bg-rose-950/60 border border-rose-500/40 flex items-center justify-between'
-        : 'p-2.5 rounded-2xl bg-white/5 border border-white/15 flex items-center justify-between';
-
+      card.className = `flex items-center justify-between px-3 py-2 rounded-2xl border ${borderColors[idx] || borderColors[3]}`;
       card.innerHTML = `
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="text-base">${isBawk ? '😂' : '🧑'}</span>
-          <div class="truncate">
-            <div class="text-xs font-extrabold text-white truncate">${escapeStr(p.name)}</div>
-            <div class="text-[10px] ${isBawk ? 'text-rose-300 font-bold' : 'text-amber-300 font-bold'}">${badges[idx] || `#${idx + 1}`}</div>
+        <div class="flex items-center gap-2 overflow-hidden">
+          <span class="text-xl leading-none">${medals[idx] || '🃏'}</span>
+          <div class="overflow-hidden">
+            <div class="text-xs font-black text-white truncate">${escapeStr(pName)}</div>
+            <div class="text-[10px] font-bold text-amber-300">${labels[idx] || ''}</div>
           </div>
         </div>
-        <span class="text-xs font-black ${isBawk ? 'text-rose-400' : 'text-emerald-300'}">${isBawk ? 'BAWK' : 'HIM'}</span>
+        <div class="text-[11px] font-bold text-slate-300 shrink-0">${p.hand.length} cards</div>
       `;
-      container.appendChild(card);
+      podium.appendChild(card);
     });
 
-    const replayBtn = document.getElementById('btn-gameover-replay');
-    const canReplay = mode === 'solo' || (mode === 'online' && gameState.hostUid === myUid);
-    replayBtn.classList.toggle('hidden', !canReplay);
+    const subEl = document.getElementById('gameover-subtitle');
+    if (gameState.surrenderedBy) {
+      subEl.textContent = `${gameState.surrenderedBy} a surrender — Game a tawp ta!`;
+    } else {
+      subEl.textContent = 'Mi 3 an him ta — pakhat a bawk e!';
+    }
 
     document.getElementById('modal-gameover').classList.remove('hidden');
   }
@@ -5339,64 +5432,97 @@ document.addEventListener('DOMContentLoaded', () => {
     if (mode === 'solo') {
       startSoloMatch();
     } else if (mode === 'online' && roomCode) {
-      const currentPlayers = normalizeArray(gameState.players);
-      const fresh = createNewMatchState(currentPlayers);
-      fresh.roomCode = roomCode;
-      fresh.isQuickMatch = !!gameState.isQuickMatch;
-      await deleteChatPathsForMatch(roomCode, fresh.gameId);
-      clearLocalChatDisplay();
-      chatGameId = fresh.gameId;
-      matchChatClearedGameId = '';
-      await saveState(fresh);
+      const latest = await rtdbRead(roomCode);
+      if (!latest) return;
+      if (latest.hostUid === myUid) {
+        const currentPlayers = normalizeArray(latest.players).map(normalizePlayer);
+        const roster = currentPlayers.map(p => ({
+          uid: p.uid,
+          name: (p.uid === myUid && cleanDisplayName(userProfile.name))
+            ? cleanDisplayName(userProfile.name)
+            : (cleanDisplayName(p.name) || 'Player'),
+          isBot: !!p.isBot
+        }));
+        const fresh = createNewMatchState(roster);
+        fresh.roomCode = roomCode;
+        fresh.isQuickMatch = !!latest.isQuickMatch;
+        fresh.rev = (latest.rev || 0) + 1;
+        await purgeMatchChatOnFinish({ ...fresh, status: 'finished' });
+        await rtdbWrite(roomCode, fresh);
+        applyRemoteDoc(fresh, true);
+      } else {
+        showToast('Host-in Khelh Nawn a hmeh hun nghak rawh.');
+      }
     }
   }
 
-  function exitToMenu() {
-    qmActive = false;
-    stopQuickMatchTimers();
+  async function exitToMenu() {
+    if (currentActiveView === 'view-quickmatch' || qmActive) {
+      await cancelQuickMatch();
+      return;
+    }
+
+    const finishedGameForChat = (gameState && gameState.status === 'finished') ? gameState : null;
+    if (finishedGameForChat) {
+      await purgeMatchChatOnFinish(finishedGameForChat);
+    }
+
     cancelDeal();
     stopTurnTimer();
     stopAllCard();
     clearTimeout(aiTimeout);
     clearTimeout(resolveTimeout);
-    clearMissedTurnsTracking();
     stopPolling();
     stopComms();
-    mode = 'solo';
+    clearMissedTurnsTracking();
+    document.getElementById('modal-gameover').classList.add('hidden');
+    document.getElementById('modal-surrender').classList.add('hidden');
+    document.getElementById('btn-exit-game').classList.add('hidden');
+    document.getElementById('btn-surrender').classList.add('hidden');
+    document.getElementById('btn-surrender').classList.remove('flex');
+    document.getElementById('btn-room-pill').classList.add('hidden');
+    document.getElementById('btn-room-pill').classList.remove('flex');
+    gameState = null;
     roomCode = null;
     lastProcessedEventTs = 0;
     lastSyncedRev = 0;
     resolveScheduledRev = -1;
     matchChatClearedGameId = '';
-    playInFlight = false;
     liftedCardId = null;
     cardDrag = null;
-    gameState = null;
-
-    document.getElementById('modal-gameover').classList.add('hidden');
-    document.getElementById('modal-surrender').classList.add('hidden');
-    document.getElementById('btn-exit-game').classList.add('hidden');
-    document.getElementById('btn-room-pill').classList.add('hidden');
     syncGateAndMenuVisibility();
   }
 
+  function copyLobbyCode() {
+    const code = document.getElementById('lobby-room-code').textContent.trim();
+    if (!code || code === '----') return;
+    const ta = document.createElement('textarea');
+    ta.value = code;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    showToast(`Room Code "${code}" copy a ni!`);
+  }
+
+  let toastTimer = null;
   function showToast(msg) {
     const area = document.getElementById('toast-area');
+    area.innerHTML = '';
     const div = document.createElement('div');
-    div.className = 'px-4 py-2 rounded-2xl bg-slate-900/95 border border-amber-400/50 text-amber-200 text-xs font-bold shadow-xl text-center';
+    div.className = 'px-4 py-2 rounded-2xl bg-slate-950/95 border border-amber-400/50 text-amber-200 text-xs font-bold shadow-2xl text-center';
     div.textContent = msg;
     area.appendChild(div);
-    setTimeout(() => {
-      div.style.opacity = '0';
-      div.style.transition = 'opacity 0.25s ease';
-      setTimeout(() => div.remove(), 260);
-    }, 2100);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      div.remove();
+    }, 2600);
   }
 
   function escapeStr(str) {
-    return String(str || '').replace(/[&<>"']/g, s => ({
+    return String(str).replace(/[&<>"']/g, m => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[s]));
+    }[m]));
   }
 
   // EVENT LISTENERS
@@ -5423,21 +5549,9 @@ document.addEventListener('DOMContentLoaded', () => {
       joinMultiplayerRoom();
     }
   });
-  document.getElementById('btn-host-start').addEventListener('click', hostStartOnline);
-  document.getElementById('btn-copy-lobby-code').addEventListener('click', () => {
-    const code = document.getElementById('lobby-room-code').textContent;
-    const ta = document.createElement('textarea');
-    ta.value = code;
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); } catch (e) {}
-    document.body.removeChild(ta);
-    showToast(`Room Code "${code}" copy a ni!`);
-  });
+  document.getElementById('btn-copy-lobby-code').addEventListener('click', copyLobbyCode);
+  document.getElementById('btn-host-start').addEventListener('click', hostStartGameFromLobby);
   document.getElementById('btn-exit-game').addEventListener('click', exitToMenu);
-  document.getElementById('btn-gameover-menu').addEventListener('click', exitToMenu);
-  document.getElementById('btn-gameover-replay').addEventListener('click', replayMatch);
-
   document.getElementById('btn-surrender').addEventListener('click', () => {
     if (!canISurrender()) return;
     document.getElementById('modal-surrender').classList.remove('hidden');
@@ -5446,69 +5560,128 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('modal-surrender').classList.add('hidden');
   });
   document.getElementById('btn-surrender-yes').addEventListener('click', confirmSurrenderAction);
-
+  document.getElementById('btn-gameover-menu').addEventListener('click', exitToMenu);
+  document.getElementById('btn-gameover-replay').addEventListener('click', replayMatch);
   document.getElementById('btn-allcard-accept').addEventListener('click', () => respondAllCard(true));
   document.getElementById('btn-allcard-decline').addEventListener('click', () => respondAllCard(false));
 
-  const soundBtn = document.getElementById('btn-sound-toggle');
-  soundBtn.addEventListener('click', () => {
+  document.addEventListener('click', (e) => {
+    if (!liftedCardId) return;
+    if (e.target.closest('#my-hand-container')) return;
+    liftedCardId = null;
+    renderPlayerHand();
+  });
+
+  document.getElementById('btn-sound-toggle').addEventListener('click', () => {
     soundOn = !soundOn;
-    soundBtn.textContent = soundOn ? '🎵' : '🔇';
-    showToast(soundOn ? 'Sound ON' : 'Sound OFF');
+    document.getElementById('btn-sound-toggle').textContent = soundOn ? '🎵' : '🔇';
+    showToast(soundOn ? 'Game Sound ON' : 'Game Sound OFF');
+  });
+
+  window.addEventListener('beforeunload', () => {
+    publishAccountDirectory(userProfile, true);
+    if (qmActive && qmTicketId) {
+      try {
+        fetch(rtdbUrl(`quickqueue/${encodeURIComponent(qmTicketId)}`), {
+          method: 'DELETE',
+          keepalive: true
+        });
+      } catch (e) {}
+    }
+    if (gameState && gameState.status === 'finished' && (roomCode || gameState.gameId)) {
+      const target = roomCode || gameState.gameId;
+      try {
+        fetch(`${RTDB_URL}/chat/${encodeURIComponent(target)}.json`, {
+          method: 'DELETE',
+          keepalive: true
+        });
+      } catch (e) {}
+    }
   });
 
   // LANDSCAPE + FULLSCREEN LOCK
   const appRoot = document.getElementById('app-root');
-  let appRotated = false;
+  let fsArmed = false;
+  let lastLayoutW = 0, lastLayoutH = 0, lastLayoutRot = false;
 
-  function applyViewportLayout() {
+  function applyLayout() {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    if (vw < vh) {
+    const isPortrait = vh > vw;
+    if (isPortrait) {
+      appRoot.classList.add('rotated');
       appRoot.style.width = vh + 'px';
       appRoot.style.height = vw + 'px';
       appRoot.style.transform = `translate(${vw}px, 0px) rotate(90deg)`;
-      appRoot.classList.add('rotated');
-      appRotated = true;
     } else {
+      appRoot.classList.remove('rotated');
       appRoot.style.width = vw + 'px';
       appRoot.style.height = vh + 'px';
       appRoot.style.transform = '';
-      appRoot.classList.remove('rotated');
-      appRotated = false;
     }
-    if (dealPhase === 1) {
-      const ov = document.getElementById('deal-overlay');
-      if (ov && !ov.classList.contains('hidden')) buildShuffleVisual(ov);
+    const w = appRoot.clientWidth;
+    const h = appRoot.clientHeight;
+    if (w !== lastLayoutW || h !== lastLayoutH || isPortrait !== lastLayoutRot) {
+      lastLayoutW = w;
+      lastLayoutH = h;
+      lastLayoutRot = isPortrait;
+      if (gameState && gameState.status !== 'lobby' && gameState.players) renderTableUI();
+      if (dealPhase === 1) {
+        const ov = document.getElementById('deal-overlay');
+        if (ov && !ov.classList.contains('hidden')) buildShuffleVisual(ov);
+      }
     }
-    if (gameState && gameState.status !== 'lobby' && gameState.players) renderTableUI();
+  }
+
+  function requestLandscape() {
+    try {
+      if (screen.orientation && typeof screen.orientation.lock === 'function') {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+    } catch (e) {}
+  }
+
+  function requestFullscreen() {
+    try {
+      const el = document.documentElement;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+      if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
+        const p = req.call(el);
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    } catch (e) {}
   }
 
   function enterLandscapeFullscreen() {
-    const el = document.documentElement;
-    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
-    if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
-      try {
-        const p = req.call(el);
-        if (p && p.catch) p.catch(() => {});
-      } catch (e) {}
-    }
-    if (screen.orientation && screen.orientation.lock) {
-      try {
-        const op = screen.orientation.lock('landscape');
-        if (op && op.catch) op.catch(() => {});
-      } catch (e) {}
-    }
-    applyViewportLayout();
+    fsArmed = true;
+    requestLandscape();
+    requestFullscreen();
+    applyLayout();
   }
 
-  applyViewportLayout();
-  window.addEventListener('resize', applyViewportLayout);
+  function armFirstTapFullscreen() {
+    if (fsArmed) return;
+    fsArmed = true;
+    const onFirstTap = () => {
+      document.removeEventListener('pointerdown', onFirstTap, true);
+      document.removeEventListener('touchstart', onFirstTap, true);
+      requestLandscape();
+      requestFullscreen();
+    };
+    document.addEventListener('pointerdown', onFirstTap, { capture: true, once: true });
+    document.addEventListener('touchstart', onFirstTap, { capture: true, once: true });
+  }
+
+  armFirstTapFullscreen();
+  window.addEventListener('resize', applyLayout);
   window.addEventListener('orientationchange', () => {
-    applyViewportLayout();
-    setTimeout(applyViewportLayout, 250);
+    setTimeout(applyLayout, 60);
+    setTimeout(applyLayout, 250);
   });
-  document.addEventListener('fullscreenchange', () => setTimeout(applyViewportLayout, 100));
+  if (screen.orientation && typeof screen.orientation.addEventListener === 'function') {
+    screen.orientation.addEventListener('change', () => setTimeout(applyLayout, 80));
+  }
+  applyLayout();
 });
 </script>
 </body>

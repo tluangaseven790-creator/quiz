@@ -5267,6 +5267,53 @@ document.addEventListener('DOMContentLoaded', () => {
     if (cb) cb.classList.add('hidden');
   }
 
+  // RESULT SCREEN: add a human co-player as friend
+  function buildResultAddButton(p) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer whitespace-nowrap';
+    const setState = (label, enabled) => {
+      btn.textContent = label;
+      btn.disabled = !enabled;
+      btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-black transition whitespace-nowrap ' + (enabled
+        ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 cursor-pointer active:scale-95'
+        : 'bg-white/10 text-emerald-200 cursor-default');
+    };
+    const uid = String(p.uid);
+    if (currentFriendsList.some(f => f && f.uid === uid)) {
+      setState('✓ Friend', false);
+      return btn;
+    }
+    setState('➕ Add', true);
+    btn.addEventListener('click', async () => {
+      if (btn.disabled) return;
+      if (currentFriendsList.length >= MAX_FRIENDS) {
+        showToast(`Friends maximum ${MAX_FRIENDS} a tling tawh!`);
+        return;
+      }
+      setState('...', false);
+      try {
+        const nowTs = Date.now();
+        await rtdbWritePath(
+          `friend_requests/${encodeURIComponent(uid)}/${encodeURIComponent(myUid)}`,
+          {
+            fromUid: myUid,
+            fromShortId: sanitizeShortId(userProfile.shortId) || generateShortAccountId(myUid),
+            fromName: getMyName(),
+            ts: nowTs,
+            expiresAt: nowTs + REQUEST_TTL_MS
+          }
+        );
+        setState('✓ Thawn a ni', false);
+        showToast(`📩 ${cleanDisplayName(p.name) || 'Player'} hnenah Friend Request thawn a ni!`);
+      } catch (e) {
+        setState('➕ Add', true);
+        showToast('Friend request thawn laiin buaina a awm.');
+      }
+    });
+    return btn;
+  }
+
   function openPodiumModal() {
     const container = document.getElementById('podium-container');
     container.innerHTML = '';
@@ -5302,13 +5349,27 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="text-[11px] font-bold text-amber-200 truncate">${b.lbl}</div>
           </div>
         </div>
-        <div class="text-xs font-extrabold text-white/80 shrink-0 ml-2">${normalizeHand(p.hand).length}</div>
+        <div class="flex items-center gap-2 shrink-0 ml-2">
+          <span class="result-add-slot"></span>
+          <span class="text-xs font-extrabold text-white/80">${normalizeHand(p.hand).length}</span>
+        </div>
       `;
+      const slotEl = card.querySelector('.result-add-slot');
+      if (slotEl && p.uid && !p.isBot && p.uid !== myUid) {
+        slotEl.appendChild(buildResultAddButton(p));
+      }
       container.appendChild(card);
     });
 
     const replayBtn = document.getElementById('btn-gameover-replay');
-    if (mode === 'online' && gameState.hostUid !== myUid) {
+    const menuBtn = document.getElementById('btn-gameover-menu');
+    const isQuick = !!gameState.isQuickMatch;
+    replayBtn.classList.toggle('hidden', isQuick);
+    menuBtn.classList.toggle('w-1/2', !isQuick);
+    menuBtn.classList.toggle('w-full', isQuick);
+    if (isQuick) {
+      // Quick Match: no rematch
+    } else if (mode === 'online' && gameState.hostUid !== myUid) {
       replayBtn.textContent = 'Host Nghak...';
       replayBtn.disabled = true;
       replayBtn.classList.add('opacity-60');

@@ -102,6 +102,89 @@ html, body {
   background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
   background-size: 16px 16px;
 }
+
+/* ===== NEW MAIN MENU STYLES (MATCHING REFERENCE IMAGE) ===== */
+.menu-bg {
+  background:
+    radial-gradient(circle at 50% 18%, rgba(20, 88, 92, 0.55) 0%, rgba(10, 38, 46, 0.85) 45%, rgba(5, 19, 26, 0.98) 100%);
+  position: relative;
+}
+.menu-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(251, 191, 36, 0.05) 1px, transparent 0);
+  background-size: 22px 22px;
+  pointer-events: none;
+}
+.menu-profile-pill {
+  background: linear-gradient(180deg, rgba(16, 33, 44, 0.94) 0%, rgba(9, 20, 29, 0.96) 100%);
+  border: 1.5px solid #e6c15a;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.menu-top-icon-btn {
+  background: linear-gradient(180deg, rgba(35, 58, 74, 0.85) 0%, rgba(18, 33, 46, 0.92) 100%);
+  border: 1px solid rgba(148, 179, 204, 0.35);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.menu-gold-text {
+  background: linear-gradient(180deg, #fff4bd 0%, #f5c542 48%, #c98a12 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.65));
+}
+.menu-btn-blue {
+  background: linear-gradient(180deg, #2d8fff 0%, #1567d8 52%, #0c4ba6 100%);
+  border: 1.5px solid rgba(147, 207, 255, 0.55);
+  box-shadow: 0 6px 18px rgba(12, 75, 166, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.45), inset 0 -3px 6px rgba(0, 0, 0, 0.28);
+}
+.menu-btn-slate {
+  background: linear-gradient(180deg, #3c4c5c 0%, #273441 55%, #1a242e 100%);
+  border: 1.5px solid rgba(160, 180, 200, 0.38);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.22), inset 0 -3px 6px rgba(0, 0, 0, 0.3);
+}
+.menu-btn-gold {
+  background: linear-gradient(180deg, #ffd15c 0%, #f7a623 55%, #d97e06 100%);
+  border: 1.5px solid rgba(255, 238, 179, 0.78);
+  box-shadow: 0 8px 22px rgba(217, 126, 6, 0.42), inset 0 2px 2px rgba(255, 255, 255, 0.55), inset 0 -4px 8px rgba(140, 68, 0, 0.3);
+}
+.menu-btn-cyan {
+  background: linear-gradient(180deg, #52f0df 0%, #19c3b8 55%, #0a938d 100%);
+  border: 1.5px solid rgba(181, 255, 248, 0.65);
+  box-shadow: 0 8px 22px rgba(10, 147, 141, 0.4), inset 0 2px 2px rgba(255, 255, 255, 0.45), inset 0 -4px 8px rgba(4, 78, 76, 0.3);
+}
+.menu-btn-emerald {
+  background: linear-gradient(180deg, #17a56e 0%, #0d7a51 55%, #07583a 100%);
+  border: 1.5px solid #e6c15a;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.3), inset 0 -3px 6px rgba(0, 0, 0, 0.25);
+}
+.menu-btn-navy {
+  background: linear-gradient(180deg, #27415c 0%, #16293d 55%, #0d1a29 100%);
+  border: 1.5px solid rgba(114, 150, 186, 0.42);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.18), inset 0 -3px 6px rgba(0, 0, 0, 0.3);
+}
+.menu-input-box {
+  background: linear-gradient(180deg, rgba(28, 43, 56, 0.92) 0%, rgba(17, 29, 39, 0.96) 100%);
+  border: 1.5px solid rgba(120, 148, 172, 0.36);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+.deco-card {
+  position: absolute;
+  width: 66px;
+  height: 92px;
+  border-radius: 10px;
+  background: rgba(14, 28, 38, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  pointer-events: none;
+  opacity: 0.32;
+}
+
 .game-card {
   background: #fffdf9;
   border: 1px solid rgba(15, 23, 42, 0.25);
@@ -321,37 +404,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   font-weight: 900;
   line-height: 1;
 }
-#app-root.rotated #view-menu {
-  padding: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-}
-#app-root.rotated #view-menu > div {
-  width: 100% !important;
-  max-width: 100% !important;
-  height: 100% !important;
-  max-height: 100% !important;
-  margin: 0 !important;
-  border-radius: 0 !important;
-  border-width: 0 !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 1.75rem !important;
-  padding: 1.75rem 2.5rem !important;
-  align-content: center !important;
-}
-#app-root.rotated #view-menu h2 {
-  font-size: 2rem !important;
-  margin-bottom: 0.75rem !important;
-}
-#app-root.rotated #view-menu button,
-#app-root.rotated #view-menu input {
-  font-size: 0.95rem !important;
-}
-#app-root.rotated #view-menu .py-3,
-#app-root.rotated #view-menu .py-2\.5 {
-  padding-top: 0.8rem !important;
-  padding-bottom: 0.8rem !important;
-}
 </style>
 </head>
 <body class="felt-dots">
@@ -364,33 +416,20 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   Chhuak
 </button>
 
-<div id="top-right-controls" class="fixed top-2 right-2.5 z-40 flex items-start gap-1.5">
-  <button id="btn-open-profile" type="button"
-    class="hidden flex-col items-center justify-center px-2 py-1 rounded-xl bg-slate-950/85 hover:bg-slate-900 border border-amber-400/50 shadow-lg transition active:scale-95 cursor-pointer min-w-[64px] max-w-[96px]"
-    title="Profile">
-    <div id="header-profile-circle"
-      class="w-7 h-7 rounded-full bg-emerald-800 border border-amber-300/70 flex items-center justify-center text-sm overflow-hidden shrink-0">🧑</div>
-    <span id="header-profile-name"
-      class="mt-0.5 text-[10px] font-extrabold text-amber-200 truncate w-full text-center leading-tight">Player</span>
-    <span id="header-profile-id"
-      class="text-[9px] font-mono font-bold text-emerald-300 truncate w-full text-center leading-tight">ID: ------</span>
+<div id="top-right-controls" class="fixed top-2 right-2.5 z-40 flex items-center gap-1.5">
+  <button id="btn-room-pill" type="button" class="hidden items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-200 text-xs font-bold shadow-lg cursor-pointer">
+    <span>Room:</span>
+    <span id="header-room-code" class="font-mono tracking-wider text-amber-300">----</span>
   </button>
 
-  <div class="flex items-center gap-1.5 mt-0.5">
-    <button id="btn-room-pill" type="button" class="hidden items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-200 text-xs font-bold shadow-lg cursor-pointer">
-      <span>Room:</span>
-      <span id="header-room-code" class="font-mono tracking-wider text-amber-300">----</span>
-    </button>
+  <button id="btn-chat" type="button" class="hidden relative px-2.5 py-1 rounded-xl bg-slate-950/75 hover:bg-slate-900 border border-white/15 text-white text-xs shadow-lg transition cursor-pointer" title="Chat">
+    💬
+    <span id="chat-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-black items-center justify-center leading-4 text-center">0</span>
+  </button>
 
-    <button id="btn-chat" type="button" class="hidden relative px-2.5 py-1 rounded-xl bg-slate-950/75 hover:bg-slate-900 border border-white/15 text-white text-xs shadow-lg transition cursor-pointer" title="Chat">
-      💬
-      <span id="chat-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-black items-center justify-center leading-4 text-center">0</span>
-    </button>
-
-    <button id="btn-sound-toggle" type="button" class="px-2.5 py-1 rounded-xl bg-slate-950/75 hover:bg-slate-900 border border-white/15 text-white text-xs shadow-lg transition cursor-pointer" title="Game Sound On/Off">
-      🎵
-    </button>
-  </div>
+  <button id="btn-sound-toggle" type="button" class="menu-top-icon-btn w-9 h-9 rounded-xl flex items-center justify-center text-base text-slate-200 transition active:scale-95 cursor-pointer" title="Game Sound On/Off">
+    🎵
+  </button>
 </div>
 
 <section id="view-login" class="flex-1 min-h-0 flex px-4 py-2 overflow-y-auto z-20">
@@ -438,64 +477,129 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   </div>
 </section>
 
-<main id="view-menu" class="hidden flex-1 min-h-0 flex px-4 py-2 overflow-y-auto z-20">
-  <div class="my-auto mx-auto w-full max-w-4xl bg-slate-950/80 backdrop-blur-xl border border-amber-400/30 rounded-3xl p-4 sm:p-5 shadow-2xl grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-    <div>
-      <div class="text-center mb-3">
-        <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">♠♥InBawk♣♦</h2>
+<!-- ==================== REDESIGNED MAIN MENU ==================== -->
+<main id="view-menu" class="hidden flex-1 min-h-0 flex-col justify-between menu-bg px-4 sm:px-8 py-3 overflow-hidden z-20">
+  <!-- Subtle Floating Background Playing Cards -->
+  <div class="deco-card -rotate-12 -left-4 bottom-2 text-slate-300">♠</div>
+  <div class="deco-card rotate-12 right-10 -top-6 text-rose-400">♥</div>
+  <div class="deco-card -rotate-6 -right-3 top-20 text-slate-300">♣</div>
+  <div class="deco-card rotate-6 right-12 -bottom-6 text-slate-300">♠</div>
+
+  <!-- Top Row: Profile Pill (Left) + Logo (Center) + Icons (Right) -->
+  <div class="relative z-10 w-full flex items-start justify-between shrink-0">
+    <!-- Profile Pill (Left) -->
+    <button id="btn-open-profile" type="button"
+      class="menu-profile-pill hidden items-center gap-2.5 pl-1.5 pr-4 py-1 rounded-full transition active:scale-95 cursor-pointer shrink-0"
+      title="Profile">
+      <div id="header-profile-circle"
+        class="w-9 h-9 rounded-full bg-white text-slate-900 flex items-center justify-center text-lg font-black overflow-hidden shrink-0 shadow-inner">♠</div>
+      <div class="text-left leading-tight">
+        <div id="header-profile-name" class="text-xs sm:text-sm font-extrabold text-white truncate max-w-[110px]">Player</div>
+        <div id="header-profile-id" class="text-[10px] font-mono font-bold text-slate-300 tracking-wide">ID: ------</div>
       </div>
-      <div class="grid grid-cols-2 gap-2.5">
-        <button id="btn-start-solo" type="button"
-          class="py-3 px-3 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-amber-500/20 transition transform active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
-          <span class="text-lg">🤖</span>
-          <span>Solo Play</span>
-        </button>
-        <button id="btn-start-quick" type="button"
-          class="py-3 px-3 rounded-2xl bg-gradient-to-r from-sky-400 via-cyan-400 to-emerald-400 hover:from-sky-300 hover:to-emerald-300 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-cyan-500/20 transition transform active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
-          <span class="text-lg">⚡</span>
-          <span>Quick Match</span>
-        </button>
+    </button>
+
+    <!-- Center Ornamental Logo -->
+    <div class="flex flex-col items-center justify-center -mt-1 mx-auto pointer-events-none select-none">
+      <div class="relative flex items-center justify-center">
+        <!-- Mini Ace Cards peeking behind logo -->
+        <div class="flex items-end -mb-3 opacity-90">
+          <div class="w-5 h-7 rounded bg-slate-900 border border-amber-300/70 -rotate-12 flex items-start justify-center text-[8px] font-black text-amber-200 leading-none pt-0.5 shadow">A</div>
+          <div class="w-6 h-8 rounded bg-slate-900 border border-amber-300/80 -mx-1 z-10 flex items-start justify-center text-[9px] font-black text-white leading-none pt-0.5 shadow">A</div>
+          <div class="w-5 h-7 rounded bg-slate-900 border border-amber-300/70 rotate-12 flex items-start justify-center text-[8px] font-black text-amber-200 leading-none pt-0.5 shadow">A</div>
+        </div>
       </div>
-      <div class="mt-2.5 grid grid-cols-2 gap-2">
-        <button id="btn-menu-friends" type="button"
-          class="py-2.5 px-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-amber-400/35 text-amber-200 font-black text-xs shadow transition active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
-          <span>👥</span>
-          <span>Friends List (<span id="menu-friends-count">0</span>/50)</span>
-        </button>
-        <button id="btn-menu-requests" type="button"
-          class="relative py-2.5 px-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-black text-xs shadow transition active:scale-[0.98] flex items-center justify-center gap-1.5 cursor-pointer">
-          <span>📩</span>
-          <span>Request (7d)</span>
-          <span id="menu-request-badge"
-            class="hidden -top-1.5 -right-1.5 min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-[11px] font-black items-center justify-center shadow">0</span>
-        </button>
+      <div class="flex items-center gap-1 text-2xl sm:text-4xl font-black tracking-tight">
+        <span class="text-slate-950 drop-shadow-[0_0_2px_rgba(255,215,100,0.95)]">♠</span>
+        <span class="text-rose-500 drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]">♥</span>
+        <span class="menu-gold-text px-0.5">InBawk</span>
+        <span class="text-slate-950 drop-shadow-[0_0_2px_rgba(255,215,100,0.95)]">♣</span>
+        <span class="text-rose-500 drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]">♦</span>
+      </div>
+      <div class="w-36 sm:w-48 h-[2px] bg-gradient-to-r from-transparent via-amber-400/90 to-transparent -mt-0.5 flex items-center justify-center">
+        <span class="text-amber-300 text-[10px] leading-none bg-[#0a2a31] px-1">◆</span>
       </div>
     </div>
 
-    <div>
-      <div class="relative flex pb-2 items-center">
-        <div class="flex-grow border-t border-white/15"></div>
-        <span class="flex-shrink mx-3 text-[11px] uppercase tracking-wider text-emerald-200/60 font-bold">Room</span>
-        <div class="flex-grow border-t border-white/15"></div>
+    <!-- Right spacer to match fixed sound/settings icons -->
+    <div class="w-24 shrink-0"></div>
+  </div>
+
+  <!-- Main 3-Column Body -->
+  <div class="relative z-10 flex-1 min-h-0 flex items-center justify-center w-full max-w-5xl mx-auto">
+    <div class="w-full grid grid-cols-[1.05fr_1.15fr_1.65fr] gap-3 sm:gap-5 items-stretch">
+
+      <!-- Column 1: SOCIAL -->
+      <div class="flex flex-col justify-between gap-2.5 pr-2 sm:pr-4 border-r border-white/10">
+        <div class="flex items-center gap-2">
+          <div class="flex-1 h-px bg-white/20"></div>
+          <span class="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-slate-300">SOCIAL</span>
+          <div class="flex-1 h-px bg-white/20"></div>
+        </div>
+
+        <button id="btn-menu-friends" type="button"
+          class="menu-btn-blue flex-1 min-h-[74px] rounded-2xl px-2 py-2.5 text-white font-extrabold transition transform active:scale-[0.97] flex flex-col items-center justify-center gap-1 cursor-pointer">
+          <span class="text-2xl sm:text-3xl leading-none drop-shadow">👥</span>
+          <span class="text-xs sm:text-sm leading-tight text-center">Friends List</span>
+          <span class="text-[11px] font-bold text-sky-100 leading-none">(<span id="menu-friends-count">0</span>/50)</span>
+        </button>
+
+        <button id="btn-menu-requests" type="button"
+          class="menu-btn-slate relative flex-1 min-h-[68px] rounded-2xl px-2 py-2.5 text-white font-extrabold transition transform active:scale-[0.97] flex flex-col items-center justify-center gap-1 cursor-pointer">
+          <div class="relative">
+            <span class="text-2xl sm:text-3xl leading-none drop-shadow">✉️</span>
+            <span id="menu-request-badge"
+              class="hidden absolute -top-1.5 -right-2.5 min-w-[19px] h-[19px] px-1 rounded-full bg-rose-600 border border-white/80 text-white text-[10px] font-black items-center justify-center shadow">0</span>
+          </div>
+          <span class="text-xs sm:text-sm leading-tight">Request (7d)</span>
+        </button>
       </div>
-      <div class="space-y-2.5">
+
+      <!-- Column 2: SOLO PLAY & QUICK MATCH -->
+      <div class="flex flex-col justify-between gap-2.5">
+        <button id="btn-start-solo" type="button"
+          class="menu-btn-gold flex-1 min-h-[82px] rounded-2xl px-3 py-3 text-slate-950 font-black transition transform active:scale-[0.97] flex flex-col items-center justify-center gap-1 cursor-pointer">
+          <span class="text-3xl sm:text-4xl leading-none drop-shadow">🤖</span>
+          <span class="text-sm sm:text-base tracking-tight">Solo Play</span>
+        </button>
+
+        <button id="btn-start-quick" type="button"
+          class="menu-btn-cyan flex-1 min-h-[82px] rounded-2xl px-3 py-3 text-slate-950 font-black transition transform active:scale-[0.97] flex flex-col items-center justify-center gap-1 cursor-pointer">
+          <span class="text-3xl sm:text-4xl leading-none drop-shadow">⚡</span>
+          <span class="text-sm sm:text-base tracking-tight">Quick Match</span>
+        </button>
+      </div>
+
+      <!-- Column 3: ROOM -->
+      <div class="flex flex-col justify-between gap-2.5 pl-2 sm:pl-4 border-l border-white/10">
+        <div class="flex items-center gap-2">
+          <div class="flex-1 h-px bg-amber-300/30"></div>
+          <span class="text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-amber-200">♠ ROOM ♠</span>
+          <div class="flex-1 h-px bg-amber-300/30"></div>
+        </div>
+
         <button id="btn-create-online" type="button"
-          class="w-full py-2.5 px-4 rounded-2xl bg-emerald-600/85 hover:bg-emerald-500 border border-emerald-400/30 text-white font-bold text-sm shadow-md transition active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
-          <span>🌐</span>
+          class="menu-btn-emerald flex-1 min-h-[48px] rounded-2xl px-4 py-2 text-white font-extrabold text-xs sm:text-sm transition transform active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+          <span class="text-lg">🌐</span>
           <span>Room Thar Siam Rawh (Host)</span>
         </button>
-        <div class="flex gap-2">
+
+        <button id="btn-join-online" type="button"
+          class="menu-btn-navy flex-1 min-h-[48px] rounded-2xl px-4 py-2 text-white font-extrabold text-xs sm:text-sm transition transform active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+          <span>Room-ah Lut →</span>
+        </button>
+
+        <div class="menu-input-box flex-1 min-h-[48px] rounded-2xl px-3 flex items-center justify-center gap-2">
+          <span class="text-slate-400 font-mono text-sm font-black select-none">{&lt;&gt;}</span>
           <input id="room-code-input" type="text" maxlength="8" placeholder="ROOM CODE"
-            class="w-1/2 px-3 py-2.5 rounded-xl bg-white/10 border border-white/20 text-center uppercase tracking-widest font-mono font-bold text-amber-300 placeholder-white/35 focus:outline-none focus:border-amber-400 text-sm" />
-          <button id="btn-join-online" type="button"
-            class="w-1/2 py-2.5 px-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white font-bold text-sm transition active:scale-[0.98] cursor-pointer">
-            Room-ah Lut →
-          </button>
+            class="w-full max-w-[160px] bg-transparent border-0 text-center uppercase tracking-widest font-mono font-extrabold text-amber-300 placeholder-slate-400 focus:outline-none text-xs sm:text-sm" />
         </div>
       </div>
+
     </div>
   </div>
 </main>
+<!-- ==================== END MAIN MENU ==================== -->
 
 <section id="view-quickmatch" class="hidden flex-1 min-h-0 flex-col items-center justify-center px-4 py-2 z-20">
   <div class="w-full max-w-md bg-slate-950/90 backdrop-blur-xl border-2 border-cyan-400/40 rounded-3xl p-5 shadow-2xl text-center">
@@ -719,7 +823,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     <p class="text-[10px] text-emerald-200/75 mb-2.5">
       Confirm hma chuan Friends List-ah a lang lo va, Room-ah pawh a sawm theih loh. Request chu ni 7 chhung a awm ang.
     </p>
-
     <div id="friend-requests-list" class="space-y-2 max-h-[62dvh] overflow-y-auto pr-0.5"></div>
   </div>
 </div>
@@ -943,7 +1046,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return gid;
   }
 
-  function renderAvatarIntoElement(el, photoDataUrl) {
+  function renderAvatarIntoElement(el, photoDataUrl, defaultIcon = '🧑') {
     if (!el) return;
     if (photoDataUrl && /^data:image\//.test(photoDataUrl)) {
       el.textContent = '';
@@ -953,7 +1056,7 @@ document.addEventListener('DOMContentLoaded', () => {
       im.className = 'w-full h-full object-cover';
       el.appendChild(im);
     } else {
-      el.textContent = '🧑';
+      el.textContent = defaultIcon;
     }
   }
 
@@ -1095,12 +1198,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const displayName = cleanDisplayName(userProfile.name || 'Player');
     const shortId = sanitizeShortId(userProfile.shortId) || generateShortAccountId(userProfile.uid);
     if (nameEl) nameEl.textContent = displayName;
-    if (idEl) idEl.textContent = `ID:${shortId}`;
+    if (idEl) idEl.textContent = `ID: ${shortId}`;
     if (modalShortId) modalShortId.textContent = shortId;
 
-    renderAvatarIntoElement(circle, userProfile.photo);
-    renderAvatarIntoElement(modalCircle, userProfile.photo);
-    renderAvatarIntoElement(bottomAvatar, userProfile.photo);
+    renderAvatarIntoElement(circle, userProfile.photo, '♠');
+    renderAvatarIntoElement(modalCircle, userProfile.photo, '🧑');
+    renderAvatarIntoElement(bottomAvatar, userProfile.photo, '🧑');
 
     if (modalNameInput && document.activeElement !== modalNameInput) {
       modalNameInput.value = displayName;
@@ -1379,7 +1482,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (currentActiveView !== 'view-menu') return;
     document.getElementById('profile-name-input').value = cleanDisplayName(userProfile.name || '');
     document.getElementById('modal-profile-short-id').textContent = sanitizeShortId(userProfile.shortId) || generateShortAccountId(userProfile.uid);
-    renderAvatarIntoElement(document.getElementById('modal-profile-circle'), userProfile.photo);
+    renderAvatarIntoElement(document.getElementById('modal-profile-circle'), userProfile.photo, '🧑');
     document.getElementById('modal-profile').classList.remove('hidden');
   });
 
@@ -1459,9 +1562,7 @@ document.addEventListener('DOMContentLoaded', () => {
     syncProfileToKodular(userProfile);
   });
 
-  // ============================================================
   // IMAGE PRELOAD & DECODE CACHE
-  // ============================================================
   const preloadedCardImgs = {};
   const readyCardIds = new Set();
   const brokenCardIds = new Set();
@@ -1828,9 +1929,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return await rtdbWritePath(`rooms/${encodeURIComponent(code)}`, data);
   }
 
-  // ============================================================
-  // FRIENDS LIST (CONFIRMED ONLY), 7-DAY REQUESTS, 5s INVITE COOLDOWN & 7s POPUP
-  // ============================================================
+  // FRIENDS LIST, REQUESTS & INVITES
   function getFriendsStorageKey() {
     return `${FRIENDS_STORAGE_PREFIX}${myUid}`;
   }
@@ -2668,9 +2767,7 @@ document.addEventListener('DOMContentLoaded', () => {
     pollIncomingRoomInvites();
   }
 
-  // ============================================================
   // QUICK MATCH
-  // ============================================================
   const QUICK_MATCH_DURATION_MS = 45 * 1000;
   const QUICK_QUEUE_STALE_MS = 20 * 1000;
   let qmActive = false;
@@ -2955,9 +3052,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let allCardTickInterval = null;
   const allCardBtns = {};
 
-  // ============================================================
   // SHUFFLE + DEAL ANIMATION
-  // ============================================================
   const SHUFFLE_MS = 1600;
   const DEAL_MS = 1400;
   const DEAL_REMOTE_GRACE_MS = 1000;
@@ -3522,7 +3617,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         next.trick = [];
         next.ledRawng = null;
-
         next.winnersCount = syncEmptyHandFinishers(next.players, next.winnersCount);
 
         const remaining = next.players.filter(p => !isFinished(p) && normalizeHand(p.hand).length > 0);
@@ -3631,9 +3725,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // ============================================================
-  // SMART AI BOT LOGIC (Void Tracking + Card Counting + Safe Lead)
-  // ============================================================
+  // SMART AI BOT LOGIC
   const botLastLead = {};
   let aiMemoryGameId = '';
   let aiVoidSuitsBySeat = { 0: new Set(), 1: new Set(), 2: new Set(), 3: new Set() };
@@ -3785,9 +3877,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return chooseSmartBotCard(pl, options, hand, trick, ledRawngNorm);
   }
 
-  // ============================================================
   // TURN TIMER
-  // ============================================================
   const TURN_SECONDS = 13;
   const AUTO_AI_FAST_SECONDS = 3.5;
   const REMOTE_GRACE_MS = 1500;
@@ -3924,9 +4014,7 @@ document.addEventListener('DOMContentLoaded', () => {
     tickTurnTimer();
   }
 
-  // ============================================================
   // ALL CARD SYSTEM
-  // ============================================================
   function getActiveAllCardReq() {
     if (!gameState || isOneVsOnePhase(gameState)) return null;
     if (gameState.status !== 'playing' && gameState.status !== 'resolving') return null;
@@ -4346,7 +4434,7 @@ document.addEventListener('DOMContentLoaded', () => {
       countEl.textContent = handLen;
       if (avatarEl) {
         if (isMeSeat && userProfile.photo) {
-          renderAvatarIntoElement(avatarEl, userProfile.photo);
+          renderAvatarIntoElement(avatarEl, userProfile.photo, '🧑');
         } else {
           avatarEl.textContent = '🧑';
         }
@@ -4394,9 +4482,6 @@ document.addEventListener('DOMContentLoaded', () => {
     renderPlayerHand();
   }
 
-  // ============================================================
-  // TAP = POP UP / POP DOWN, SWIPE = PLAY CARD
-  // ============================================================
   let liftedCardId = null;
   let cardDrag = null;
 
@@ -4782,9 +4867,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return div;
   }
 
-  // ============================================================
-  // CHAT & ON-SCREEN BUBBLES (AUTO-DELETE ON MATCH END, NO DB SAVE)
-  // ============================================================
+  // CHAT
   const CHAT_BUBBLE_MS = 7000;
   let lastLobbyPlayers = [];
   let chatCode = '';
@@ -4796,7 +4879,6 @@ document.addEventListener('DOMContentLoaded', () => {
   let chatLastSent = 0;
   let chatOpen = false;
   const activeSeatBubbles = {};
-
   const enc = encodeURIComponent;
 
   function clearLocalChatDisplay() {
@@ -4947,7 +5029,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (notify) {
       showOnScreenChatBubble(msg.uid, name, cleanText);
-
       if (!mine && !chatOpen) {
         chatUnread += 1;
         updateChatBadge();
@@ -4981,326 +5062,199 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) {}
   }
 
-  async function sendChat(text) {
-    const code = chatCode;
-    const clean = String(text || '').trim().slice(0, 100);
-    if (!clean || !code) return;
-    if (gameState && gameState.status === 'finished') {
-      showToast('Match a tawp tawh — message a thawn theih tawh loh.');
-      return;
-    }
+  async function chatSend(rawText) {
+    const text = String(rawText || '').trim().slice(0, 100);
+    if (!text || !chatCode) return;
+    if (gameState && gameState.status === 'finished') return;
     const now = Date.now();
-    if (now - chatLastSent < 600) {
-      showToast('Zawi zawiin thawn rawh.');
-      return;
-    }
+    if (now - chatLastSent < 400) return;
     chatLastSent = now;
-    const msg = { uid: myUid, name: getMyName(), text: clean, ephemeral: true, ts: now };
+    const input = document.getElementById('chat-input');
+    input.value = '';
+    const senderName = getMyName();
+    const payload = { uid: myUid, name: senderName, text, ts: now };
     try {
-      const res = await fetch(`${RTDB_URL}/chat/${enc(code)}.json`, {
+      const res = await fetch(`${RTDB_URL}/chat/${enc(chatCode)}.json`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(msg)
+        body: JSON.stringify(payload)
       });
-      if (!res.ok) throw new Error('send');
-      const j = await res.json();
-      if (j && j.name && !chatSeen.has(j.name)) {
-        chatSeen.add(j.name);
-        addChatMessage(j.name, msg, true);
+      if (!res.ok) return;
+      const out = await res.json();
+      if (out && out.name && !chatSeen.has(out.name)) {
+        chatSeen.add(out.name);
+        addChatMessage(out.name, payload, true);
       }
     } catch (e) {
-      showToast('Message thawn theih loh — net en rawh.');
+      showToast('Message thawn theih loh.');
     }
   }
 
-  function submitChatInput() {
-    const input = document.getElementById('chat-input');
-    const v = input.value;
-    if (!v.trim()) return;
-    input.value = '';
-    sendChat(v);
-  }
-
-  function updateCommsUI() {
-    const online = !!chatCode;
-    const chatBtn = document.getElementById('btn-chat');
-    if (!chatBtn) return;
-    chatBtn.classList.toggle('hidden', !online);
-    if (!online) closeChatPanel();
-  }
-
-  function startComms() {
-    const prevCode = chatCode;
-    const prevGameId = chatGameId;
-    if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
-    if (prevCode || prevGameId) {
-      deleteChatPathsForMatch(prevCode, prevGameId);
-    }
-    chatCode = roomCode;
-    chatGameId = (gameState && gameState.gameId) || '';
-    clearLocalChatDisplay();
+  function startComms(code, gId = '') {
+    const nextChannel = String(gId || code || '');
+    if (!nextChannel) return;
+    if (chatCode === nextChannel && chatGameId === gId && chatTimer) return;
+    stopComms();
+    chatCode = nextChannel;
+    chatGameId = String(gId || '');
+    chatSeen = new Set();
     chatReady = false;
-    updateCommsUI();
-    chatTimer = setInterval(chatFetch, 1500);
+    chatUnread = 0;
+    document.getElementById('chat-list').innerHTML = '';
+    updateChatBadge();
+    document.getElementById('btn-chat').classList.remove('hidden');
     chatFetch();
+    chatTimer = setInterval(chatFetch, 1500);
   }
 
   function stopComms() {
-    const prevCode = chatCode;
-    const prevGameId = chatGameId;
     if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
     chatCode = '';
     chatGameId = '';
+    chatSeen = new Set();
     chatReady = false;
+    chatUnread = 0;
     clearLocalChatDisplay();
     closeChatPanel();
-    updateCommsUI();
-    if (prevCode || prevGameId) {
-      deleteChatPathsForMatch(prevCode, prevGameId);
-    }
+    const cb = document.getElementById('btn-chat');
+    if (cb) cb.classList.add('hidden');
   }
 
-  document.getElementById('btn-chat').addEventListener('click', () => {
-    if (chatOpen) closeChatPanel(); else openChatPanel();
-  });
-  document.getElementById('btn-chat-close').addEventListener('click', closeChatPanel);
-  document.getElementById('btn-chat-send').addEventListener('click', submitChatInput);
-  document.getElementById('chat-input').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); submitChatInput(); }
-  });
-  document.getElementById('chat-quick').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-emoji]');
-    if (b) sendChat(b.dataset.emoji);
-  });
+  function openPodiumModal() {
+    const container = document.getElementById('podium-container');
+    container.innerHTML = '';
 
-  // MENU, LOBBY & CONTROLS
-  function getEnteredName(guestNo = 1) {
-    const cleaned = cleanDisplayName(userProfile.name);
-    if (cleaned) return cleaned;
-    return `Guest ${guestNo}`;
+    const ranked = normalizeArray(gameState.players)
+      .slice()
+      .sort((a, b) => (a.finishedOrder || 4) - (b.finishedOrder || 4));
+
+    const badges = {
+      1: { lbl: '1st • HIM Hmasa Ber', bg: 'bg-amber-400/20 border-amber-400/60', icon: '🥇' },
+      2: { lbl: '2nd • HIM Pahnihna',  bg: 'bg-slate-200/15 border-slate-300/40', icon: '🥈' },
+      3: { lbl: '3rd • HIM Pathumna',  bg: 'bg-orange-400/15 border-orange-400/40', icon: '🥉' },
+      4: { lbl: 'A BAWK (Last)',       bg: 'bg-rose-500/20 border-rose-500/60',   icon: '💀' }
+    };
+
+    const subtitleEl = document.getElementById('gameover-subtitle');
+    if (subtitleEl) {
+      subtitleEl.textContent = gameState.surrenderedBy
+        ? `🏳️ ${gameState.surrenderedBy} a surrender avangin game a tawp`
+        : 'In Bawk Result & Din Hmun';
+    }
+
+    ranked.forEach((p, idx) => {
+      const rank = p.finishedOrder || idx + 1;
+      const b = badges[rank] || badges[4];
+      const card = document.createElement('div');
+      card.className = `flex items-center justify-between px-3 py-2.5 rounded-2xl border ${b.bg}`;
+      card.innerHTML = `
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="text-2xl leading-none shrink-0">${b.icon}</span>
+          <div class="min-w-0">
+            <div class="text-sm font-black text-white truncate">${escapeStr(cleanDisplayName(p.name) || 'Player')} ${p.uid === myUid ? '(Nang)' : ''}</div>
+            <div class="text-[11px] font-bold text-amber-200 truncate">${b.lbl}</div>
+          </div>
+        </div>
+        <div class="text-xs font-extrabold text-white/80 shrink-0 ml-2">${normalizeHand(p.hand).length}</div>
+      `;
+      container.appendChild(card);
+    });
+
+    const replayBtn = document.getElementById('btn-gameover-replay');
+    if (mode === 'online' && gameState.hostUid !== myUid) {
+      replayBtn.textContent = 'Host Nghak...';
+      replayBtn.disabled = true;
+      replayBtn.classList.add('opacity-60');
+    } else {
+      replayBtn.textContent = 'Khelh Nawn';
+      replayBtn.disabled = false;
+      replayBtn.classList.remove('opacity-60');
+    }
+
+    document.getElementById('modal-gameover').classList.remove('hidden');
+  }
+
+  function showToast(msg) {
+    const area = document.getElementById('toast-area');
+    if (!area) return;
+    const t = document.createElement('div');
+    t.className = 'px-4 py-2 rounded-2xl bg-slate-950/95 border border-amber-400/50 text-amber-200 text-xs font-bold shadow-2xl text-center backdrop-blur-md transition-all';
+    t.textContent = msg;
+    area.appendChild(t);
+    setTimeout(() => {
+      t.style.opacity = '0';
+      t.style.transform = 'translateY(-8px)';
+      setTimeout(() => t.remove(), 250);
+    }, 2400);
   }
 
   function showView(viewId) {
     currentActiveView = viewId;
     ['view-login', 'view-menu', 'view-quickmatch', 'view-lobby', 'view-table'].forEach(id => {
       const el = document.getElementById(id);
-      if (id === viewId) {
-        el.classList.remove('hidden');
-        el.classList.add('flex');
-      } else {
-        el.classList.add('hidden');
-        el.classList.remove('flex');
+      if (el) {
+        if (id === viewId) {
+          el.classList.remove('hidden');
+          el.classList.add('flex');
+        } else {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }
       }
     });
     updateCornerProfileWidget();
     syncRoomFriendsVisibility();
+    updateSurrenderButton();
     if (hasCompletedLogin() && cleanDisplayName(userProfile.name || '')) {
       publishAccountDirectory(userProfile, false);
     }
   }
 
-  function startSoloMatch() {
+  function escapeStr(s) {
+    return String(s).replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+  }
+
+  function getEnteredName(fallbackNum = 1) {
+    const cleaned = cleanDisplayName(userProfile.name);
+    return cleaned || `Player ${fallbackNum}`;
+  }
+
+  // SOLO PLAY
+  function startSoloGame() {
     preloadAllCardImages();
-    qmActive = false;
-    stopQuickMatchTimers();
     cancelDeal();
     stopTurnTimer();
     stopAllCard();
-    clearTimeout(aiTimeout);
-    clearTimeout(resolveTimeout);
-    stopPolling();
-    stopComms();
+    stopQuickMatchTimers();
+    qmActive = false;
+    closeRoomFriendsDrawer();
     mode = 'solo';
-    mySeat = 0;
     roomCode = null;
+    mySeat = 0;
     lastProcessedEventTs = 0;
     lastSyncedRev = 0;
     resolveScheduledRev = -1;
     matchChatClearedGameId = '';
-    playInFlight = false;
-    liftedCardId = null;
-    cardDrag = null;
+    stopPolling();
+    stopComms();
 
-    const playerName = getEnteredName();
+    const myName = getEnteredName(1);
     const roster = [
-      { uid: myUid, name: playerName, isBot: false },
-      { uid: 'bot_1', name: BOT_NAMES[0], isBot: true },
-      { uid: 'bot_2', name: BOT_NAMES[1], isBot: true },
-      { uid: 'bot_3', name: BOT_NAMES[2], isBot: true }
+      { uid: myUid, name: myName, isBot: false },
+      { uid: 'bot_1', name: 'Thangtea', isBot: true },
+      { uid: 'bot_2', name: 'Mawii', isBot: true },
+      { uid: 'bot_3', name: 'Rema', isBot: true }
     ];
 
     gameState = createNewMatchState(roster);
-    lastSyncedRev = gameState.rev || 1;
-    showView('view-table');
     document.getElementById('btn-exit-game').classList.remove('hidden');
     document.getElementById('btn-room-pill').classList.add('hidden');
+    document.getElementById('modal-gameover').classList.add('hidden');
+    showView('view-table');
     handleStateRender();
   }
 
-  async function createMultiplayerRoom() {
-    const code = Math.random().toString(36).substring(2, 6).toUpperCase();
-    const lobbyDoc = {
-      status: 'lobby',
-      roomCode: code,
-      hostUid: myUid,
-      lobbyPlayers: [{ uid: myUid, name: getEnteredName(1) }],
-      rev: 1,
-      updatedAt: Date.now()
-    };
-
-    try {
-      await rtdbDeletePath(`chat/${encodeURIComponent(code)}`);
-      await rtdbWrite(code, lobbyDoc);
-      roomCode = code;
-      startOnlineSession(code, lobbyDoc);
-      showToast(`Room "${code}" siam a ni!`);
-    } catch (err) {
-      showToast('Room siam laiin net/database buaina a awm.');
-    }
-  }
-
-  async function joinMultiplayerRoomByCode(rawCode) {
-    const code = String(rawCode || '').trim().toUpperCase();
-    if (code.length < 4) {
-      showToast('Room Code dik tak chhu lut rawh.');
-      return;
-    }
-
-    try {
-      const data = await rtdbRead(code);
-      if (!data) {
-        showToast('He Room Code hi a awm lo!');
-        return;
-      }
-
-      if (data.status === 'lobby') {
-        const lobbyPlayers = normalizeArray(data.lobbyPlayers);
-        if (!lobbyPlayers.some(p => p.uid === myUid)) {
-          if (lobbyPlayers.length >= 4) {
-            showToast('Room a khat tawh (Mi 4 an kim tawh)!');
-            return;
-          }
-          lobbyPlayers.push({ uid: myUid, name: getEnteredName(lobbyPlayers.length + 1) });
-          data.lobbyPlayers = lobbyPlayers;
-          data.rev = (data.rev || 0) + 1;
-          data.updatedAt = Date.now();
-          await rtdbWrite(code, data);
-        }
-        roomCode = code;
-        startOnlineSession(code, data);
-      } else {
-        const players = normalizeArray(data.players).map(normalizePlayer);
-        const existingSeat = players.findIndex(p => p.uid === myUid);
-        if (existingSeat !== -1) {
-          roomCode = code;
-          startOnlineSession(code, data);
-        } else {
-          const botIdx = players.findIndex(p => p.isBot);
-          if (botIdx !== -1) {
-            players[botIdx].uid = myUid;
-            players[botIdx].name = getEnteredName(botIdx + 1);
-            players[botIdx].isBot = false;
-            data.players = players;
-            data.rev = (data.rev || 0) + 1;
-            data.updatedAt = Date.now();
-            await rtdbWrite(code, data);
-            roomCode = code;
-            startOnlineSession(code, data);
-          } else {
-            showToast('He room-ah hmun ruak a awm tawh lo.');
-          }
-        }
-      }
-    } catch (err) {
-      showToast('Room luh laiin net/database buaina a awm.');
-    }
-  }
-
-  async function joinMultiplayerRoom() {
-    const code = document.getElementById('room-code-input').value.trim().toUpperCase();
-    await joinMultiplayerRoomByCode(code);
-  }
-
-  function startOnlineSession(code, initialData) {
-    preloadAllCardImages();
-    qmActive = false;
-    stopQuickMatchTimers();
-    cancelDeal();
-    stopTurnTimer();
-    stopAllCard();
-    clearTimeout(aiTimeout);
-    clearTimeout(resolveTimeout);
-    pendingWrite = null;
-    mode = 'online';
-    roomCode = code;
-    lastSyncedRev = 0;
-    resolveScheduledRev = -1;
-    matchChatClearedGameId = '';
-    playInFlight = false;
-    liftedCardId = null;
-    cardDrag = null;
-    gameState = null;
-
-    document.getElementById('btn-exit-game').classList.remove('hidden');
-    startComms();
-    const pill = document.getElementById('btn-room-pill');
-    if (initialData && initialData.isQuickMatch) {
-      pill.classList.add('hidden');
-      pill.classList.remove('flex');
-    } else {
-      pill.classList.remove('hidden');
-      pill.classList.add('flex');
-      document.getElementById('header-room-code').textContent = code;
-    }
-
-    applyRemoteDoc(initialData, true);
-    publishAccountDirectory(userProfile, false);
-    startPolling();
-  }
-
-  function applyRemoteDoc(data, force = false) {
-    if (!data) return;
-    if (data.status === 'lobby') {
-      showView('view-lobby');
-      renderWaitingLobby(data);
-      return;
-    }
-
-    const players = normalizeArray(data.players).map(normalizePlayer);
-    const matched = players.find(p => p.uid === myUid);
-    mySeat = matched ? Number(matched.seat) : 0;
-
-    const incomingRev = Number(data.rev || 0);
-    const sameRevConflict = !!gameState
-      && incomingRev === lastSyncedRev
-      && Number(data.updatedAt || 0) !== Number(gameState.updatedAt || 0)
-      && !pendingWrite && !writingNow;
-    if (force || !gameState || incomingRev > lastSyncedRev || sameRevConflict) {
-      lastSyncedRev = incomingRev;
-      gameState = {
-        ...data,
-        players,
-        trick: normalizeTrick(data.trick)
-      };
-      if (gameState.gameId && !chatGameId) {
-        chatGameId = gameState.gameId;
-      }
-      showView('view-table');
-      handleStateRender();
-    }
-  }
-
-  function startPolling() {
-    stopPolling();
-    pollTimer = setInterval(async () => {
-      if (mode !== 'online' || !roomCode) return;
-      try {
-        const latest = await rtdbRead(roomCode);
-        if (latest) applyRemoteDoc(latest, false);
-      } catch (err) {}
-    }, 1000);
-  }
-
+  // MULTIPLAYER
   function stopPolling() {
     if (pollTimer) {
       clearInterval(pollTimer);
@@ -5308,227 +5262,313 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function renderWaitingLobby(data) {
-    document.getElementById('lobby-room-code').textContent = data.roomCode || roomCode;
-    lastLobbyPlayers = normalizeArray(data.lobbyPlayers);
+  function startOnlineSession(code, initialData) {
+    preloadAllCardImages();
+    cancelDeal();
+    stopTurnTimer();
+    stopAllCard();
+    stopQuickMatchTimers();
+    qmActive = false;
+    mode = 'online';
+    roomCode = code;
+    lastProcessedEventTs = 0;
+    lastSyncedRev = Number(initialData.rev || 0);
+    resolveScheduledRev = -1;
+    matchChatClearedGameId = '';
+
+    document.getElementById('btn-exit-game').classList.remove('hidden');
+    document.getElementById('header-room-code').textContent = code;
+    document.getElementById('btn-room-pill').classList.remove('hidden');
+    document.getElementById('btn-room-pill').classList.add('flex');
+    document.getElementById('lobby-room-code').textContent = code;
+
+    if (initialData.status !== 'finished') {
+      startComms(code, initialData.gameId || '');
+    } else {
+      stopComms();
+    }
+
+    syncOnlineRoom(initialData);
+    stopPolling();
+    pollTimer = setInterval(async () => {
+      if (!roomCode || mode !== 'online') return;
+      try {
+        const fresh = await rtdbRead(roomCode);
+        if (fresh) syncOnlineRoom(fresh);
+      } catch (e) {}
+    }, 950);
+  }
+
+  function syncOnlineRoom(data) {
+    if (!data) return;
+    if (gameState && Number(data.rev || 0) < Number(lastSyncedRev || 0)) {
+      return;
+    }
+
+    if (data.status === 'lobby') {
+      cancelDeal();
+      stopTurnTimer();
+      stopAllCard();
+      gameState = data;
+      lastSyncedRev = Number(data.rev || 0);
+      lastLobbyPlayers = normalizeArray(data.lobbyPlayers);
+      startComms(roomCode, '');
+      showView('view-lobby');
+      renderLobbyUI(data);
+    } else {
+      closeRoomFriendsDrawer();
+      const prevStatus = gameState ? gameState.status : null;
+      const incomingRev = Number(data.rev || 0);
+      const isNewRev = incomingRev !== lastSyncedRev || !gameState || prevStatus !== data.status;
+
+      gameState = data;
+      lastSyncedRev = incomingRev;
+
+      if (data.status === 'finished') {
+        purgeMatchChatOnFinish(data);
+      } else if (data.gameId && data.gameId !== chatGameId) {
+        startComms(roomCode, data.gameId);
+      }
+
+      if (prevStatus === 'lobby' || !prevStatus || document.getElementById('view-table').classList.contains('hidden')) {
+        showView('view-table');
+      }
+      if (isNewRev) {
+        handleStateRender();
+      } else {
+        updateSurrenderButton();
+      }
+    }
+  }
+
+  function renderLobbyUI(data) {
     const grid = document.getElementById('lobby-seats-grid');
     grid.innerHTML = '';
-
+    const lobbyList = normalizeArray(data.lobbyPlayers);
     for (let i = 0; i < 4; i++) {
-      const lp = lastLobbyPlayers[i];
+      const pl = lobbyList[i];
       const box = document.createElement('div');
-      if (lp) {
-        const isHostSeat = lp.uid === data.hostUid;
-        const lpName = (lp.uid === myUid && cleanDisplayName(userProfile.name))
-          ? cleanDisplayName(userProfile.name)
-          : (cleanDisplayName(lp.name) || `Player ${i + 1}`);
-        box.className = 'p-2.5 rounded-2xl bg-emerald-950/70 border border-emerald-400/35 flex items-center gap-2.5';
+      if (pl) {
+        const isHost = i === 0;
+        const isMe = pl.uid === myUid;
+        box.className = 'p-3 rounded-2xl bg-emerald-800/60 border border-emerald-400/40 flex items-center gap-2.5';
         box.innerHTML = `
           <span class="text-xl">🧑</span>
           <div class="overflow-hidden">
-            <div class="text-xs font-extrabold text-white truncate">${escapeStr(lpName)} ${lp.uid === myUid ? '(Nang)' : ''}</div>
-            <div class="text-[10px] text-amber-300 font-bold">${isHostSeat ? '👑 Host' : 'Online'}</div>
+            <div class="text-xs font-extrabold text-white truncate">${escapeStr(cleanDisplayName(pl.name) || 'Player')} ${isMe ? '(Nang)' : ''}</div>
+            <div class="text-[10px] text-amber-300 font-bold">${isHost ? 'Host (Room Neitu)' : 'Player Ready'}</div>
           </div>
         `;
       } else {
-        box.className = 'p-2.5 rounded-2xl bg-white/5 border border-dashed border-white/15 flex items-center gap-2.5 opacity-70';
+        box.className = 'p-3 rounded-2xl bg-white/5 border border-dashed border-white/15 flex items-center gap-2.5 opacity-75';
         box.innerHTML = `
-          <span class="text-xl">🤖</span>
+          <span class="text-xl">🧑</span>
           <div class="overflow-hidden">
             <div class="text-xs font-bold text-slate-300 truncate">${BOT_NAMES[i]}</div>
-            <div class="text-[10px] text-slate-400">AI</div>
+            <div class="text-[10px] text-slate-400">Online nghah mek</div>
           </div>
         `;
       }
       grid.appendChild(box);
     }
 
-    const iAmHost = data.hostUid === myUid;
-    document.getElementById('lobby-host-box').classList.toggle('hidden', !iAmHost);
-    document.getElementById('lobby-guest-box').classList.toggle('hidden', iAmHost);
+    if (data.hostUid === myUid) {
+      document.getElementById('lobby-host-box').classList.remove('hidden');
+      document.getElementById('lobby-guest-box').classList.add('hidden');
+    } else {
+      document.getElementById('lobby-host-box').classList.add('hidden');
+      document.getElementById('lobby-guest-box').classList.remove('hidden');
+    }
   }
 
-  async function hostStartGameFromLobby() {
-    if (mode !== 'online' || !roomCode) return;
-    try {
-      const latest = await rtdbRead(roomCode);
-      if (!latest || latest.hostUid !== myUid) return;
+  async function createMultiplayerRoom() {
+    const code = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const myName = getEnteredName(1);
+    const data = {
+      status: 'lobby',
+      hostUid: myUid,
+      roomCode: code,
+      rev: 1,
+      lobbyPlayers: [{ uid: myUid, name: myName }],
+      updatedAt: Date.now()
+    };
 
-      const lobbyPlayers = normalizeArray(latest.lobbyPlayers);
-      const roster = [];
-      for (let i = 0; i < 4; i++) {
-        if (lobbyPlayers[i]) {
-          const pName = (lobbyPlayers[i].uid === myUid && cleanDisplayName(userProfile.name))
-            ? cleanDisplayName(userProfile.name)
-            : (cleanDisplayName(lobbyPlayers[i].name) || `Player ${i + 1}`);
-          roster.push({ uid: lobbyPlayers[i].uid, name: pName, isBot: false });
+    try {
+      await rtdbDeletePath(`chat/${encodeURIComponent(code)}`);
+      await rtdbWrite(code, data);
+      startOnlineSession(code, data);
+      showToast(`Room ${code} siam fel a ni!`);
+    } catch (err) {
+      showToast('Room siam laiin net/database buaina a awm.');
+    }
+  }
+
+  async function joinMultiplayerRoomByCode(rawCode) {
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!code) {
+      showToast('Room Code chhu lut rawh!');
+      return;
+    }
+
+    try {
+      const existing = await rtdbRead(code);
+      if (!existing) {
+        showToast(`Room "${code}" hmuh a ni lo!`);
+        return;
+      }
+
+      if (existing.status === 'lobby') {
+        const lobbyList = normalizeArray(existing.lobbyPlayers);
+        if (!lobbyList.some(p => p.uid === myUid)) {
+          if (lobbyList.length >= 4) {
+            showToast('He Room hi a khat tawh (4 players)!');
+            return;
+          }
+          lobbyList.push({ uid: myUid, name: getEnteredName(lobbyList.length + 1) });
+          existing.lobbyPlayers = lobbyList;
+          existing.rev = (Number(existing.rev) || 0) + 1;
+          existing.updatedAt = Date.now();
+          await rtdbWrite(code, existing);
+        }
+        startOnlineSession(code, existing);
+        showToast(`Room ${code}-ah i lut ta!`);
+      } else {
+        const plList = normalizeArray(existing.players);
+        if (plList.some(p => p.uid === myUid)) {
+          startOnlineSession(code, existing);
         } else {
-          roster.push({ uid: `bot_${i}`, name: BOT_NAMES[i], isBot: true });
+          showToast('He game hi an khel mek tawh!');
         }
       }
-
-      const freshGame = createNewMatchState(roster);
-      freshGame.roomCode = roomCode;
-      freshGame.rev = (latest.rev || 0) + 1;
-      await purgeMatchChatOnFinish({ ...freshGame, status: 'finished' });
-      await rtdbWrite(roomCode, freshGame);
-      applyRemoteDoc(freshGame, true);
     } catch (err) {
-      showToast('Game tan laiin buaina a awm.');
+      showToast('Room-ah luh laiin buaina a awm.');
     }
   }
 
-  // PODIUM & GAME OVER
-  function openPodiumModal() {
-    const podium = document.getElementById('podium-container');
-    podium.innerHTML = '';
-
-    const ranked = normalizeArray(gameState.players).map(normalizePlayer).map(p => ({
-      ...p,
-      order: p.finishedOrder || 4
-    })).sort((a, b) => a.order - b.order);
-
-    const medals = ['🥇', '🥈', '🥉', '💥'];
-    const labels = ['1st Him', '2nd Him', '3rd Him', 'A Bawk'];
-    const borderColors = [
-      'border-amber-400/60 bg-amber-500/15',
-      'border-slate-300/40 bg-white/10',
-      'border-orange-400/40 bg-orange-500/10',
-      'border-rose-500/50 bg-rose-950/40'
-    ];
-
-    const myProfileName = cleanDisplayName(userProfile.name) || 'Player';
-    ranked.forEach((p, idx) => {
-      const isMe = (p.uid === myUid) || (!p.isBot && Number(p.seat) === Number(mySeat));
-      const pName = isMe ? myProfileName : (cleanDisplayName(p.name) || 'Player');
-      const card = document.createElement('div');
-      card.className = `flex items-center justify-between px-3 py-2 rounded-2xl border ${borderColors[idx] || borderColors[3]}`;
-      card.innerHTML = `
-        <div class="flex items-center gap-2 overflow-hidden">
-          <span class="text-xl leading-none">${medals[idx] || '🃏'}</span>
-          <div class="overflow-hidden">
-            <div class="text-xs font-black text-white truncate">${escapeStr(pName)}</div>
-            <div class="text-[10px] font-bold text-amber-300">${labels[idx] || ''}</div>
-          </div>
-        </div>
-        <div class="text-[11px] font-bold text-slate-300 shrink-0">${p.hand.length} cards</div>
-      `;
-      podium.appendChild(card);
-    });
-
-    const subEl = document.getElementById('gameover-subtitle');
-    if (gameState.surrenderedBy) {
-      subEl.textContent = `${gameState.surrenderedBy} a surrender — Game a tawp ta!`;
-    } else {
-      subEl.textContent = 'Mi 3 an him ta — pakhat a bawk e!';
-    }
-
-    document.getElementById('modal-gameover').classList.remove('hidden');
+  async function joinMultiplayerRoom() {
+    await joinMultiplayerRoomByCode(document.getElementById('room-code-input').value);
   }
 
-  async function replayMatch() {
-    document.getElementById('modal-gameover').classList.add('hidden');
-    clearMissedTurnsTracking();
-    if (mode === 'solo') {
-      startSoloMatch();
-    } else if (mode === 'online' && roomCode) {
-      const latest = await rtdbRead(roomCode);
-      if (!latest) return;
-      if (latest.hostUid === myUid) {
-        const currentPlayers = normalizeArray(latest.players).map(normalizePlayer);
-        const roster = currentPlayers.map(p => ({
-          uid: p.uid,
-          name: (p.uid === myUid && cleanDisplayName(userProfile.name))
-            ? cleanDisplayName(userProfile.name)
-            : (cleanDisplayName(p.name) || 'Player'),
-          isBot: !!p.isBot
-        }));
-        const fresh = createNewMatchState(roster);
-        fresh.roomCode = roomCode;
-        fresh.isQuickMatch = !!latest.isQuickMatch;
-        fresh.rev = (latest.rev || 0) + 1;
-        await purgeMatchChatOnFinish({ ...fresh, status: 'finished' });
-        await rtdbWrite(roomCode, fresh);
-        applyRemoteDoc(fresh, true);
+  async function hostStartOnlineMatch() {
+    if (!roomCode || !gameState || gameState.hostUid !== myUid) return;
+    const lobbyList = normalizeArray(gameState.lobbyPlayers);
+    const roster = [];
+    for (let i = 0; i < 4; i++) {
+      if (lobbyList[i]) {
+        roster.push({ uid: lobbyList[i].uid, name: cleanDisplayName(lobbyList[i].name) || 'Player', isBot: false });
       } else {
-        showToast('Host-in Khelh Nawn a hmeh hun nghak rawh.');
+        roster.push({ uid: `bot_seat_${i}`, name: BOT_NAMES[i], isBot: true });
       }
+    }
+    const newMatch = createNewMatchState(roster);
+    newMatch.roomCode = roomCode;
+    newMatch.rev = (Number(gameState.rev) || 0) + 1;
+    matchChatClearedGameId = '';
+    await rtdbDeletePath(`chat/${encodeURIComponent(roomCode)}`);
+    await rtdbDeletePath(`chat/${encodeURIComponent(newMatch.gameId)}`);
+    startComms(roomCode, newMatch.gameId);
+    await rtdbWrite(roomCode, newMatch);
+    syncOnlineRoom(newMatch);
+  }
+
+  async function replayCurrentGame() {
+    document.getElementById('modal-gameover').classList.add('hidden');
+    if (mode === 'solo') {
+      startSoloGame();
+    } else if (mode === 'online' && gameState && gameState.hostUid === myUid) {
+      const oldPlayers = normalizeArray(gameState.players);
+      const roster = oldPlayers.map(p => ({ uid: p.uid, name: cleanDisplayName(p.name) || 'Player', isBot: !!p.isBot }));
+      const next = createNewMatchState(roster);
+      next.roomCode = roomCode;
+      next.rev = (Number(gameState.rev) || 0) + 1;
+      matchChatClearedGameId = '';
+      await deleteChatPathsForMatch(roomCode, gameState.gameId);
+      await rtdbDeletePath(`chat/${encodeURIComponent(next.gameId)}`);
+      startComms(roomCode, next.gameId);
+      await rtdbWrite(roomCode, next);
+      syncOnlineRoom(next);
     }
   }
 
   async function exitToMenu() {
-    if (currentActiveView === 'view-quickmatch' || qmActive) {
+    if (qmActive) {
       await cancelQuickMatch();
       return;
     }
-
-    const finishedGameForChat = (gameState && gameState.status === 'finished') ? gameState : null;
-    if (finishedGameForChat) {
-      await purgeMatchChatOnFinish(finishedGameForChat);
+    if (mode === 'online' && gameState && gameState.status === 'finished') {
+      await purgeMatchChatOnFinish(gameState);
     }
-
     cancelDeal();
     stopTurnTimer();
     stopAllCard();
+    stopQuickMatchTimers();
+    qmActive = false;
+    closeRoomFriendsDrawer();
     clearTimeout(aiTimeout);
     clearTimeout(resolveTimeout);
+    clearMissedTurnsTracking();
     stopPolling();
     stopComms();
-    clearMissedTurnsTracking();
-    document.getElementById('modal-gameover').classList.add('hidden');
-    document.getElementById('modal-surrender').classList.add('hidden');
-    document.getElementById('btn-exit-game').classList.add('hidden');
-    document.getElementById('btn-surrender').classList.add('hidden');
-    document.getElementById('btn-surrender').classList.remove('flex');
-    document.getElementById('btn-room-pill').classList.add('hidden');
-    document.getElementById('btn-room-pill').classList.remove('flex');
-    gameState = null;
     roomCode = null;
-    lastProcessedEventTs = 0;
+    gameState = null;
+    liftedCardId = null;
+    playInFlight = false;
     lastSyncedRev = 0;
     resolveScheduledRev = -1;
     matchChatClearedGameId = '';
-    liftedCardId = null;
-    cardDrag = null;
+    document.getElementById('btn-exit-game').classList.add('hidden');
+    document.getElementById('btn-room-pill').classList.add('hidden');
+    document.getElementById('modal-gameover').classList.add('hidden');
+    document.getElementById('modal-surrender').classList.add('hidden');
     syncGateAndMenuVisibility();
   }
 
-  function copyLobbyCode() {
-    const code = document.getElementById('lobby-room-code').textContent.trim();
-    if (!code || code === '----') return;
-    const ta = document.createElement('textarea');
-    ta.value = code;
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); } catch (e) {}
-    document.body.removeChild(ta);
-    showToast(`Room Code "${code}" copy a ni!`);
+  // LANDSCAPE + FULLSCREEN
+  let isRotated = false;
+  function updateOrientationLayout() {
+    const root = document.getElementById('app-root');
+    const isPortrait = window.innerHeight > window.innerWidth;
+    if (isPortrait) {
+      root.style.width = `${window.innerHeight}px`;
+      root.style.height = `${window.innerWidth}px`;
+      root.style.transform = `translateX(${window.innerWidth}px) rotate(90deg)`;
+      root.classList.add('rotated');
+      isRotated = true;
+    } else {
+      root.style.width = '100%';
+      root.style.height = '100dvh';
+      root.style.transform = 'none';
+      root.classList.remove('rotated');
+      isRotated = false;
+    }
+    if (gameState && gameState.status !== 'lobby') renderTableUI();
   }
 
-  let toastTimer = null;
-  function showToast(msg) {
-    const area = document.getElementById('toast-area');
-    area.innerHTML = '';
-    const div = document.createElement('div');
-    div.className = 'px-4 py-2 rounded-2xl bg-slate-950/95 border border-amber-400/50 text-amber-200 text-xs font-bold shadow-2xl text-center';
-    div.textContent = msg;
-    area.appendChild(div);
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      div.remove();
-    }, 2600);
+  async function enterLandscapeFullscreen() {
+    try {
+      const el = document.documentElement;
+      if (el.requestFullscreen) await el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+      else if (el.msRequestFullscreen) await el.msRequestFullscreen();
+    } catch (e) {}
+    try {
+      if (screen.orientation && screen.orientation.lock) {
+        await screen.orientation.lock('landscape');
+      }
+    } catch (e) {}
+    setTimeout(updateOrientationLayout, 80);
+    setTimeout(updateOrientationLayout, 300);
   }
 
-  function escapeStr(str) {
-    return String(str).replace(/[&<>"']/g, m => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[m]));
-  }
+  window.addEventListener('resize', updateOrientationLayout);
+  window.addEventListener('orientationchange', () => setTimeout(updateOrientationLayout, 150));
+  document.addEventListener('fullscreenchange', () => setTimeout(updateOrientationLayout, 150));
+  updateOrientationLayout();
 
-  // EVENT LISTENERS
+  // BUTTON LISTENERS
   document.getElementById('btn-start-solo').addEventListener('click', () => {
     enterLandscapeFullscreen();
-    startSoloMatch();
+    startSoloGame();
   });
   document.getElementById('btn-start-quick').addEventListener('click', () => {
     enterLandscapeFullscreen();
@@ -5543,15 +5583,11 @@ document.addEventListener('DOMContentLoaded', () => {
     enterLandscapeFullscreen();
     joinMultiplayerRoom();
   });
-  document.getElementById('room-code-input').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      enterLandscapeFullscreen();
-      joinMultiplayerRoom();
-    }
-  });
-  document.getElementById('btn-copy-lobby-code').addEventListener('click', copyLobbyCode);
-  document.getElementById('btn-host-start').addEventListener('click', hostStartGameFromLobby);
+  document.getElementById('btn-host-start').addEventListener('click', hostStartOnlineMatch);
   document.getElementById('btn-exit-game').addEventListener('click', exitToMenu);
+  document.getElementById('btn-gameover-menu').addEventListener('click', exitToMenu);
+  document.getElementById('btn-gameover-replay').addEventListener('click', replayCurrentGame);
+
   document.getElementById('btn-surrender').addEventListener('click', () => {
     if (!canISurrender()) return;
     document.getElementById('modal-surrender').classList.remove('hidden');
@@ -5560,128 +5596,42 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('modal-surrender').classList.add('hidden');
   });
   document.getElementById('btn-surrender-yes').addEventListener('click', confirmSurrenderAction);
-  document.getElementById('btn-gameover-menu').addEventListener('click', exitToMenu);
-  document.getElementById('btn-gameover-replay').addEventListener('click', replayMatch);
+
+  document.getElementById('btn-chat').addEventListener('click', () => {
+    if (chatOpen) closeChatPanel();
+    else openChatPanel();
+  });
+  document.getElementById('btn-chat-close').addEventListener('click', closeChatPanel);
+  document.getElementById('btn-chat-send').addEventListener('click', () => {
+    chatSend(document.getElementById('chat-input').value);
+  });
+  document.getElementById('chat-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); chatSend(e.target.value); }
+  });
+  document.getElementById('chat-quick').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-emoji]');
+    if (btn) chatSend(btn.dataset.emoji);
+  });
+
   document.getElementById('btn-allcard-accept').addEventListener('click', () => respondAllCard(true));
   document.getElementById('btn-allcard-decline').addEventListener('click', () => respondAllCard(false));
-
-  document.addEventListener('click', (e) => {
-    if (!liftedCardId) return;
-    if (e.target.closest('#my-hand-container')) return;
-    liftedCardId = null;
-    renderPlayerHand();
-  });
 
   document.getElementById('btn-sound-toggle').addEventListener('click', () => {
     soundOn = !soundOn;
     document.getElementById('btn-sound-toggle').textContent = soundOn ? '🎵' : '🔇';
-    showToast(soundOn ? 'Game Sound ON' : 'Game Sound OFF');
+    showToast(soundOn ? 'Sound ON' : 'Sound OFF');
   });
 
-  window.addEventListener('beforeunload', () => {
-    publishAccountDirectory(userProfile, true);
-    if (qmActive && qmTicketId) {
-      try {
-        fetch(rtdbUrl(`quickqueue/${encodeURIComponent(qmTicketId)}`), {
-          method: 'DELETE',
-          keepalive: true
-        });
-      } catch (e) {}
-    }
-    if (gameState && gameState.status === 'finished' && (roomCode || gameState.gameId)) {
-      const target = roomCode || gameState.gameId;
-      try {
-        fetch(`${RTDB_URL}/chat/${encodeURIComponent(target)}.json`, {
-          method: 'DELETE',
-          keepalive: true
-        });
-      } catch (e) {}
-    }
+  document.getElementById('btn-copy-lobby-code').addEventListener('click', () => {
+    if (!roomCode) return;
+    const ta = document.createElement('textarea');
+    ta.value = roomCode;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast(`Room Code "${roomCode}" copy a ni!`);
   });
-
-  // LANDSCAPE + FULLSCREEN LOCK
-  const appRoot = document.getElementById('app-root');
-  let fsArmed = false;
-  let lastLayoutW = 0, lastLayoutH = 0, lastLayoutRot = false;
-
-  function applyLayout() {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const isPortrait = vh > vw;
-    if (isPortrait) {
-      appRoot.classList.add('rotated');
-      appRoot.style.width = vh + 'px';
-      appRoot.style.height = vw + 'px';
-      appRoot.style.transform = `translate(${vw}px, 0px) rotate(90deg)`;
-    } else {
-      appRoot.classList.remove('rotated');
-      appRoot.style.width = vw + 'px';
-      appRoot.style.height = vh + 'px';
-      appRoot.style.transform = '';
-    }
-    const w = appRoot.clientWidth;
-    const h = appRoot.clientHeight;
-    if (w !== lastLayoutW || h !== lastLayoutH || isPortrait !== lastLayoutRot) {
-      lastLayoutW = w;
-      lastLayoutH = h;
-      lastLayoutRot = isPortrait;
-      if (gameState && gameState.status !== 'lobby' && gameState.players) renderTableUI();
-      if (dealPhase === 1) {
-        const ov = document.getElementById('deal-overlay');
-        if (ov && !ov.classList.contains('hidden')) buildShuffleVisual(ov);
-      }
-    }
-  }
-
-  function requestLandscape() {
-    try {
-      if (screen.orientation && typeof screen.orientation.lock === 'function') {
-        screen.orientation.lock('landscape').catch(() => {});
-      }
-    } catch (e) {}
-  }
-
-  function requestFullscreen() {
-    try {
-      const el = document.documentElement;
-      const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
-      if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
-        const p = req.call(el);
-        if (p && typeof p.catch === 'function') p.catch(() => {});
-      }
-    } catch (e) {}
-  }
-
-  function enterLandscapeFullscreen() {
-    fsArmed = true;
-    requestLandscape();
-    requestFullscreen();
-    applyLayout();
-  }
-
-  function armFirstTapFullscreen() {
-    if (fsArmed) return;
-    fsArmed = true;
-    const onFirstTap = () => {
-      document.removeEventListener('pointerdown', onFirstTap, true);
-      document.removeEventListener('touchstart', onFirstTap, true);
-      requestLandscape();
-      requestFullscreen();
-    };
-    document.addEventListener('pointerdown', onFirstTap, { capture: true, once: true });
-    document.addEventListener('touchstart', onFirstTap, { capture: true, once: true });
-  }
-
-  armFirstTapFullscreen();
-  window.addEventListener('resize', applyLayout);
-  window.addEventListener('orientationchange', () => {
-    setTimeout(applyLayout, 60);
-    setTimeout(applyLayout, 250);
-  });
-  if (screen.orientation && typeof screen.orientation.addEventListener === 'function') {
-    screen.orientation.addEventListener('change', () => setTimeout(applyLayout, 80));
-  }
-  applyLayout();
 });
 </script>
 </body>

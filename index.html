@@ -404,6 +404,65 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   font-weight: 900;
   line-height: 1;
 }
+
+/* ===== TABLE POLISH (seats + trick cards) ===== */
+#view-table { --trick-over: 40px; --seat-top-h: 40px; }
+.seat-box {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0) 55%);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.seat-box-h {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: var(--seat-top-h);
+  padding: 0 14px 0 4px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.seat-avatar {
+  border: 2px solid rgba(251, 191, 36, 0.78) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.table-side-col {
+  padding-top: calc(var(--seat-top-h) + 4px);
+  margin-bottom: calc(var(--trick-over) * -1);
+}
+#view-table .table-side-col { z-index: 39; pointer-events: none; }
+.seat-chat-bubble { width: max-content; }
+#view-table .table-side-col > .seat-box { pointer-events: auto; }
+#trick-diamond {
+  position: relative;
+  z-index: 30;
+  pointer-events: none;
+  margin-bottom: calc(var(--trick-over) * -1);
+}
+.trick-slot { position: absolute; left: 0; top: 0; }
+.trick-ring {
+  position: absolute;
+  border-radius: 9999px;
+  border: 2px dashed rgba(251, 191, 36, 0.30);
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.06) 0%, rgba(0, 0, 0, 0.14) 100%);
+  box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+.trick-ghost {
+  position: absolute;
+  border-radius: 8px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.035);
+  pointer-events: none;
+}
+@keyframes trickInBottom { 0% { opacity: 0; transform: translateY(42px) scale(0.9); } 100% { opacity: 1; transform: none; } }
+@keyframes trickInTop    { 0% { opacity: 0; transform: translateY(-42px) scale(0.9); } 100% { opacity: 1; transform: none; } }
+@keyframes trickInLeft   { 0% { opacity: 0; transform: translateX(-52px) scale(0.9); } 100% { opacity: 1; transform: none; } }
+@keyframes trickInRight  { 0% { opacity: 0; transform: translateX(52px) scale(0.9); } 100% { opacity: 1; transform: none; } }
+#trick-bottom .trick-card-anim { animation: trickInBottom 0.2s ease-out forwards; }
+#trick-top .trick-card-anim    { animation: trickInTop 0.2s ease-out forwards; }
+#trick-left .trick-card-anim   { animation: trickInLeft 0.2s ease-out forwards; }
+#trick-right .trick-card-anim  { animation: trickInRight 0.2s ease-out forwards; }
+#trick-diamond .game-card {
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55), 0 2px 4px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.92);
+}
 </style>
 </head>
 <body class="felt-dots">
@@ -669,55 +728,59 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     <span>Surrender</span>
   </button>
 
-  <div id="table-middle-area" class="flex-1 min-h-0 w-full flex items-stretch justify-between gap-2 px-2 sm:px-4 pt-1">
+  <div id="table-middle-area" class="flex-1 min-h-0 w-full flex items-stretch justify-between gap-1 px-1.5 pt-1">
 
-    <div class="flex flex-col items-center justify-center z-10 shrink-0">
-      <div id="box-seat-left" class="relative flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[88px]">
-        <div id="avatar-seat-left" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5 overflow-hidden">🧑</div>
-        <span id="name-seat-left" class="text-[11px] font-extrabold text-white truncate w-full text-center">Thangtea</span>
-        <span id="badge-seat-left" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black mt-0.5">HIM</span>
-        <div class="mt-0.5 px-2 py-0.5 rounded-full bg-white/10 text-[11px] font-extrabold text-amber-300">
-          🃏 <span id="count-seat-left">13</span>
+    <div class="table-side-col flex flex-col items-center justify-center z-10 shrink-0">
+      <div id="box-seat-left" class="seat-box seat-box-h relative rounded-full bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all shrink-0">
+        <div id="avatar-seat-left" class="seat-avatar w-[30px] h-[30px] rounded-full bg-emerald-800 flex items-center justify-center text-base overflow-hidden shrink-0">🧑</div>
+        <div class="flex flex-col items-start leading-tight min-w-0">
+          <span id="name-seat-left" class="text-[11px] font-extrabold text-white truncate max-w-[84px]">Thangtea</span>
+          <span class="text-[10px] font-extrabold text-amber-300">🃏 <span id="count-seat-left">13</span></span>
         </div>
+        <span id="badge-seat-left" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black">HIM</span>
       </div>
     </div>
 
-    <div class="flex-1 min-w-0 flex flex-col items-center justify-start gap-0.5">
-      <div class="flex items-center justify-center gap-2 w-full shrink-0">
-        <div id="box-seat-top" class="relative flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[88px] shrink-0">
-          <div id="avatar-seat-top" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5 overflow-hidden">🧑</div>
-          <span id="name-seat-top" class="text-[11px] font-extrabold text-white truncate w-full text-center">Mawii</span>
-          <span id="badge-seat-top" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black mt-0.5">HIM</span>
-          <div class="mt-0.5 px-2 py-0.5 rounded-full bg-white/10 text-[11px] font-extrabold text-amber-300">
-            🃏 <span id="count-seat-top">13</span>
+    <div class="flex-1 min-w-0 flex flex-col items-center justify-start gap-1">
+      <div class="flex items-center justify-center w-full shrink-0" style="height:var(--seat-top-h);">
+        <div id="box-seat-top" style="z-index:35;" class="seat-box seat-box-h relative rounded-full bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all shrink-0">
+          <div id="avatar-seat-top" class="seat-avatar w-[30px] h-[30px] rounded-full bg-emerald-800 flex items-center justify-center text-base overflow-hidden shrink-0">🧑</div>
+          <div class="flex flex-col items-start leading-tight min-w-0">
+            <span id="name-seat-top" class="text-[11px] font-extrabold text-white truncate max-w-[110px]">Mawii</span>
+            <span class="text-[10px] font-extrabold text-amber-300">🃏 <span id="count-seat-top">13</span></span>
           </div>
+          <span id="badge-seat-top" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black">HIM</span>
         </div>
       </div>
 
-      <div id="trick-diamond" class="relative flex-1 min-h-0 w-full max-w-[460px] mb-1">
-        <div class="absolute inset-x-4 inset-y-1 rounded-full border-2 border-dashed border-amber-300/20 pointer-events-none"></div>
-        <div id="trick-top" class="absolute top-0 left-1/2 -translate-x-1/2"></div>
-        <div id="trick-left" class="absolute left-[2%] top-1/2 -translate-y-1/2"></div>
-        <div id="trick-right" class="absolute right-[2%] top-1/2 -translate-y-1/2"></div>
-        <div id="trick-bottom" class="absolute -bottom-3.5 left-1/2 -translate-x-1/2 z-20"></div>
+      <div id="trick-diamond" class="relative flex-1 min-h-0 w-full max-w-[560px]">
+        <div id="trick-ring" class="trick-ring"></div>
+        <div class="trick-ghost" data-slot="top"></div>
+        <div class="trick-ghost" data-slot="left"></div>
+        <div class="trick-ghost" data-slot="right"></div>
+        <div class="trick-ghost" data-slot="bottom"></div>
+        <div id="trick-top" class="trick-slot"></div>
+        <div id="trick-left" class="trick-slot"></div>
+        <div id="trick-right" class="trick-slot"></div>
+        <div id="trick-bottom" class="trick-slot"></div>
       </div>
     </div>
 
-    <div class="flex flex-col items-center justify-center z-10 shrink-0">
-      <div id="box-seat-right" class="relative flex flex-col items-center p-1.5 rounded-2xl bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all w-[88px]">
-        <div id="avatar-seat-right" class="w-7 h-7 rounded-full bg-emerald-800 flex items-center justify-center text-sm border border-white/20 mb-0.5 overflow-hidden">🧑</div>
-        <span id="name-seat-right" class="text-[11px] font-extrabold text-white truncate w-full text-center">Rema</span>
-        <span id="badge-seat-right" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black mt-0.5">HIM</span>
-        <div class="mt-0.5 px-2 py-0.5 rounded-full bg-white/10 text-[11px] font-extrabold text-amber-300">
-          🃏 <span id="count-seat-right">13</span>
+    <div class="table-side-col flex flex-col items-center justify-center z-10 shrink-0">
+      <div id="box-seat-right" class="seat-box seat-box-h relative rounded-full bg-slate-950/70 border-2 border-white/15 backdrop-blur-md transition-all shrink-0">
+        <div id="avatar-seat-right" class="seat-avatar w-[30px] h-[30px] rounded-full bg-emerald-800 flex items-center justify-center text-base overflow-hidden shrink-0">🧑</div>
+        <div class="flex flex-col items-start leading-tight min-w-0">
+          <span id="name-seat-right" class="text-[11px] font-extrabold text-white truncate max-w-[84px]">Rema</span>
+          <span class="text-[10px] font-extrabold text-amber-300">🃏 <span id="count-seat-right">13</span></span>
         </div>
+        <span id="badge-seat-right" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 font-black">HIM</span>
       </div>
     </div>
   </div>
 
-  <div class="w-full bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-transparent pt-4 pb-2.5 px-2 flex flex-col items-center shrink-0 z-20">
+  <div class="w-full bg-gradient-to-t from-slate-950/95 via-slate-950/70 to-transparent pt-4 pb-2.5 px-2 flex flex-col items-center shrink-0">
     <div class="w-full max-w-5xl flex items-center justify-between gap-2 px-1 mb-1 min-h-[26px]">
-      <div id="box-seat-bottom" class="relative flex items-center gap-1.5 px-2.5 py-0.5 rounded-xl bg-slate-900/90 border-2 border-white/15 transition-all shrink-0">
+      <div id="box-seat-bottom" class="seat-box relative flex items-center gap-1.5 px-2.5 py-0.5 rounded-xl bg-slate-900/90 border-2 border-white/15 transition-all shrink-0">
         <span id="avatar-seat-bottom" class="w-5 h-5 rounded-full bg-emerald-800 flex items-center justify-center text-xs overflow-hidden shrink-0">🧑</span>
         <span id="name-seat-bottom" class="text-xs font-extrabold text-white truncate max-w-[110px]">Player</span>
         <span class="text-[11px] font-black text-amber-300 bg-white/10 px-1.5 py-0.5 rounded-md">
@@ -726,7 +789,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
         <span id="badge-seat-bottom" class="hidden text-[10px] px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-black">HIM</span>
       </div>
 
-      <div id="allcard-bar" class="hidden items-center gap-1.5 shrink-0">
+      <div id="allcard-bar" class="hidden items-center gap-1.5 shrink-0 px-2 py-0.5 rounded-2xl bg-slate-950/85 border border-amber-300/40" style="position:relative;z-index:45;">
         <span class="text-[11px] font-black text-amber-300">🃏 <span id="allcard-from-name">Player</span>-in All Card a dil (<span id="allcard-sec">10</span>s)</span>
         <button id="btn-allcard-decline" type="button"
           class="px-3 py-1 rounded-xl bg-rose-600/95 hover:bg-rose-500 border border-rose-400/50 text-white font-extrabold text-xs shadow-md transition active:scale-95 cursor-pointer">Decline</button>
@@ -4411,6 +4474,89 @@ document.addEventListener('DOMContentLoaded', () => {
     return ['bottom', 'left', 'top', 'right'][rel];
   }
 
+  // TRICK LAYOUT: big cards, 4 fixed slots that can never overlap each other
+  let lastTrickSize = { w: 46, h: 65 };
+  function applyTrickLayout() {
+    const dia = document.getElementById('trick-diamond');
+    if (!dia) return lastTrickSize;
+    const W = dia.clientWidth;
+    const H = dia.clientHeight;
+    if (W < 60 || H < 60) return lastTrickSize;
+
+    const rootEl = document.getElementById('app-root');
+    const vh = (rootEl && rootEl.clientHeight) || window.innerHeight;
+    const vw = (rootEl && rootEl.clientWidth) || window.innerWidth;
+    const handH = Math.round(Math.min(108, Math.max(68, Math.min(vw, vh) * 0.255)));
+
+    const GAP_MIN_Y = 8;
+    const GAP_MIN_X = 10;
+    let h = Math.floor((H - GAP_MIN_Y) / 2);
+    const hByWidth = Math.floor(((W / 2 - GAP_MIN_X) / 1.5) / 0.71);
+    h = Math.min(h, hByWidth, Math.round(handH * 1.3));
+    h = Math.max(44, h);
+    const w = Math.round(h * 0.71);
+
+    const gapY = Math.max(GAP_MIN_Y, Math.min(H - 2 * h, Math.round(h * 0.12)));
+    const gapX = Math.max(GAP_MIN_X, Math.min(34, Math.floor(W * 0.07)));
+    const cx = Math.round((W - w) / 2);
+    const topY = Math.max(0, Math.round((H - (2 * h + gapY)) / 2));
+    const midY = Math.round(topY + (2 * h + gapY - h) / 2);
+    const pos = {
+      top: [cx, topY],
+      bottom: [cx, topY + h + gapY],
+      left: [cx - gapX - w, midY],
+      right: [cx + w + gapX, midY]
+    };
+
+    ['top', 'left', 'right', 'bottom'].forEach(slot => {
+      const p = pos[slot];
+      const el = document.getElementById(`trick-${slot}`);
+      if (el) {
+        el.style.left = `${p[0]}px`;
+        el.style.top = `${p[1]}px`;
+        el.style.width = `${w}px`;
+        el.style.height = `${h}px`;
+        const card = el.firstElementChild;
+        if (card) {
+          card.style.width = `${w}px`;
+          card.style.height = `${h}px`;
+        }
+      }
+      const ghost = dia.querySelector(`.trick-ghost[data-slot="${slot}"]`);
+      if (ghost) {
+        ghost.style.left = `${p[0]}px`;
+        ghost.style.top = `${p[1]}px`;
+        ghost.style.width = `${w}px`;
+        ghost.style.height = `${h}px`;
+      }
+    });
+
+    const ring = document.getElementById('trick-ring');
+    if (ring) {
+      const padX = 16;
+      const padY = 12;
+      const rx0 = pos.left[0] - padX;
+      const rx1 = pos.right[0] + w + padX;
+      const ry0 = topY - padY;
+      const ry1 = topY + 2 * h + gapY + padY;
+      ring.style.left = `${rx0}px`;
+      ring.style.top = `${ry0}px`;
+      ring.style.width = `${rx1 - rx0}px`;
+      ring.style.height = `${ry1 - ry0}px`;
+      ring.style.borderRadius = `${Math.min((ry1 - ry0) / 2, 72)}px`;
+    }
+
+    lastTrickSize = { w, h };
+    return lastTrickSize;
+  }
+
+  (function watchTrickArea() {
+    const dia = document.getElementById('trick-diamond');
+    if (dia && typeof ResizeObserver !== 'undefined') {
+      try { new ResizeObserver(() => { applyTrickLayout(); }).observe(dia); } catch (e) {}
+    }
+  })();
+
   function renderTableUI() {
     if (!gameState) return;
     const players = normalizeArray(gameState.players);
@@ -4455,9 +4601,9 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    const diamondEl = document.getElementById('trick-diamond');
-    const trickH = Math.max(58, Math.min(112, Math.floor((diamondEl.clientHeight || 0) * 0.54)));
-    const trickW = Math.round(trickH * 0.71);
+    const trickSize = applyTrickLayout();
+    const trickW = trickSize.w;
+    const trickH = trickSize.h;
     const activeTrick = dealing ? [] : normalizeArray(gameState.trick).filter(entry => entry && entry.card);
 
     ['bottom', 'left', 'top', 'right'].forEach(slot => {

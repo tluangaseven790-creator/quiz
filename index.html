@@ -2089,7 +2089,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
   function playTone(kind) {
-    if (!soundOn || isFastForward()) return;
+    if (isFastForward()) return;
+    if (kind === 'bawk') vibrate([35, 45, 55]);
+    else if (kind === 'man') vibrate([22, 35, 22]);
+    else if (kind === 'card') vibrate(16);
+    else if (kind === 'end') vibrate([30, 40, 30]);
+    if (!soundOn) return;
     try {
       if (!audioCtx) {
         const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -3437,6 +3442,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     scheduleCardTicks(tickTimes, 0.09, 1900);
+    vibrate([12, 28, 12]);
     const label = document.getElementById('deal-label');
     if (label) label.textContent = '🔀 Card Shuffle mek...';
   }
@@ -3488,6 +3494,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
     scheduleCardTicks(ticks, 0.07, 2400);
+    vibrate([8, 24, 8, 24, 8]);
   }
 
   function endDealVisual() {
@@ -3691,6 +3698,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
+      if (targetSeat === Number(mySeat) && !opts.auto) vibrate(16);
       if (targetSeat === Number(mySeat)) {
         liftedCardId = null;
       }
@@ -5943,17 +5951,29 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) {}
     try {
       if (screen.orientation && screen.orientation.lock) {
-        await screen.orientation.lock('landscape');
+        // Keep one consistent landscape direction; do not flip the table upside down.
+        await screen.orientation.lock('landscape-primary');
       }
     } catch (e) {}
     setTimeout(updateOrientationLayout, 80);
     setTimeout(updateOrientationLayout, 300);
   }
 
-  window.addEventListener('resize', updateOrientationLayout);
-  window.addEventListener('orientationchange', () => setTimeout(updateOrientationLayout, 150));
-  document.addEventListener('fullscreenchange', () => setTimeout(updateOrientationLayout, 150));
-  updateOrientationLayout();
+  function refreshLandscapeView() {
+    updateOrientationLayout();
+    if (window.innerHeight > window.innerWidth && document.fullscreenElement
+        && screen.orientation && screen.orientation.lock) {
+      screen.orientation.lock('landscape').catch(() => {});
+    }
+  }
+  window.addEventListener('resize', refreshLandscapeView, { passive: true });
+  window.addEventListener('orientationchange', () => setTimeout(refreshLandscapeView, 180));
+  if (screen.orientation && screen.orientation.addEventListener) {
+    screen.orientation.addEventListener('change', () => setTimeout(refreshLandscapeView, 100));
+  }
+  window.addEventListener('pageshow', () => setTimeout(refreshLandscapeView, 100));
+  document.addEventListener('fullscreenchange', () => setTimeout(refreshLandscapeView, 150));
+  refreshLandscapeView();
 
   // BUTTON LISTENERS
   document.getElementById('btn-start-solo').addEventListener('click', () => {
@@ -6007,19 +6027,20 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-allcard-decline').addEventListener('click', () => respondAllCard(false));
 
   // BACKGROUND MUSIC: soft generative piano (no audio files needed)
-  const MUSIC_VOL = 0.13;
-  const MUSIC_BEAT = 0.92;
+  // Gentle, lower-volume piano loop with a warm major-7 / 6th harmony.
+  const MUSIC_VOL = 0.10;
+  const MUSIC_BEAT = 1.04;
   const MUSIC_CHORDS = [
-    { bass: 48, tones: [60, 64, 67, 72] },
-    { bass: 45, tones: [57, 60, 64, 69] },
-    { bass: 41, tones: [60, 65, 69, 72] },
-    { bass: 43, tones: [59, 62, 67, 71] },
-    { bass: 48, tones: [60, 64, 67, 72] },
-    { bass: 40, tones: [59, 64, 67, 71] },
-    { bass: 41, tones: [60, 65, 69, 72] },
-    { bass: 43, tones: [59, 62, 67, 71] }
+    { bass: 48, tones: [60, 64, 67, 71] }, // Cmaj7
+    { bass: 45, tones: [57, 60, 64, 67] }, // Am7
+    { bass: 41, tones: [53, 57, 60, 64] }, // Fmaj7
+    { bass: 43, tones: [55, 59, 62, 67] }, // G6
+    { bass: 48, tones: [60, 64, 67, 71] },
+    { bass: 45, tones: [57, 60, 64, 67] },
+    { bass: 41, tones: [53, 57, 60, 64] },
+    { bass: 43, tones: [55, 59, 62, 67] }
   ];
-  const MUSIC_PENTA = [72, 74, 76, 79, 81, 84];
+  const MUSIC_MELODY = [76, 74, 72, 74, 79, 76, 74, 72];
   const ARP_PATTERN = [0, 1, 2, 3, 2, 1, 2, 1];
   let musicGain = null;
   let musicDelayIn = null;
@@ -6087,12 +6108,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const barIdx = Math.floor(musicStep / 8) % MUSIC_CHORDS.length;
       const inBar = musicStep % 8;
       const ch = MUSIC_CHORDS[barIdx];
-      if (inBar === 0) pianoNote(ch.bass, musicNext, MUSIC_BEAT * 4.2, 0.34);
-      if (inBar === 4 && Math.random() < 0.6) pianoNote(ch.bass + 12, musicNext, MUSIC_BEAT * 2, 0.16);
-      pianoNote(ch.tones[ARP_PATTERN[inBar]], musicNext, MUSIC_BEAT * 1.7, 0.17);
-      if ((inBar === 0 || inBar === 3 || inBar === 6) && Math.random() < 0.5) {
-        const m = MUSIC_PENTA[Math.floor(Math.random() * MUSIC_PENTA.length)];
-        pianoNote(m, musicNext + 0.02, MUSIC_BEAT * 2.4, 0.2);
+      if (inBar === 0) pianoNote(ch.bass, musicNext, MUSIC_BEAT * 4.2, 0.20);
+      if (inBar === 4) pianoNote(ch.bass + 12, musicNext, MUSIC_BEAT * 2, 0.09);
+      pianoNote(ch.tones[ARP_PATTERN[inBar]], musicNext, MUSIC_BEAT * 1.7, 0.095);
+      if (inBar === 0 || inBar === 3 || inBar === 6) {
+        pianoNote(MUSIC_MELODY[(barIdx + inBar) % MUSIC_MELODY.length], musicNext + 0.025, MUSIC_BEAT * 2.1, 0.075);
       }
       musicNext += eighth;
       musicStep++;

@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="lus">
+<html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="theme-color" content="#07241a" />
-<title>In Bawk — Mizo Card Game</title>
+<title>InBawk — Card Game</title>
 <link rel="manifest" href="manifest.json">
 <script src="https://cdn.tailwindcss.com"></script>
 <script type="module">
@@ -486,8 +486,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     <span id="chat-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-black items-center justify-center leading-4 text-center">0</span>
   </button>
 
-  <button id="btn-sound-toggle" type="button" class="menu-top-icon-btn w-9 h-9 rounded-xl flex items-center justify-center text-base text-slate-200 transition active:scale-95 cursor-pointer" title="Game Sound On/Off">
-    🎵
+  <button id="btn-open-settings" type="button" class="menu-top-icon-btn w-9 h-9 rounded-xl flex items-center justify-center text-base text-slate-200 transition active:scale-95 cursor-pointer" title="Settings" aria-label="Settings">
+    ⚙️
   </button>
 </div>
 
@@ -683,7 +683,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 </section>
 
 <section id="view-lobby" class="hidden flex-1 min-h-0 flex-col items-center px-4 py-2 z-20 overflow-y-auto">
-  <button id="btn-room-friends-toggle" type="button" class="room-friends-trigger" title="Friends &amp; Invite" aria-label="Friends &amp; Invite">&gt;&gt;</button>
+  <button id="btn-room-friends-toggle" type="button" class="room-friends-trigger" title="Invite friends" aria-label="Invite friends">Invite</button>
 
   <div class="my-auto w-full max-w-lg bg-slate-950/85 backdrop-blur-xl border border-amber-400/30 rounded-3xl p-4 shadow-2xl">
     <div class="flex items-center justify-between mb-3">
@@ -955,6 +955,39 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   </div>
 </div>
 
+<div id="modal-settings" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+  <div class="w-full max-w-sm bg-slate-950 border-2 border-amber-400/55 rounded-3xl p-4 shadow-2xl">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <div class="text-[10px] uppercase tracking-widest text-amber-300 font-black">INBAWK</div>
+        <h3 id="settings-title" class="text-xl font-black text-white">Settings</h3>
+      </div>
+      <button id="btn-close-settings" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-black">✕</button>
+    </div>
+    <div class="space-y-3">
+      <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+        <div class="text-xs uppercase tracking-wider text-amber-300 font-black mb-2">Audio</div>
+        <label class="flex items-center justify-between gap-3 py-2 text-sm font-bold text-white">
+          <span>Music</span><input id="setting-music" type="checkbox" class="w-5 h-5 accent-amber-400">
+        </label>
+        <label class="flex items-center justify-between gap-3 py-2 text-sm font-bold text-white border-t border-white/10">
+          <span>Sound effects</span><input id="setting-sound" type="checkbox" class="w-5 h-5 accent-amber-400">
+        </label>
+        <label class="flex items-center justify-between gap-3 py-2 text-sm font-bold text-white border-t border-white/10">
+          <span>Vibration</span><input id="setting-vibrate" type="checkbox" class="w-5 h-5 accent-amber-400">
+        </label>
+      </div>
+      <div class="rounded-2xl bg-white/5 border border-white/10 p-3">
+        <div id="settings-language-label" class="text-xs uppercase tracking-wider text-amber-300 font-black mb-2">Language</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="setting-language-en" type="button" class="py-2.5 rounded-xl border border-amber-300/50 bg-amber-400/20 text-white font-black text-sm">English</button>
+          <button id="setting-language-mi" type="button" class="py-2.5 rounded-xl border border-white/15 bg-white/5 text-white font-black text-sm">Mizo</button>
+        </div>
+      </div>
+    </div>
+    <button id="btn-settings-done" type="button" class="w-full mt-4 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black">Done</button>
+  </div>
+</div>
 <div id="toast-area" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-[92%] max-w-sm"></div>
 
 <div id="modal-surrender" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
@@ -1904,9 +1937,156 @@ document.addEventListener('DOMContentLoaded', () => {
     return '';
   }
 
-  // SOUND EFFECTS
-  let soundOn = true;
+  // SOUND & ACCESSIBILITY SETTINGS
+  const SETTINGS_KEY = 'inbawk_settings_v1';
+  let savedSettings = {};
+  try { savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch (e) {}
+  let soundOn = savedSettings.soundOn !== false;
+  let musicOn = savedSettings.musicOn !== false;
+  let vibrateOn = savedSettings.vibrateOn !== false;
+  let appLanguage = savedSettings.language === 'mi' ? 'mi' : 'en';
   let audioCtx = null;
+
+  function saveSettings() {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+        soundOn, musicOn, vibrateOn, language: appLanguage
+      }));
+    } catch (e) {}
+  }
+
+  function vibrate(pattern = 12) {
+    if (!vibrateOn || !navigator.vibrate) return;
+    try { navigator.vibrate(pattern); } catch (e) {}
+  }
+
+  function setMusicEnabled(enabled) {
+    musicOn = !!enabled;
+    if (musicUnlocked) {
+      if (musicOn && !document.hidden) musicStart();
+      else musicStop();
+    }
+    saveSettings();
+    syncSettingsUI();
+  }
+
+  function setSoundEnabled(enabled) {
+    soundOn = !!enabled;
+    saveSettings();
+    syncSettingsUI();
+  }
+
+  function setVibrationEnabled(enabled) {
+    vibrateOn = !!enabled;
+    saveSettings();
+    syncSettingsUI();
+    if (vibrateOn) vibrate(18);
+  }
+
+  const UI_TEXT = {
+    en: {
+      loginHint: 'Sign in to play Solo, Quick Match, or join a Room.',
+      enterName: '1. Enter your name', guestEnter: 'Enter Game →',
+      google: '2. Continue with Google', emailTitle: '3. Email / Password',
+      social: 'SOCIAL', friends: 'Friends List', requests: 'Requests (7d)',
+      solo: 'Solo Play', quick: 'Quick Match', roomCreate: 'Create Room (Host)',
+      roomJoin: 'Join Room →', roomTitle: 'ROOM', waiting: 'Waiting Room',
+      waitingTitle: 'Waiting for friends', lobbyHelp: 'Share this Room Code with your friends, or use Invite to invite them. When everyone has joined, press Start Game.',
+      invite: 'Invite', inviteFriend: 'Invite a friend', startGame: 'Start Game',
+      hostWait: 'Waiting for the host to start the game...',
+      quickSearching: 'Finding online players...', players: 'Players', cancel: 'Cancel',
+      settings: 'Settings', audio: 'Audio', music: 'Music', sound: 'Sound effects',
+      vibration: 'Vibration', language: 'Language', done: 'Done',
+      online: 'Online', offline: 'Offline (A - Z)', searchId: 'Search ID',
+      add: 'Add', surrender: 'Surrender', cards: 'cards'
+    },
+    mi: {
+      loginHint: 'I login fel chuan Solo, Quick Match leh Room-ah i lut thei ang.',
+      enterName: '1. I hming ziak rawh', guestEnter: 'Lut Rawh →',
+      google: '2. Google hmangin lut rawh', emailTitle: '3. Email / Password',
+      social: 'THIANHO', friends: 'Thianho', requests: 'Request (7d)',
+      solo: 'Mi pakhatin khelh', quick: 'Quick Match', roomCreate: 'Room siam rawh (Host)',
+      roomJoin: 'Room-ah lut rawh →', roomTitle: 'ROOM', waiting: 'Nghahna Room',
+      waitingTitle: 'Thianho nghahna', lobbyHelp: 'He Room Code hi i thiante pe rawh, Invite hmangin sawm rawh. An lo luh zawhah Game Tan Rawh hmet rawh.',
+      invite: 'Sawmna', inviteFriend: 'Thian sawm rawh', startGame: 'Game tan rawh',
+      hostWait: 'Host-in game a tan hun nghah mek a ni...',
+      quickSearching: 'Online player zawng mek...', players: 'Player', cancel: 'Tawp',
+      settings: 'Settings', audio: 'Aw', music: 'Music', sound: 'Sound effects',
+      vibration: 'Vibration', language: 'Language', done: 'Tawp',
+      online: 'Online', offline: 'Offline (A - Z)', searchId: 'ID zawng rawh',
+      add: 'Belh rawh', surrender: 'Tlawm', cards: 'Cards'
+    }
+  };
+
+  function applyLanguage() {
+    const t = UI_TEXT[appLanguage] || UI_TEXT.en;
+    document.documentElement.lang = appLanguage === 'mi' ? 'lus' : 'en';
+    const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+    set('settings-title', t.settings);
+    set('settings-language-label', t.language);
+    document.querySelector('#modal-settings .text-xs.uppercase')?.replaceChildren(document.createTextNode(t.audio));
+    document.querySelector('#modal-settings label:nth-of-type(1) span')?.replaceChildren(document.createTextNode(t.music));
+    document.querySelector('#modal-settings label:nth-of-type(2) span')?.replaceChildren(document.createTextNode(t.sound));
+    document.querySelector('#modal-settings label:nth-of-type(3) span')?.replaceChildren(document.createTextNode(t.vibration));
+    set('btn-settings-done', t.done);
+    set('btn-gate-guest-enter', t.guestEnter);
+    const nameLabel = document.querySelector('label[for="gate-name-input"]'); if (nameLabel) nameLabel.textContent = t.enterName;
+    const loginHint = document.querySelector('#view-login .text-\\[11px\\].text-emerald-200\\/80'); if (loginHint) loginHint.textContent = t.loginHint;
+    const setButtonLabel = (id, label) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const spans = el.querySelectorAll('span');
+      if (id === 'btn-start-solo' || id === 'btn-start-quick') {
+        const last = spans[spans.length - 1]; if (last) last.textContent = label;
+      } else if (id === 'btn-menu-friends') {
+        const labelSpan = spans[1]; if (labelSpan) labelSpan.textContent = label;
+      }
+    };
+    setButtonLabel('btn-start-solo', t.solo);
+    setButtonLabel('btn-start-quick', t.quick);
+    setButtonLabel('btn-menu-friends', t.friends);
+    const req = document.querySelector('#btn-menu-requests'); if (req) req.lastElementChild && (req.lastElementChild.textContent = t.requests);
+    set('btn-create-online', '🌐 ' + t.roomCreate);
+    set('btn-join-online', t.roomJoin);
+    set('btn-room-friends-toggle', t.invite);
+    set('settings-language-en', 'English');
+    set('settings-language-mi', 'Mizo');
+    const lobbyHead = document.querySelector('#view-lobby h3'); if (lobbyHead) lobbyHead.textContent = t.waitingTitle;
+    const lobbyLabel = document.querySelector('#view-lobby .uppercase'); if (lobbyLabel) lobbyLabel.textContent = t.waiting;
+    const lobbyHelp = document.querySelector('#view-lobby p'); if (lobbyHelp) lobbyHelp.textContent = t.lobbyHelp;
+    set('btn-host-start', '🚀 ' + t.startGame);
+    const guestWait = document.getElementById('lobby-guest-box'); if (guestWait) guestWait.textContent = '⏳ ' + t.hostWait;
+    const qmHead = document.querySelector('#view-quickmatch h3'); if (qmHead) qmHead.textContent = t.quickSearching;
+    const qmBadge = document.querySelector('#view-quickmatch .inline-flex span:last-child'); if (qmBadge) qmBadge.textContent = 'QUICK MATCH — ONLINE';
+    const roomCodeInput = document.getElementById('room-code-input'); if (roomCodeInput) roomCodeInput.placeholder = 'ROOM CODE';
+    const qmCancel = document.getElementById('btn-cancel-quickmatch'); if (qmCancel) qmCancel.textContent = '✕ ' + t.cancel;
+    const inviteToggle = document.getElementById('btn-room-friends-toggle'); if (inviteToggle) inviteToggle.textContent = t.invite;
+    const done = document.getElementById('btn-settings-done'); if (done) done.textContent = t.done;
+    syncSettingsUI();
+  }
+
+  function syncSettingsUI() {
+    const music = document.getElementById('setting-music');
+    const sound = document.getElementById('setting-sound');
+    const vibrateInput = document.getElementById('setting-vibrate');
+    if (music) music.checked = musicOn;
+    if (sound) sound.checked = soundOn;
+    if (vibrateInput) vibrateInput.checked = vibrateOn;
+    const en = document.getElementById('setting-language-en');
+    const mi = document.getElementById('setting-language-mi');
+    if (en) en.className = appLanguage === 'en' ? 'py-2.5 rounded-xl border border-amber-300/50 bg-amber-400/20 text-white font-black text-sm' : 'py-2.5 rounded-xl border border-white/15 bg-white/5 text-white font-black text-sm';
+    if (mi) mi.className = appLanguage === 'mi' ? 'py-2.5 rounded-xl border border-amber-300/50 bg-amber-400/20 text-white font-black text-sm' : 'py-2.5 rounded-xl border border-white/15 bg-white/5 text-white font-black text-sm';
+  }
+
+  function openSettings() {
+    syncSettingsUI();
+    document.getElementById('modal-settings')?.classList.remove('hidden');
+  }
+
+  function closeSettings() {
+    document.getElementById('modal-settings')?.classList.add('hidden');
+  }
+
 
   function playTone(kind) {
     if (!soundOn || isFastForward()) return;
@@ -5398,6 +5578,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function showView(viewId) {
     currentActiveView = viewId;
+    const settingsButton = document.getElementById('btn-open-settings');
+    if (settingsButton) settingsButton.classList.toggle('hidden', !['view-menu', 'view-table'].includes(viewId));
     ['view-login', 'view-menu', 'view-quickmatch', 'view-lobby', 'view-table'].forEach(id => {
       const el = document.getElementById(id);
       if (el) {
@@ -5572,8 +5754,8 @@ document.addEventListener('DOMContentLoaded', () => {
         box.innerHTML = `
           <span class="text-xl">🧑</span>
           <div class="overflow-hidden">
-            <div class="text-xs font-bold text-slate-300 truncate">${BOT_NAMES[i]}</div>
-            <div class="text-[10px] text-slate-400">Online nghah mek</div>
+            <div class="text-xs font-bold text-slate-300 truncate">Invite</div>
+            <div class="text-[10px] text-slate-400">Invite a friend</div>
           </div>
         `;
       }
@@ -5918,6 +6100,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function musicStart() {
+    if (!musicOn) return;
     musicWanted = true;
     try {
       if (!musicEnsure()) return;
@@ -5951,21 +6134,39 @@ document.addEventListener('DOMContentLoaded', () => {
     if (musicUnlocked) return;
     musicUnlocked = true;
     ['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(ev => document.removeEventListener(ev, musicUnlock, true));
-    if (soundOn) musicStart();
+    if (musicOn) musicStart();
   }
   ['pointerdown', 'touchstart', 'mousedown', 'keydown'].forEach(ev => document.addEventListener(ev, musicUnlock, true));
   document.addEventListener('visibilitychange', () => {
     if (!musicUnlocked) return;
     if (document.hidden) musicStop();
-    else if (soundOn) musicStart();
+    else if (musicOn) musicStart();
   });
 
-  document.getElementById('btn-sound-toggle').addEventListener('click', () => {
-    soundOn = !soundOn;
-    if (musicUnlocked) { if (soundOn) musicStart(); else musicStop(); }
-    document.getElementById('btn-sound-toggle').textContent = soundOn ? '🎵' : '🔇';
-    showToast(soundOn ? 'Sound ON' : 'Sound OFF');
+  document.getElementById('btn-open-settings').addEventListener('click', openSettings);
+  document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
+  document.getElementById('btn-settings-done').addEventListener('click', closeSettings);
+  document.getElementById('modal-settings').addEventListener('click', (event) => {
+    if (event.target.id === 'modal-settings') closeSettings();
   });
+  document.getElementById('setting-music').addEventListener('change', (event) => setMusicEnabled(event.target.checked));
+  document.getElementById('setting-sound').addEventListener('change', (event) => setSoundEnabled(event.target.checked));
+  document.getElementById('setting-vibrate').addEventListener('change', (event) => setVibrationEnabled(event.target.checked));
+  document.getElementById('setting-language-en').addEventListener('click', () => {
+    appLanguage = 'en'; saveSettings(); applyLanguage();
+  });
+  document.getElementById('setting-language-mi').addEventListener('click', () => {
+    appLanguage = 'mi'; saveSettings(); applyLanguage();
+  });
+
+  // Short haptic feedback for taps on important controls (when supported).
+  document.addEventListener('pointerdown', (event) => {
+    if (!vibrateOn) return;
+    const target = event.target.closest('button, [role="button"], .game-card');
+    if (target && !target.disabled) vibrate(9);
+  }, { passive: true });
+
+  applyLanguage();
 
   document.getElementById('btn-copy-lobby-code').addEventListener('click', () => {
     if (!roomCode) return;

@@ -8,7 +8,8 @@
 <meta name="theme-color" content="#07241a" />
 <title>InBawk — Card Game</title>
 <link rel="manifest" href="manifest.json">
-<script src="https://cdn.tailwindcss.com"></script>
+<script src="tailwind.js"></script>
+<script>window.tailwind || document.write('<script src="https://cdn.tailwindcss.com"><\/script>')</script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import {
@@ -21,6 +22,7 @@ import {
   createUserWithEmailAndPassword,
   updateProfile,
   signOut,
+  deleteUser,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
@@ -62,6 +64,13 @@ window.InBawkAuth = {
       try { await updateProfile(res.user, { displayName }); } catch (e) {}
     }
     return res.user;
+  },
+  recentLogin() {
+    const u = auth.currentUser;
+    return !!u && Date.now() - Date.parse(u.metadata.lastSignInTime) < 4 * 60 * 1000;
+  },
+  async deleteAccount() {
+    await deleteUser(auth.currentUser);
   },
   async logout() {
     await signOut(auth);
@@ -516,6 +525,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
     </div>
 
     <div class="mb-2.5">
+      <p class="text-[10px] text-center text-white/60 mb-1.5">I luh chuan <a class="underline" href="https://en790-creator.github.io/quiz/terms.html">Terms</a> leh <a class="underline" href="https://en790-creator.github.io/quiz/privacy.html">Privacy Policy</a> i pawm tihna a ni.</p>
       <button id="btn-gate-google" type="button"
         class="w-full py-2.5 px-3 rounded-xl bg-white hover:bg-slate-100 text-slate-950 font-black text-xs shadow flex items-center justify-center gap-2 transition cursor-pointer">
         <span class="font-black text-sm">G</span>
@@ -936,6 +946,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
       class="w-full py-2.5 rounded-2xl bg-rose-600/90 hover:bg-rose-500 border border-rose-400/40 text-white font-black text-xs shadow transition cursor-pointer">
       Switch / Logout
     </button>
+    <button id="btn-delete-account" type="button" class="w-full mt-2 py-2 rounded-2xl border border-rose-400/50 text-rose-300 font-black text-xs cursor-pointer">Account Delete</button>
+    <a href="https://en790-creator.github.io/quiz/privacy.html" class="block mt-2 text-center text-[11px] text-white/60 underline">Privacy Policy</a>
   </div>
 </div>
 
@@ -1666,6 +1678,47 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key === 'Enter') {
       e.preventDefault();
       document.getElementById('btn-save-profile-name').click();
+    }
+  });
+
+  // 1: Google blocks sign-in inside WebViews, so hide the button in the APK
+  if (window.AppInventor || /; wv\)/.test(navigator.userAgent)) {
+    document.getElementById('btn-gate-google').classList.add('hidden');
+  }
+
+  // 2: account deletion (tap twice to confirm)
+  let deleteArmed = 0;
+  document.getElementById('btn-delete-account').addEventListener('click', async () => {
+    if (Date.now() - deleteArmed > 5000) {
+      deleteArmed = Date.now();
+      showToast('Delet nghet tur chuan hmet leh rawh.');
+      return;
+    }
+    deleteArmed = 0;
+    const isAccount = userProfile.authType === 'account';
+    if (isAccount && !(window.InBawkAuth && window.InBawkAuth.recentLogin())) {
+      showToast('Himna atan Logout la, login leh hnuah delete rawh.');
+      return;
+    }
+    const uid = userProfile.uid;
+    const id = encodeURIComponent(uid);
+    try {
+      const friends = await rtdbReadPath(`accounts/${id}/friends`);
+      for (const k of Object.keys(friends || {})) {
+        await rtdbDeletePath(`accounts/${encodeURIComponent(k)}/friends/${id}`);
+        await rtdbDeletePath(`friend_requests/${encodeURIComponent(k)}/${id}`);
+      }
+      const paths = [`accounts/${id}`, `presence/${id}`, `friend_requests/${id}`, `invites/${id}`, `quickassign/${id}`,
+        `users_by_short_id/${encodeURIComponent(sanitizeShortId(userProfile.shortId))}`];
+      for (const path of paths) {
+        const res = await fetch(rtdbUrl(path), { method: 'DELETE' });
+        if (!res.ok) throw new Error('delete failed');
+      }
+      if (isAccount) await window.InBawkAuth.deleteAccount();
+      Object.keys(localStorage).filter(k => k.startsWith('inbawk')).forEach(k => localStorage.removeItem(k));
+      location.reload();
+    } catch (e) {
+      showToast('Delete a hlawhtling lo. Internet en la, ti leh rawh.');
     }
   });
 
@@ -5688,12 +5741,45 @@ Host-in Khelh Nawn a hmeh hun nghak rawh.|Wait for the host to press Play Again.
     document.querySelectorAll('.seat-chat-bubble').forEach(n => n.remove());
   }
 
+  const BLOCK_KEY = 'inbawk_blocked_users';
+  function blockedUsers() {
+    try { return JSON.parse(localStorage.getItem(BLOCK_KEY) || '[]'); } catch (e) { return []; }
+  }
+
+  function addChatActions(row, m) {
+    const bar = document.createElement('div');
+    bar.className = 'flex gap-3 px-1 text-[10px] font-bold';
+    const make = (label, color, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.className = `${color} underline cursor-pointer`;
+      b.onclick = fn;
+      bar.appendChild(b);
+    };
+    make('Report', 'text-amber-300', async () => {
+      try {
+        await rtdbWritePath(`reports/${encodeURIComponent(m.id)}`, { from: myUid, against: m.senderUid, name: m.senderName || '', text: m.text, ts: Date.now() });
+        showToast('Report thawn a ni e.');
+      } catch (e) { showToast('Report a thawn theih loh.'); }
+    });
+    make('Block', 'text-rose-300', () => {
+      try { localStorage.setItem(BLOCK_KEY, JSON.stringify([...new Set([...blockedUsers(), m.senderUid])])); } catch (e) {}
+      document.querySelectorAll('#chat-list > div').forEach(n => { if (n.dataset.uid === m.senderUid) n.remove(); });
+      clearSeatBubbles();
+      showToast('Block a ni e.');
+    });
+    row.appendChild(bar);
+  }
+
   function appendChatRow(m) {
     const list = document.getElementById('chat-list');
     const mine = m.senderUid === myUid;
     const row = document.createElement('div');
     row.className = `flex flex-col ${mine ? 'items-end' : 'items-start'}`;
     row.innerHTML = `<span class="text-[10px] text-emerald-200/70 px-1">${escapeStr(m.senderName || 'Player')}</span><div class="max-w-[85%] px-2.5 py-1 rounded-2xl text-xs font-bold break-words ${mine ? 'bg-amber-400 text-slate-950' : 'bg-white/15 text-white'}">${escapeStr(m.text)}</div>`;
+    row.dataset.uid = m.senderUid;
+    if (!mine && mode !== 'solo') addChatActions(row, m);
     list.appendChild(row);
     list.scrollTop = list.scrollHeight;
   }
@@ -5716,6 +5802,7 @@ Host-in Khelh Nawn a hmeh hun nghak rawh.|Wait for the host to press Play Again.
   function handleIncomingChat(m, animate) {
     if (!m || !m.id || chatSeen.has(m.id)) return;
     chatSeen.add(m.id);
+    if (blockedUsers().includes(m.senderUid)) return;
     if (m.ts > lastChatTs) lastChatTs = m.ts;
     appendChatRow(m);
     if (animate) {

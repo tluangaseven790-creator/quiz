@@ -1027,47 +1027,37 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-  // ===== KODULAR ONLINE BRIDGE (CHECK_ONLINE_QUICK_MATCH / CHECK_ONLINE_ROOM) =====
-  let pendingOnlineCallback = null;
-  let pendingOnlineTimeout = null;
+  // ===== ONLINE CHECK (Browser leh Kodular APK, Blocks a ngai lo) =====
+  let onlineCheckBusy = false;
 
-  function isKodularWebView() {
-    return Boolean(window.AppInventor && typeof window.AppInventor.setWebViewString === 'function');
+  async function hasInternet() {
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+    try {
+      // Server atanga chhanna eng pawh a lo kir chuan online a ni
+      await fetch(`${RTDB_URL}/quickqueue.json?shallow=true`, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+      return true;
+    } catch (e) {
+      return false;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
-  window.KodularOnlineResult = function (isOnline) {
-    if (pendingOnlineTimeout) {
-      clearTimeout(pendingOnlineTimeout);
-      pendingOnlineTimeout = null;
-    }
-    const cb = pendingOnlineCallback;
-    pendingOnlineCallback = null;
-    if (typeof cb === 'function') {
-      cb(Boolean(isOnline));
-    }
-  };
-
-  function guardOnlineAction(modeName, onAllowed) {
-    const signal = modeName === 'room' ? 'CHECK_ONLINE_ROOM' : 'CHECK_ONLINE_QUICK_MATCH';
-
-    if (isKodularWebView()) {
-      pendingOnlineCallback = (isOnline) => {
-        if (isOnline && typeof onAllowed === 'function') {
-          onAllowed();
-        }
-      };
-      if (pendingOnlineTimeout) clearTimeout(pendingOnlineTimeout);
-      pendingOnlineTimeout = setTimeout(() => {
-        pendingOnlineCallback = null;
-        pendingOnlineTimeout = null;
-      }, 4500);
-      window.AppInventor.setWebViewString(signal);
+  async function guardOnlineAction(modeName, onAllowed) {
+    if (onlineCheckBusy) return;
+    onlineCheckBusy = true;
+    const fromView = currentActiveView;
+    const online = await hasInternet();
+    onlineCheckBusy = false;
+    if (currentActiveView !== fromView) return;
+    if (!online) {
+      showToast(modeName === 'room'
+        ? 'Internet a awm lo. Room chu online chauhin a khelh theih.'
+        : 'Internet a awm lo. Quick Match chu online chauhin a khelh theih.');
       return;
     }
-
-    if (typeof onAllowed === 'function') {
-      onAllowed();
-    }
+    if (typeof onAllowed === 'function') onAllowed();
   }
 
   const RTDB_URL = 'https://inbawk-default-rtdb.asia-southeast1.firebasedatabase.app';

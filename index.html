@@ -22,6 +22,7 @@ import {
   createUserWithEmailAndPassword,
   updateProfile,
   signOut,
+  signInAnonymously,
   deleteUser,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -65,6 +66,11 @@ window.InBawkAuth = {
     }
     return res.user;
   },
+  async session() {
+    await auth.authStateReady();
+    if (!auth.currentUser) await signInAnonymously(auth);
+    return { uid: auth.currentUser.uid, token: await auth.currentUser.getIdToken() };
+  },
   recentLogin() {
     const u = auth.currentUser;
     return !!u && Date.now() - Date.parse(u.metadata.lastSignInTime) < 4 * 60 * 1000;
@@ -77,7 +83,7 @@ window.InBawkAuth = {
   },
   onAuthChange(cb) {
     getRedirectResult(auth).catch(() => {});
-    return onAuthStateChanged(auth, cb);
+    return onAuthStateChanged(auth, (u) => cb(u && !u.isAnonymous ? u : null));
   }
 };
 
@@ -1711,10 +1717,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const paths = [`accounts/${id}`, `presence/${id}`, `friend_requests/${id}`, `invites/${id}`, `quickassign/${id}`,
         `users_by_short_id/${encodeURIComponent(sanitizeShortId(userProfile.shortId))}`];
       for (const path of paths) {
-        const res = await fetch(rtdbUrl(path), { method: 'DELETE' });
+        const res = await fetch(await authUrl(path), { method: 'DELETE' });
         if (!res.ok) throw new Error('delete failed');
       }
-      if (isAccount) await window.InBawkAuth.deleteAccount();
+      await rtdbDeletePath(`owners/${id}`);
+      try { await window.InBawkAuth.deleteAccount(); } catch (e) { if (isAccount) throw e; }
       Object.keys(localStorage).filter(k => k.startsWith('inbawk')).forEach(k => localStorage.removeItem(k));
       location.reload();
     } catch (e) {
@@ -2391,14 +2398,46 @@ Host-in Khelh Nawn a hmeh hun nghak rawh.|Wait for the host to press Play Again.
     return `${RTDB_URL}/${path}.json`;
   }
 
+  let sessionPromise = null;
+  const claimed = new Set();
+  async function authUrl(path) {
+    for (let i = 0; i < 50 && !window.InBawkAuth; i++) await new Promise(r => setTimeout(r, 200));
+    if (!window.InBawkAuth) return rtdbUrl(path);
+    if (!sessionPromise) sessionPromise = window.InBawkAuth.session().finally(() => { sessionPromise = null; });
+    const me = await sessionPromise;
+    await claimOwner(me);
+    return `${rtdbUrl(path)}?auth=${me.token}`;
+  }
+
+  // Ties this player ID to the signed-in Firebase user, so the rules can protect its data
+  async function claimOwner(me) {
+    const uid = userProfile && userProfile.uid;
+    if (!uid || claimed.has(`${me.uid}|${uid}`)) return;
+    const url = `${rtdbUrl('owners/' + encodeURIComponent(uid))}?auth=${me.token}`;
+    const read = await fetch(url, { cache: 'no-store' });
+    if (!read.ok) return;
+    const owner = await read.json();
+    if (owner === me.uid) { claimed.add(`${me.uid}|${uid}`); return; }
+    if (owner === null) {
+      const res = await fetch(url, { method: 'PUT', body: JSON.stringify(me.uid) });
+      if (res.ok) claimed.add(`${me.uid}|${uid}`);
+    } else if (uid.startsWith('guest_')) {
+      // This guest ID belongs to an earlier sign-in (after logout): start a new one
+      localStorage.removeItem(GUEST_ID_KEY);
+      localStorage.removeItem(PROFILE_STORAGE_KEY);
+      setCompletedLogin(false);
+      location.reload();
+    }
+  }
+
   async function rtdbReadPath(path) {
-    const res = await fetch(rtdbUrl(path), { cache: 'no-store' });
+    const res = await fetch(await authUrl(path), { cache: 'no-store' });
     if (!res.ok) throw new Error('Database read error');
     return await res.json();
   }
 
   async function rtdbWritePath(path, data) {
-    const res = await fetch(rtdbUrl(path), {
+    const res = await fetch(await authUrl(path), {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
@@ -2408,7 +2447,7 @@ Host-in Khelh Nawn a hmeh hun nghak rawh.|Wait for the host to press Play Again.
   }
 
   async function rtdbDeletePath(path) {
-    try { await fetch(rtdbUrl(path), { method: 'DELETE' }); } catch (e) {}
+    try { await fetch(await authUrl(path), { method: 'DELETE' }); } catch (e) {}
   }
 
   async function rtdbRead(code) {

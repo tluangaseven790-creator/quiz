@@ -4888,6 +4888,14 @@ document.addEventListener('DOMContentLoaded', () => {
     renderPlayerHand();
   }
 
+  // Phone din lai chuan #app-root hi 90deg her a ni: swipe pawh chutiang chuan chhiar tur
+  function getDragDelta(e, d) {
+    const sx = e.clientX - d.startX;
+    const sy = e.clientY - d.startY;
+    const root = document.getElementById('app-root');
+    return root && root.classList.contains('rotated') ? { dx: sy, dy: -sx } : { dx: sx, dy: sy };
+  }
+
   function trySwipePlayCard(cardId) {
     const ctx = getHandInteractionContext(cardId);
     if (!ctx.valid) return;
@@ -4910,11 +4918,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function onCardDragMove(e) {
     if (!cardDrag || e.pointerId !== cardDrag.pointerId) return;
-    const dx = e.clientX - cardDrag.startX;
-    const dy = e.clientY - cardDrag.startY;
+    const { dx, dy } = getDragDelta(e, cardDrag);
     const dist = Math.hypot(dx, dy);
 
-    if (!cardDrag.moved && dist > 8) {
+    if (!cardDrag.moved && dist > 14) {
       cardDrag.moved = true;
       cardDrag.el.classList.add('dragging-card');
     }
@@ -4936,10 +4943,12 @@ document.addEventListener('DOMContentLoaded', () => {
     document.removeEventListener('pointerup', onCardDragEnd);
     document.removeEventListener('pointercancel', onCardDragEnd);
 
-    const dy = e.clientY - d.startY;
+    const { dy } = getDragDelta(e, d);
     d.el.classList.remove('dragging-card');
 
-    if (d.moved) {
+    if (e.type === 'pointercancel') {
+      d.el.style.transform = '';
+    } else if (d.moved) {
       suppressClickUntil = Date.now() + 260;
       if (dy <= -42) {
         trySwipePlayCard(d.cardId);

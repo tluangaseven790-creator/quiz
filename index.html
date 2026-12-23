@@ -2041,19 +2041,170 @@ document.addEventListener('DOMContentLoaded', () => {
       loginHint: 'I login fel chuan Solo, Quick Match leh Room-ah i lut thei ang.',
       enterName: '1. I hming ziak rawh', guestEnter: 'Lut Rawh →',
       google: '2. Google hmangin lut rawh', emailTitle: '3. Email / Password',
-      social: 'THIANHO', friends: 'Thianho', requests: 'Request (7d)',
-      solo: 'Mi pakhatin khelh', quick: 'Quick Match', roomCreate: 'Room siam rawh (Host)',
-      roomJoin: 'Room-ah lut rawh →', roomTitle: 'ROOM', waiting: 'Nghahna Room',
-      waitingTitle: 'Thianho nghahna', lobbyHelp: 'He Room Code hi i thiante pe rawh, Invite hmangin sawm rawh. An lo luh zawhah Game Tan Rawh hmet rawh.',
-      invite: 'Sawmna', inviteFriend: 'Thian sawm rawh', startGame: 'Game tan rawh',
+      social: 'SOCIAL', friends: 'Friends List', requests: 'Request (7d)',
+      solo: 'Solo Play', quick: 'Quick Match', roomCreate: 'Create Room (Host)',
+      roomJoin: 'Join Room →', roomTitle: 'ROOM', waiting: 'Waiting Room',
+      waitingTitle: 'Friends nghak mek', lobbyHelp: 'He Room Code hi i thiante pe rawh, Invite hmangin sawm rawh. An lo luh zawhah Start Game hmet rawh.',
+      invite: 'Invite', inviteFriend: 'Thian sawm rawh', startGame: 'Start Game',
       hostWait: 'Host-in game a tan hun nghah mek a ni...',
-      quickSearching: 'Online player zawng mek...', players: 'Player', cancel: 'Tawp',
-      settings: 'Settings', audio: 'Aw', music: 'Music', sound: 'Sound effects',
-      vibration: 'Vibration', language: 'Language', done: 'Tawp',
-      online: 'Online', offline: 'Offline (A - Z)', searchId: 'ID zawng rawh',
-      add: 'Belh rawh', surrender: 'Tlawm', cards: 'Cards'
+      quickSearching: 'Online player zawng mek...', players: 'Player', cancel: 'Cancel',
+      settings: 'Settings', audio: 'Audio', music: 'Music', sound: 'Sound effects',
+      vibration: 'Vibration', language: 'Language', done: 'Done',
+      online: 'Online', offline: 'Offline (A - Z)', searchId: 'Search ID',
+      add: 'Add', surrender: 'Surrender', cards: 'Cards'
     }
   };
+
+  // ===== ENGLISH TRANSLATION (language = English chauhin) =====
+  const EN_PAIRS = `atang pawhin i sawm thei), an lo luh hunah|also to invite them). Once they have joined, press
+He Room Code hi i thiante pe la (vei lama|Share this Room Code with your friends (or use the
+hmet rawh.|.
+-in All Card a dil (| asks for All Card (
+Thian ID chhu lut...|Enter friend ID...
+Thian pakhat-in Room-ah khel turin a sawm che.|A friend invited you to play in a Room.
+Confirm hma chuan Friends List-ah a lang lo va, Room-ah pawh a sawm theih loh. Request chu ni 7 chhung a awm ang.|Until confirmed, they won't appear in your Friends List and can't be invited to a Room. Requests last 7 days.
+I login fel chuan Solo, Quick Match & Room-ah a lut nghal ang|Sign in to play Solo, Quick Match or Room
+i hmeh chuan i tlawm (A Bawk) ang a, game a tawp nghal ang.|— if you press it, you lose (Bawk) and the game ends immediately.
+Friend request thar a awm rih lo (7 ni chhung a awm).|No new friend requests (they last 7 days).
+Room Thar Siam Rawh|Create New Room
+Room-ah Lut|Join Room
+Online Player Zawng Mek...|Finding online players...
+Thianho Nghahna|Waiting for friends
+Game Tan Rawh|Start Game
+Host-in game a tan hun nghah mek a ni...|Waiting for the host to start the game...
+Room Sawmna|Room Invite
+Surrender I Duh Em?|Do you want to surrender?
+Game A Tawp Ta!|Game Over!
+Din Hmun|Standings
+Menu-ah Kir|Back to Menu
+Khelh Nawn|Play Again
+Hming Thlak Na|Change Name
+Hming thar...|New name...
+Internet a awm lo. Room chu online chauhin a khelh theih.|No internet. Room can only be played online.
+Internet a awm lo. Quick Match chu online chauhin a khelh theih.|No internet. Quick Match can only be played online.
+Enter your name box-ah i hming chhu lut rawh!|Type your name in the name box!
+Auth SDK a la in-load mek — second 2 nghak rawh.|Sign-in is still loading — wait 2 seconds.
+Auth SDK a la in-load mek.|Sign-in is still loading.
+Google login a hlawhtling lo.|Google login failed.
+Email dik leh password (6+ chars) chhu lut rawh.|Enter a valid email and password (6+ chars).
+Email login a hlawhtling lo.|Email login failed.
+Account siam a hlawhtling lo.|Could not create the account.
+I Account ID "{}" copy a ni!|Your Account ID "{}" was copied!
+Room Code "{}" copy a ni!|Room Code "{}" copied!
+Profile thlalak thlak a ni!|Profile photo changed!
+Thlalak lak luh a hlawhtling lo.|Could not load the photo.
+Hming chhu lut rawh!|Enter a name!
+Hming thlak a ni!|Name changed!
+{} a surrender! {} a him a, game a tawp ta!|{} surrendered! {} is safe, game over!
+{} a surrender — {} a him ber!|{} surrendered — {} finishes first!
+{} a surrender!|{} surrendered!
+{} a him ber! {} a Bawk.|{} finishes first! {} is Bawk.
+{} friend list atangin delete a ni.|{} was removed from your friend list.
+{}-in Room [{}]-ah khel turin a sawm che!|{} invited you to Room [{}]!
+Room ({})-ah a khel mek|Playing in Room ({})
+Room-ah a khel mek|Playing in a Room
+Quick Match-ah a khel mek|Playing Quick Match
+Friend ID dik tak chhu lut rawh.|Enter a valid Friend ID.
+Nangma ID i add thei lo!|You can't add your own ID!
+Friends maximum {} a tling tawh!|You reached the maximum of {} friends!
+ID "{}" hmuh a ni lo.|ID "{}" not found.
+{} hi i friend a ni sa tawh!|{} is already your friend!
+{} hnenah Friend Request (7 ni) thawn a ni! Confirm hma chu Friends List-ah a lang lo vang.|{}: Friend Request sent (7 days)! They appear in Friends List after confirming.
+Friend request thawn laiin buaina a awm.|Could not send the friend request.
+{} friend-ah confirm a ni — Friends List-ah a lang ta!|{} confirmed as a friend — now in Friends List!
+{} request cancel a ni.|Request from {} cancelled.
+Confirm hma chuan Room-ah a sawm theih loh!|You can't invite them to a Room until confirmed!
+{}s hnuah i invite nawn leh thei ang.|{}s until you can invite again.
+{} sawmna thawn a ni ({}) — 5s hnuah invite nawn leh theih!|{}: invite sent ({}) — invite again in 5s!
+Invite thawn a ni ({}) — offline mode.|Invite sent ({}) — offline mode.
+Online thian an awm rih lo.|No friends online yet.
+Offline thian an awm lo.|No offline friends.
+Quick Match cancel a ni.|Quick Match cancelled.
+Zawng mek...|Searching...
+Quick Match room siam laiin buaina. A tan leh ang...|Problem creating the match. Retrying...
+Quick Match room a hmuh theih loh. Tan leh rawh.|Quick Match room not found. Try again.
+Quick Match tan laiin net/database buaina a awm.|Network problem while starting Quick Match.
+Card Shuffle mek...|Shuffling cards...
+Card sem mek...|Dealing cards...
+{}-in Akpui ♠ a deng hmasa ber ang!|{} plays the Ace ♠ first!
+Hun a zo tawh!|Time is up!
+Akpui (A♠) deng hmasa ber rawh!|Play the Ace of Spades (A♠) first!
+Rawng inang ({}) i nei — rawng dang a in-lock!|You have {} — other suits are locked!
+{}-in rawng dang a deng! {} a BAWK!|{} played another suit! {} is BAWK!
+{} (AI)-in i bawk avangin All Card a dil!|{} (AI) asks for All Card because of your bawk!
+{}-in a man (|{} takes it (
+Game a tawp ta!|Game over!
+{}-in round thar a deng hmasa ang!|{} leads the new round!
+Vawi 2 a zawnin i deng lo — 3.5s AI auto-play!|You missed 2 turns in a row — AI plays in 3.5s!
+Hun a zo — card a in-deng!|Time is up — card played automatically!
+{} kutah card a awm tawh lo.|{} has no cards left.
+All Card maximum pek theih tur chu {} cards a ni ({}-in {} a nei).|You can give at most {} cards with All Card ({} has {}).
+{}-in {} hnenah All Card ({} cards) a dil!|{} asks {} for All Card ({} cards)!
+{}-in All Card ({}) {} hnenah a pe!|{} gave All Card ({}) to {}!
+{} a Decline! Game a zawm leh nghal.|{} declined! The game continues.
+Database sync buaina — internet en rawh.|Sync problem — check your internet.
+I den hun a la ni lo!|It's not your turn yet!
+Room siam laiin net/database buaina a awm.|Network problem while creating the Room.
+Room Code chhu lut rawh!|Enter a Room Code!
+Room "{}" a awm lo.|Room "{}" does not exist.
+He room-ah hian game a kal mek a, a luh theih tawh loh.|A game is already running in this room.
+Room a khat tawh (4/4).|Room is full (4/4).
+Room luh laiin buaina a awm.|Could not join the Room.
+Bot-in a luah ang|A bot will fill this seat
+Host-in Khelh Nawn a hmeh hun nghak rawh.|Wait for the host to press Play Again.
+(Nang)|(You)`;
+  const EN_RULES = EN_PAIRS.split('\n')
+    .map(line => line.split('|'))
+    .sort((a, b) => b[0].replace(/\{\}/g, '').length - a[0].replace(/\{\}/g, '').length)
+    .map(([mi, en]) => {
+      const parts = mi.split('{}').map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      let src = parts.join('(.+?)');
+      if (mi.startsWith('{}')) src = '^' + src;
+      let i = 0;
+      return [new RegExp(src, 'g'), en.replace(/\{\}/g, () => '$' + (++i))];
+    });
+  const toEnglish = (text) => EN_RULES.reduce((out, [re, en]) => out.replace(re, en), text)
+    .replace(/\bHIM\b/g, 'SAFE');
+  const langMemory = new WeakMap();
+
+  function localizeValue(node, key, value, write) {
+    const store = langMemory.get(node) || {};
+    const rec = store[key];
+    if (appLanguage === 'en') {
+      if (rec && rec.out === value) return;
+      const flat = value.replace(/\s+/g, ' ');
+      const out = toEnglish(flat);
+      if (out === flat) return;
+      store[key] = { orig: value, out };
+      langMemory.set(node, store);
+      write(out);
+    } else if (rec && rec.out === value) {
+      delete store[key];
+      write(rec.orig);
+    }
+  }
+
+  function localizeTree(root) {
+    const el = root.nodeType === 1 ? root : root.parentElement;
+    // Chat message leh script chu thlak loh
+    if (!el || el.closest('script, style, [id*="chat-messages"], [id*="chat-list"], [class*="bubble"]')) return;
+    if (root.nodeType === 3) {
+      localizeValue(root, 'text', root.nodeValue, v => { root.nodeValue = v; });
+      return;
+    }
+    ['placeholder', 'title'].forEach(a => {
+      if (root.hasAttribute(a)) localizeValue(root, a, root.getAttribute(a), v => root.setAttribute(a, v));
+    });
+    root.childNodes.forEach(c => { if (c.nodeType === 1 || c.nodeType === 3) localizeTree(c); });
+  }
+
+  new MutationObserver(list => {
+    if (appLanguage !== 'en') return;
+    list.forEach(m => {
+      if (m.type === 'childList') m.addedNodes.forEach(n => { if (n.nodeType === 1 || n.nodeType === 3) localizeTree(n); });
+      else localizeTree(m.target);
+    });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title'] });
 
   function applyLanguage() {
     const t = UI_TEXT[appLanguage] || UI_TEXT.en;
@@ -2100,6 +2251,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const inviteToggle = document.getElementById('btn-room-friends-toggle'); if (inviteToggle) inviteToggle.textContent = t.invite;
     const done = document.getElementById('btn-settings-done'); if (done) done.textContent = t.done;
     syncSettingsUI();
+    localizeTree(document.body);
   }
 
   function syncSettingsUI() {
@@ -5790,35 +5942,44 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ===== MUSIC (Web Audio chiptune loop, unlocked on first tap) =====
-  const MUSIC_NOTES = [
-    [392.00, 2], [440.00, 1], [523.25, 1], [659.25, 2], [587.33, 2],
-    [523.25, 2], [440.00, 1], [392.00, 1], [329.63, 4],
-    [392.00, 2], [440.00, 1], [523.25, 1], [587.33, 2], [659.25, 2],
-    [587.33, 4], [0, 2],
-    [659.25, 2], [783.99, 2], [659.25, 2], [587.33, 2],
-    [523.25, 2], [440.00, 2], [392.00, 4],
-    [440.00, 2], [523.25, 2], [587.33, 2], [440.00, 2],
-    [392.00, 6], [0, 2]
-  ];
   let musicCtx = null, musicTimer = null, musicStep = 0, musicUnlocked = false;
-  function musicNote(freq, sec) {
-    if (!musicCtx || !musicOn || !freq) return;
+  // Chord + bar khata melody note 8 (0 = rest)
+  const MUSIC_BARS = [
+    { bass: 130.81, chord: [261.63, 329.63, 392.00], mel: [659.25, 0, 783.99, 659.25, 880.00, 783.99, 659.25, 0] },
+    { bass: 98.00,  chord: [246.94, 293.66, 392.00], mel: [587.33, 0, 659.25, 587.33, 783.99, 0, 493.88, 587.33] },
+    { bass: 110.00, chord: [261.63, 329.63, 440.00], mel: [523.25, 0, 659.25, 880.00, 783.99, 659.25, 523.25, 0] },
+    { bass: 87.31,  chord: [261.63, 349.23, 440.00], mel: [698.46, 659.25, 523.25, 0, 587.33, 659.25, 587.33, 0] }
+  ];
+  let musicOut = null;
+  function musicTone(freq, sec, vol, type, attack) {
     const t = musicCtx.currentTime, o = musicCtx.createOscillator(), g = musicCtx.createGain();
-    o.type = 'triangle'; o.frequency.value = freq;
+    o.type = type; o.frequency.value = freq;
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(0.045, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + sec * 0.92);
-    o.connect(g); g.connect(musicCtx.destination); o.start(t); o.stop(t + sec);
+    g.gain.linearRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + sec);
+    o.connect(g); g.connect(musicOut); o.start(t); o.stop(t + sec + 0.02);
+  }
+  function musicNote(step, beat) {
+    if (!musicCtx || !musicOn) return;
+    if (!musicOut) {
+      musicOut = musicCtx.createDynamicsCompressor();
+      musicOut.connect(musicCtx.destination);
+    }
+    const bar = MUSIC_BARS[Math.floor(step / 8) % MUSIC_BARS.length], i = step % 8;
+    if (bar.mel[i]) {
+      musicTone(bar.mel[i], beat * 1.4, 0.16, 'sine', 0.01);
+      musicTone(bar.mel[i] * 2, beat * 0.6, 0.03, 'sine', 0.01);
+    }
+    if (i === 0) bar.chord.forEach(f => musicTone(f, beat * 7.6, 0.05, 'triangle', 0.25));
+    if (i === 0 || i === 4) musicTone(bar.bass, beat * 3, 0.2, 'triangle', 0.02);
   }
   function musicStart() {
     if (musicTimer || !musicOn || !musicCtx) return;
-    const beat = 60 / 118;
+    const beat = 60 / 104 / 2;
     const tick = () => {
-      if (!musicOn || document.hidden) return;
-      const [f, d] = MUSIC_NOTES[musicStep % MUSIC_NOTES.length];
-      musicStep++;
-      musicNote(f, d * beat);
-      musicTimer = setTimeout(tick, d * beat * 1000);
+      if (!musicOn || document.hidden) { musicTimer = null; return; }
+      musicNote(musicStep++, beat);
+      musicTimer = setTimeout(tick, beat * 1000);
     };
     tick();
   }

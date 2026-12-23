@@ -6064,6 +6064,11 @@ Host-in Khelh Nawn a hmeh hun nghak rawh.|Wait for the host to press Play Again.
 
   document.getElementById('btn-gameover-menu').addEventListener('click', exitToMenu);
   document.getElementById('btn-gameover-replay').addEventListener('click', () => {
+    if (mode === 'online' && gameState && gameState.isQuickMatch) {
+      // Quick Match: search for a new match
+      guardOnlineAction('quick', startQuickMatch);
+      return;
+    }
     document.getElementById('modal-gameover').classList.add('hidden');
     if (mode === 'solo') {
       startSoloGame();

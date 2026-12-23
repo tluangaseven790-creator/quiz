@@ -5034,7 +5034,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const rootEl = document.getElementById('app-root');
     const viewW = Math.max(300, (rootEl && rootEl.clientWidth) ? rootEl.clientWidth : window.innerWidth) - 24;
     const viewH = (rootEl && rootEl.clientHeight) ? rootEl.clientHeight : window.innerHeight;
-    const cardH = Math.round(Math.min(108, Math.max(68, Math.min(viewW, viewH) * 0.255)));
+    const cardH = Math.round(Math.min(94, Math.max(60, Math.min(viewW, viewH) * 0.22)));
     const cardW = Math.round(cardH * 0.71);
 
     const n = hand.length;

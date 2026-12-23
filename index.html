@@ -254,6 +254,11 @@ html, body {
   padding-left: env(safe-area-inset-left, 0px);
 }
 #app-root.rotated { padding: 0; }
+/* Layout fix: screen lang apiang flex-a din, full height-a awm tur */
+#view-menu:not(.hidden),
+#view-quickmatch:not(.hidden),
+#view-lobby:not(.hidden),
+#view-table:not(.hidden) { display: flex; }
 .room-friends-trigger {
   position: fixed;
   left: 0;
@@ -5883,6 +5888,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
   }
   addEventListener('resize', layout);
+  // Menu-a hmeh veleh full screen
+  document.addEventListener('click', (e) => {
+    if (currentActiveView === 'view-menu' && e.target.tagName !== 'INPUT') enterLandscapeFullscreen();
+  });
   addEventListener('orientationchange', () => setTimeout(layout, 150));
   layout();
 });

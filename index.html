@@ -1690,8 +1690,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // 1: Google blocks sign-in inside WebViews, so hide the button in the APK
   if (window.AppInventor || /; wv\)/.test(navigator.userAgent)) {
     document.getElementById('btn-gate-google').classList.add('hidden');
-    const emailHead = document.getElementById('gate-email-input').parentElement.previousElementSibling;
-    emailHead.textContent = '2. Email / Password';
   }
 
   // 2: account deletion (tap twice to confirm)
@@ -2086,7 +2084,7 @@ document.addEventListener('DOMContentLoaded', () => {
     en: {
       loginHint: 'Sign in to play Solo, Quick Match, or join a Room.',
       enterName: '1. Enter your name', guestEnter: 'Enter Game →',
-      google: '2. Continue with Google', emailTitle: (window.AppInventor || /; wv\)/.test(navigator.userAgent) ? '2' : '3') + '. Email / Password',
+      google: '2. Continue with Google', emailTitle: '3. Email / Password',
       social: 'SOCIAL', friends: 'Friends List', requests: 'Requests (7d)',
       solo: 'Solo Play', quick: 'Quick Match', roomCreate: 'Create Room (Host)',
       roomJoin: 'Join Room →', roomTitle: 'ROOM', waiting: 'Waiting Room',
@@ -2102,7 +2100,7 @@ document.addEventListener('DOMContentLoaded', () => {
     mi: {
       loginHint: 'I login fel chuan Solo, Quick Match leh Room-ah i lut thei ang.',
       enterName: '1. I hming ziak rawh', guestEnter: 'Lut Rawh →',
-      google: '2. Google hmangin lut rawh', emailTitle: (window.AppInventor || /; wv\)/.test(navigator.userAgent) ? '2' : '3') + '. Email / Password',
+      google: '2. Google hmangin lut rawh', emailTitle: '3. Email / Password',
       social: 'SOCIAL', friends: 'Friends List', requests: 'Request (7d)',
       solo: 'Solo Play', quick: 'Quick Match', roomCreate: 'Create Room (Host)',
       roomJoin: 'Join Room →', roomTitle: 'ROOM', waiting: 'Waiting Room',

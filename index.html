@@ -3384,6 +3384,13 @@ document.addEventListener('DOMContentLoaded', () => {
     return { cw, ch: Math.round(cw * 1.4) };
   }
 
+  function dealCenter(ov) {
+    const d = document.getElementById('trick-diamond');
+    const view = document.getElementById('view-table');
+    if (d && d.offsetWidth && view) return dealRelPos(d, view);
+    return { x: (ov.clientWidth || 300) / 2, y: (ov.clientHeight || 200) * 0.42 };
+  }
+
   function makeBackCard(cw, ch, cx, cy) {
     const el = document.createElement('div');
     el.className = 'deal-card';
@@ -3400,8 +3407,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const w = ov.clientWidth || 300;
     const h = ov.clientHeight || 200;
     const { cw, ch } = dealCardSize(ov);
-    const cx = w / 2;
-    const cy = h * 0.42;
+    const { x: cx, y: cy } = dealCenter(ov);
     const N = 14;
     const TH = 1.1;
     const ROUND = SHUFFLE_MS / 2;
@@ -3471,8 +3477,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const w = ov.clientWidth || 300;
     const h = ov.clientHeight || 200;
     const { cw, ch } = dealCardSize(ov);
-    const cx = w / 2;
-    const cy = h * 0.42;
+    const { x: cx, y: cy } = dealCenter(ov);
     const label = document.getElementById('deal-label');
     if (label) label.textContent = '🃏 Card sem mek...';
 
@@ -3549,6 +3554,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       if (ov) {
         ov.classList.remove('hidden');
+        renderTableUI();
         buildShuffleVisual(ov);
       }
     } catch (e) {}
@@ -4517,7 +4523,15 @@ document.addEventListener('DOMContentLoaded', () => {
     renderAllCardUI();
   }
 
+  let aiScheduleKey = '';
+  let aiScheduledAt = 0;
+
   function scheduleBotMoveIfNeeded() {
+    // Polling-in 380ms danah a rawn ko: timer awm sa chu reset nawn loh tur
+    const key = gameState ? `${gameState.gameId}|${gameState.rev}|${gameState.turnSeat}|${gameState.status}|${isDealing()}` : '';
+    if (key && key === aiScheduleKey && Date.now() - aiScheduledAt < 2500) return;
+    aiScheduleKey = key;
+    aiScheduledAt = Date.now();
     clearTimeout(aiTimeout);
     if (!gameState || gameState.status !== 'playing') return;
     if (isDealing()) return;
@@ -5458,10 +5472,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const next = createNewMatchState(fullRoster);
     next.roomCode = roomCode;
     await clearChatForMatch(next);
-    await saveState(next);
     showView('view-table');
     publishAccountDirectory(userProfile, false);
-    handleStateRender();
+    await saveState(next);
   }
 
   function startOnlineSession(code, initialState) {

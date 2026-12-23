@@ -69,7 +69,7 @@ window.InBawkAuth = {
   async session() {
     await auth.authStateReady();
     if (!auth.currentUser) await signInAnonymously(auth);
-    return { uid: auth.currentUser.uid, token: await auth.currentUser.getIdToken() };
+    return { uid: auth.currentUser.uid, anon: auth.currentUser.isAnonymous, token: await auth.currentUser.getIdToken() };
   },
   recentLogin() {
     const u = auth.currentUser;
@@ -1690,6 +1690,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // 1: Google blocks sign-in inside WebViews, so hide the button in the APK
   if (window.AppInventor || /; wv\)/.test(navigator.userAgent)) {
     document.getElementById('btn-gate-google').classList.add('hidden');
+    const emailHead = document.getElementById('gate-email-input').parentElement.previousElementSibling;
+    emailHead.textContent = '2. Email / Password';
   }
 
   // 2: account deletion (tap twice to confirm)
@@ -1709,6 +1711,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const uid = userProfile.uid;
     const id = encodeURIComponent(uid);
     try {
+      clearInterval(presenceHeartbeatTimer);
       const friends = await rtdbReadPath(`accounts/${id}/friends`);
       for (const k of Object.keys(friends || {})) {
         await rtdbDeletePath(`accounts/${encodeURIComponent(k)}/friends/${id}`);
@@ -1736,6 +1739,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (window.InBawkAuth) await window.InBawkAuth.logout();
     } catch (e) {}
     setCompletedLogin(false);
+    localStorage.removeItem(GUEST_ID_KEY);
     const freshGuestId = getOrCreateGuestUid();
     userProfile = {
       uid: freshGuestId,
@@ -2084,7 +2088,7 @@ document.addEventListener('DOMContentLoaded', () => {
     en: {
       loginHint: 'Sign in to play Solo, Quick Match, or join a Room.',
       enterName: '1. Enter your name', guestEnter: 'Enter Game →',
-      google: '2. Continue with Google', emailTitle: '3. Email / Password',
+      google: '2. Continue with Google', emailTitle: (window.AppInventor || /; wv\)/.test(navigator.userAgent) ? '2' : '3') + '. Email / Password',
       social: 'SOCIAL', friends: 'Friends List', requests: 'Requests (7d)',
       solo: 'Solo Play', quick: 'Quick Match', roomCreate: 'Create Room (Host)',
       roomJoin: 'Join Room →', roomTitle: 'ROOM', waiting: 'Waiting Room',
@@ -2100,7 +2104,7 @@ document.addEventListener('DOMContentLoaded', () => {
     mi: {
       loginHint: 'I login fel chuan Solo, Quick Match leh Room-ah i lut thei ang.',
       enterName: '1. I hming ziak rawh', guestEnter: 'Lut Rawh →',
-      google: '2. Google hmangin lut rawh', emailTitle: '3. Email / Password',
+      google: '2. Google hmangin lut rawh', emailTitle: (window.AppInventor || /; wv\)/.test(navigator.userAgent) ? '2' : '3') + '. Email / Password',
       social: 'SOCIAL', friends: 'Friends List', requests: 'Request (7d)',
       solo: 'Solo Play', quick: 'Quick Match', roomCreate: 'Create Room (Host)',
       roomJoin: 'Join Room →', roomTitle: 'ROOM', waiting: 'Waiting Room',
@@ -2421,7 +2425,7 @@ Host-in Khelh Nawn a hmeh hun nghak rawh.|Wait for the host to press Play Again.
     if (owner === null) {
       const res = await fetch(url, { method: 'PUT', body: JSON.stringify(me.uid) });
       if (res.ok) claimed.add(`${me.uid}|${uid}`);
-    } else if (uid.startsWith('guest_')) {
+    } else if (me.anon && uid.startsWith('guest_') && userProfile.uid === uid) {
       // This guest ID belongs to an earlier sign-in (after logout): start a new one
       localStorage.removeItem(GUEST_ID_KEY);
       localStorage.removeItem(PROFILE_STORAGE_KEY);
@@ -2952,6 +2956,7 @@ Host-in Khelh Nawn a hmeh hun nghak rawh.|Wait for the host to press Play Again.
     const myShortId = sanitizeShortId(userProfile.shortId) || generateShortAccountId(myUid);
     const senderShortId = sanitizeShortId(reqItem.fromShortId) || generateShortAccountId(reqItem.fromUid);
     const senderName = cleanDisplayName(reqItem.fromName) || 'Player';
+    await fetchRoomFriends();
 
     if (!currentFriendsList.some(f => f.uid === reqItem.fromUid)) {
       currentFriendsList = [
@@ -5641,7 +5646,7 @@ Host-in Khelh Nawn a hmeh hun nghak rawh.|Wait for the host to press Play Again.
     for (let i = 0; i < 4; i++) {
       const found = existingPlayers.find(p => Number(p.seat) === i);
       if (found) {
-        roster.push({ uid: found.uid, name: found.name, isBot: false });
+        roster.push({ uid: found.uid, name: found.name, isBot: !!found.isBot });
       } else {
         roster.push({ uid: `bot_${i}`, name: BOT_NAMES[i], isBot: true });
       }
@@ -5649,6 +5654,8 @@ Host-in Khelh Nawn a hmeh hun nghak rawh.|Wait for the host to press Play Again.
 
     const initial = createNewMatchState(roster);
     initial.roomCode = roomCode;
+    initial.isQuickMatch = !!gameState.isQuickMatch;
+    initial.rev = Math.max(Number(gameState.rev) || 0, lastSyncedRev) + 1;
     await rtdbDeletePath(`chat/${encodeURIComponent(roomCode)}`);
     await rtdbDeletePath(`chat/${encodeURIComponent(initial.gameId)}`);
     await rtdbWrite(roomCode, initial);
